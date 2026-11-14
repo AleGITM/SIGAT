@@ -1,0 +1,57 @@
+.sigat-dashboard { --dash-ink: #17324d; --dash-muted: #5f7182; --dash-line: #e4ebf0; max-width: 1480px; margin: 0 auto; color: var(--dash-ink); }
+.sigat-dashboard .dash-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px; margin-bottom: 22px; }
+.sigat-dashboard .dash-eyebrow { color: #167d8d; font-size: 11px; font-weight: 750; letter-spacing: .14em; margin: 0 0 10px; }
+.sigat-dashboard h1 { margin: 0 0 9px; letter-spacing: -.035em; }
+.sigat-dashboard .dash-heading p:last-child { color: var(--dash-muted); margin: 0; line-height: 1.6; font-size: 14px; }
+.sigat-dashboard .dash-badge { background: #fff3db; color: #805b1d; border: 1px solid #f1dfb7; padding: 8px 12px; border-radius: 20px; font-size: 12px; white-space: nowrap; }
+.sigat-dashboard .dash-notice { display: flex; align-items: flex-start; gap: 9px; color: var(--dash-muted); font-size: 12px; line-height: 1.6; margin-bottom: 24px; }
+.sigat-dashboard .dash-notice svg { flex-shrink: 0; margin-top: 1px; }
+.sigat-dashboard .dash-filters { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 16px; background: white; border: 1px solid var(--dash-line); border-radius: 12px; padding: 20px; }
+.sigat-dashboard .dash-filter-title { display: flex; align-items: center; gap: 9px; align-self: center; font-size: 13px; margin-right: 8px; }
+.sigat-dashboard label { display: flex; flex: 1 1 150px; min-width: 0; flex-direction: column; gap: 7px; font-size: 12px; color: var(--dash-muted); font-weight: 600; }
+.sigat-dashboard select { width: 100%; min-width: 0; border: 1px solid #d6e0e8; background: #fbfcfd; color: var(--dash-ink); border-radius: 7px; min-height: 40px; padding: 8px 10px; font-size: 13px; cursor: pointer; }
+.sigat-dashboard button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 13px; border: 1px solid #cadbe2; border-radius: 7px; background: #edf6f6; color: #166575; cursor: pointer; font-size: 13px; }
+.sigat-dashboard button:hover:not(:disabled) { background: #daeeee; }
+.sigat-dashboard button:disabled { opacity: .5; cursor: default; }
+.sigat-dashboard :is(button, select, [tabindex]):focus-visible { outline: 3px solid #167d8d; outline-offset: 3px; }
+.sigat-dashboard .dash-result { color: var(--dash-muted); font-size: 12px; margin: 17px 0; }
+.sigat-dashboard .dash-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+.sigat-dashboard .dash-metric { min-width: 0; padding: 22px; background: white; border: 1px solid var(--dash-line); border-radius: 12px; }
+.sigat-dashboard .dash-metric > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; color: var(--dash-muted); }
+.sigat-dashboard .dash-metric svg { color: #167d8d; flex-shrink: 0; }
+.sigat-dashboard .dash-metric > strong { display: block; font-size: clamp(21px, 2.1vw, 30px); margin: 19px 0 9px; letter-spacing: -.04em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.sigat-dashboard .dash-metric small { font-size: 11px; color: var(--dash-muted); line-height: 1.5; }
+.sigat-dashboard .dash-metric-primary { background: #173d4c; border-color: #173d4c; color: white; }
+.sigat-dashboard .dash-metric-primary :is(small, svg, div) { color: #c4dfe2; }
+.sigat-dashboard .dash-charts { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; margin-bottom: 24px; }
+.sigat-dashboard .dash-panel { min-width: 0; padding: 24px; background: white; border: 1px solid var(--dash-line); border-radius: 12px; }
+.sigat-dashboard .dash-panel h2 { font-size: 16px; letter-spacing: -.02em; margin: 0 0 8px; }
+.sigat-dashboard .dash-description { color: var(--dash-muted); font-size: 12px; line-height: 1.6; margin: 0; }
+.sigat-dashboard .dash-chart { position: relative; height: 230px; margin: 20px 0; }
+.sigat-dashboard .dash-doughnut { max-width: 270px; margin: 20px auto; }
+.sigat-dashboard .dash-breakdown { list-style: none; padding: 0; margin: 0; }
+.sigat-dashboard .dash-breakdown li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #eef2f5; padding: 13px 0; font-size: 12px; }
+.sigat-dashboard .dash-breakdown li > span { display: flex; align-items: center; gap: 8px; color: var(--dash-muted); }
+.sigat-dashboard .dash-breakdown strong { text-align: right; font-variant-numeric: tabular-nums; }
+.sigat-dashboard .dash-breakdown small { display: block; margin-top: 5px; color: var(--dash-muted); font-weight: 400; }
+.sigat-dashboard .dash-breakdown i { display: inline-block; width: 9px; height: 9px; flex-shrink: 0; border-radius: 3px; }
+.sigat-dashboard .dash-table-scroll { overflow-x: auto; margin-top: 20px; }
+.sigat-dashboard table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+.sigat-dashboard th, .sigat-dashboard td { padding: 16px 12px; border-bottom: 1px solid #edf1f4; line-height: 1.5; }
+.sigat-dashboard thead th { background: #f7f9fb; color: var(--dash-muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
+.sigat-dashboard tbody th { font-weight: 400; min-width: 200px; }
+.sigat-dashboard tbody th small { display: block; color: var(--dash-muted); font-size: 11px; margin-top: 4px; }
+.sigat-dashboard tbody tr:hover { background: #fbfdfd; }
+.sigat-dashboard .dash-money { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sigat-dashboard .dash-category { display: inline-block; background: #eef5f5; color: #286572; padding: 4px 8px; border-radius: 5px; }
+.sigat-dashboard tfoot { font-weight: 650; }
+.sigat-dashboard tfoot :is(th, td) { border-bottom: 0; }
+.sigat-dashboard .dash-footnote { font-size: 11px; color: var(--dash-muted); line-height: 1.7; margin-top: 18px; }
+.sigat-dashboard .dash-state { padding: 45px 20px; text-align: center; background: white; border: 1px solid var(--dash-line); border-radius: 12px; margin: 24px 0; }
+.sigat-dashboard .dash-state h2 { font-size: 18px; }
+.sigat-dashboard .dash-state p { font-size: 13px; color: var(--dash-muted); line-height: 1.7; }
+.sigat-dashboard .dash-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (max-width: 1200px) { .sigat-dashboard .dash-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sigat-dashboard .dash-filter-title { flex-basis: 100%; } }
+@media (max-width: 1050px) { .sigat-dashboard .dash-charts { grid-template-columns: 1fr; } }
+@media (max-width: 540px) { .sigat-dashboard .dash-panel { padding: 18px 14px; } .sigat-dashboard .dash-filters { padding: 16px; gap: 12px; } .sigat-dashboard label { flex-basis: 100%; } .sigat-dashboard .dash-metrics { gap: 10px; } .sigat-dashboard .dash-metric { padding: 16px 12px; } .sigat-dashboard .dash-metric > div { align-items: flex-start; font-size: 11px; } .sigat-dashboard .dash-metric svg { width: 16px; height: 16px; } .sigat-dashboard .dash-metric > strong { font-size: 22px; } }
+@media (max-width: 360px) { .sigat-dashboard .dash-metrics { grid-template-columns: 1fr; } }

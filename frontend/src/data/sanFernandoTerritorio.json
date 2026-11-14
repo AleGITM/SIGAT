@@ -1,0 +1,53 @@
+{
+  "comuna": "San Fernando",
+  "codigoComuna": "06301",
+  "provincia": "Colchagua",
+  "region": "Región del Libertador General Bernardo O'Higgins",
+  "pais": "Chile",
+  "anioCensal": 2017,
+  "fechaConsulta": "2026-11-03",
+  "nombresDistritos": {
+    "1": "Municipalidad", "2": "Angostura", "3": "Roma", "4": "El Naranjal",
+    "5": "Pedehue", "6": "Talcarehue", "7": "Antivero", "8": "Agua Buena",
+    "9": "Isla de Briones", "10": "Sierras de Bellavista", "11": "Los Rulos",
+    "12": "Estación", "13": "Matadero"
+  },
+  "fuentes": [
+    {
+      "id": "catalogo",
+      "nombre": "INE · Geodatos Abiertos",
+      "url": "https://www.ine.gob.cl/herramientas/portal-de-mapas/geodatos-abiertos",
+      "uso": "Catálogo oficial que enlaza la capa de distritos del Censo 2017."
+    },
+    {
+      "id": "capa",
+      "nombre": "INE · Distritos censales 2017",
+      "url": "https://www.arcgis.com/home/item.html?id=c6e62e8bd9f04a6a9df46fbeaf1f22fd",
+      "uso": "Polígonos, códigos, tipos, población, viviendas y superficie. Datos de uso público; SIG Corporativo INE."
+    },
+    {
+      "id": "nombres",
+      "nombre": "INE · División Político-Administrativa y Censal de O’Higgins",
+      "url": "https://geoarchivos.ine.cl/File/pub/poblaci%C3%B3n-y-vivienda-o%27higgins.pdf#page=6",
+      "uso": "Nombres de los distritos 01 a 13 de San Fernando, página 6; publicación enero de 2019, Censo 2017."
+    },
+    {
+      "id": "metodologia",
+      "nombre": "INE · Alcances de la base cartográfica Censo 2017",
+      "url": "https://www.ine.gob.cl/docs/default-source/geodatos-abiertos/manuales/censo/alcances-base-cartografica-censo-2017.pdf",
+      "uso": "Distinción entre división censal operativa y división político-administrativa."
+    },
+    {
+      "id": "municipalidad",
+      "nombre": "Municipalidad de San Fernando · Antecedentes de la comuna",
+      "url": "https://municipalidadsanfernando.cl/antecedentes-de-la-comuna/",
+      "uso": "Contexto comunal y catálogo de localidades; no se usó para dibujar límites de distritos."
+    },
+    {
+      "id": "actualizacion",
+      "nombre": "INE · Visualizador Censo 2024",
+      "url": "https://visualizador.ine.gob.cl/",
+      "uso": "Consulta de información más reciente. No se mezclaron sus datos con esta base de 2017."
+    }
+  ]
+}
