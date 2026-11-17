@@ -11,28 +11,34 @@ import {
   FileBarChart,
   Settings,
   Users,
+  Menu,
   LogIn,
   LogOut
 } from "lucide-react";
 
-const enlaces = [
-  { ruta: "/", nombre: "Dashboard", Icono: LayoutDashboard },
-  { ruta: "/mapa", nombre: "Mapa territorial", Icono: Map },
-  { ruta: "/recursos", nombre: "Recursos", Icono: FolderOpen },
-  { ruta: "/zonas-preview.html", nombre: "Zonas", Icono: MapPin, documento: true },
-  { ruta: "/reportes", nombre: "Reportes", Icono: FileBarChart, permiso: P.VIEW_REPORTS },
-  { ruta: "/gestion/recursos", nombre: "Gestionar recursos", Icono: Settings, permiso: P.CREATE_RESOURCE },
-  { ruta: "/gestion/proyectos", nombre: "Gestionar proyectos", Icono: FolderOpen, permiso: P.CREATE_PROJECT },
-  { ruta: "/gestion/zonas", nombre: "Gestionar zonas", Icono: MapPin, permiso: P.MANAGE_ZONES },
-  { ruta: "/gestion/categorias", nombre: "Categorías", Icono: Settings, permiso: P.MANAGE_CATEGORIES },
-  { ruta: "/gestion/usuarios", nombre: "Usuarios", Icono: Users, permiso: P.MANAGE_USERS },
+const grupos = [
+  { nombre: "Consulta", enlaces: [
+    { ruta: "/", nombre: "Dashboard", Icono: LayoutDashboard },
+    { ruta: "/mapa", nombre: "Mapa territorial", Icono: Map },
+    { ruta: "/recursos", nombre: "Recursos y proyectos", Icono: FolderOpen },
+    { ruta: "/reportes", nombre: "Reportes", Icono: FileBarChart, permiso: P.VIEW_REPORTS },
+  ] },
+  { nombre: "Gestión municipal", enlaces: [
+    { ruta: "/gestion/recursos", nombre: "Gestionar recursos", Icono: Settings, permiso: P.CREATE_RESOURCE },
+    { ruta: "/gestion/proyectos", nombre: "Gestionar proyectos", Icono: FolderOpen, permiso: P.CREATE_PROJECT },
+  ] },
+  { nombre: "Administración", enlaces: [
+    { ruta: "/gestion/categorias", nombre: "Áreas y subáreas", Icono: Settings, permiso: P.MANAGE_CATEGORIES },
+    { ruta: "/gestion/zonas", nombre: "Administrar zonas", Icono: MapPin, permiso: P.MANAGE_ZONES },
+    { ruta: "/gestion/usuarios", nombre: "Usuarios y permisos", Icono: Users, permiso: P.MANAGE_USERS },
+  ] },
 ];
 
 export default function SiteLayout() {
   const { user, loading, logout, hasPermission } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const independiente = location.pathname === "/zonas-preview.html";
+  const [menuOpen, setMenuOpen] = useState(false);
   const [closing, setClosing] = useState(false);
   const [error, setError] = useState("");
   async function cerrarSesion() {
@@ -40,8 +46,7 @@ export default function SiteLayout() {
     setError("");
     try {
       await logout();
-      if (independiente) window.location.assign("/");
-      else navigate("/", { replace: true });
+      navigate("/", { replace: true });
     } catch { setError("No se pudo cerrar sesión. Intenta nuevamente."); }
     finally { setClosing(false); }
   }
@@ -54,33 +59,35 @@ export default function SiteLayout() {
         </div>
         <div className="site-auth">
           {loading ? <span role="status">Comprobando sesión…</span> : user ? <>
-            <div className="site-auth-identity"><strong>{user.name}</strong><span>{ROLE_LABELS[user.role]}{user.comunaNombre ? ` · ${user.comunaNombre}` : ""}</span><small>Sesión de demostración</small></div>
+            <div className="site-auth-identity"><strong>{user.name}</strong><span>{ROLE_LABELS[user.role]}{user.comunaNombre ? ` · ${user.comunaNombre}` : ""}</span></div>
             <button type="button" onClick={cerrarSesion} disabled={closing}><LogOut size={16} aria-hidden="true" />{closing ? "Cerrando…" : "Cerrar sesión"}</button>
-          </> : <><span>Acceso público</span><NavLink to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} reloadDocument={independiente}><LogIn size={16} aria-hidden="true" />Iniciar sesión</NavLink></>}
+          </> : <><span>Acceso público</span><NavLink to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`}><LogIn size={16} aria-hidden="true" />Iniciar sesión</NavLink></>}
         </div>
       </header>
 
       <div className="site-body">
-        <nav className="site-nav" aria-label="Navegación principal">
-          {enlaces.filter(({ permiso }) => !permiso || (!loading && hasPermission(permiso))).map(({ ruta, nombre, Icono, documento }) => (
-            <NavLink
-              key={ruta}
-              to={ruta}
-              reloadDocument={documento || independiente}
-              end={ruta === "/"}
-              className={({ isActive }) =>
-                `nav-link ${isActive ? "active" : ""}`
-              }
-            >
-              <Icono size={18} aria-hidden="true" />
-              <span>{nombre}</span>
-            </NavLink>
-          ))}
-        </nav>
+        <aside className="site-sidebar">
+          <button className="nav-toggle" type="button" aria-expanded={menuOpen} aria-controls="main-navigation" onClick={() => setMenuOpen(!menuOpen)}><Menu size={18} aria-hidden="true" />Secciones</button>
+          <nav id="main-navigation" className="site-nav" data-open={menuOpen} aria-label="Navegación principal">
+            {grupos.map((grupo) => {
+              const visibles = grupo.enlaces.filter(({ permiso }) => !permiso || (!loading && hasPermission(permiso)));
+              if (!visibles.length) return null;
+              return <section className="nav-group" key={grupo.nombre} aria-label={grupo.nombre}>
+                <h2>{grupo.nombre}</h2>
+                {visibles.map(({ ruta, nombre, Icono }) => <NavLink key={ruta} to={ruta} end={ruta === "/"}
+                  onClick={() => setMenuOpen(false)}
+                  className={({ isActive }) => `nav-link ${isActive || (ruta === "/mapa" && location.pathname === "/zonas") ? "active" : ""}`}>
+                  <Icono size={17} aria-hidden="true" /><span>{nombre}</span>
+                </NavLink>)}
+              </section>;
+            })}
+          </nav>
+        </aside>
 
         <main className="site-content">
           {error && <p role="alert">{error}</p>}
-          <Outlet />
+          <p className="site-demo-note">Datos de gestión ficticios · Los cambios son locales y se reinician al recargar la página.</p>
+          <div className="page-content"><Outlet /></div>
         </main>
       </div>
     </div>

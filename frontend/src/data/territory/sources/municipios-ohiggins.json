@@ -1,0 +1,464 @@
+[
+  {
+    "OBJECTID": "47",
+    "DIRECCION": "Carmen Nº 33",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "061",
+    "NOM_PROV": "Cachapoal",
+    "NOM_COM": "Peumo",
+    "CUT_2018": "06112",
+    "coordinates": [
+      -71.16878548899996,
+      -34.39596836499993
+    ]
+  },
+  {
+    "OBJECTID": "48",
+    "DIRECCION": "Urriola Nº 26",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "061",
+    "NOM_PROV": "Cachapoal",
+    "NOM_COM": "Rengo",
+    "CUT_2018": "06115",
+    "coordinates": [
+      -70.86009719999998,
+      -34.40890530099995
+    ]
+  },
+  {
+    "OBJECTID": "49",
+    "DIRECCION": "Comercio Nº 121",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "061",
+    "NOM_PROV": "Cachapoal",
+    "NOM_COM": "Requinoa",
+    "CUT_2018": "06116",
+    "coordinates": [
+      -70.81628529999995,
+      -34.28656150099994
+    ]
+  },
+  {
+    "OBJECTID": "50",
+    "DIRECCION": "Tagua Tagua Nº 222",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "061",
+    "NOM_PROV": "Cachapoal",
+    "NOM_COM": "San Vicente",
+    "CUT_2018": "06117",
+    "coordinates": [
+      -71.07623853999996,
+      -34.439320760999976
+    ]
+  },
+  {
+    "OBJECTID": "51",
+    "DIRECCION": "ANGEL GAETE 365, PICHILEMU",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "062",
+    "NOM_PROV": "Cardenal Caro",
+    "NOM_COM": "Pichilemu",
+    "CUT_2018": "06201",
+    "coordinates": [
+      -72.00440880999997,
+      -34.38726231099997
+    ]
+  },
+  {
+    "OBJECTID": "52",
+    "DIRECCION": "Carampangue Nº 865",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "063",
+    "NOM_PROV": "Colchagua",
+    "NOM_COM": "San Fernando",
+    "CUT_2018": "06301",
+    "coordinates": [
+      -70.98992708999998,
+      -34.58360020099997
+    ]
+  },
+  {
+    "OBJECTID": "53",
+    "DIRECCION": "Plaza de Armas Nº 242",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "063",
+    "NOM_PROV": "Colchagua",
+    "NOM_COM": "Santa Cruz",
+    "CUT_2018": "06310",
+    "coordinates": [
+      -71.36602318699994,
+      -34.64034026699994
+    ]
+  },
+  {
+    "OBJECTID": "218",
+    "DIRECCION": "Plaza de Los Héroes Nº445",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "061",
+    "NOM_PROV": "Cachapoal",
+    "NOM_COM": "Rancagua",
+    "CUT_2018": "06101",
+    "coordinates": [
+      -70.74141099999997,
+      -34.17048200099998
+    ]
+  },
+  {
+    "OBJECTID": "219",
+    "DIRECCION": "OHiggins Nº 376",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "061",
+    "NOM_PROV": "Cachapoal",
+    "NOM_COM": "Codegua",
+    "CUT_2018": "06102",
+    "coordinates": [
+      -70.66760520999998,
+      -34.03889932799996
+    ]
+  },
+  {
+    "OBJECTID": "220",
+    "DIRECCION": "Plaza de Los Héroes Nº 3",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "061",
+    "NOM_PROV": "Cachapoal",
+    "NOM_COM": "Coinco",
+    "CUT_2018": "06103",
+    "coordinates": [
+      -70.95192296799996,
+      -34.269772674999956
+    ]
+  },
+  {
+    "OBJECTID": "221",
+    "DIRECCION": "Arturo Prat Nº 66",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "061",
+    "NOM_PROV": "Cachapoal",
+    "NOM_COM": "Coltauco",
+    "CUT_2018": "06104",
+    "coordinates": [
+      -71.08353475799998,
+      -34.28805856099996
+    ]
+  },
+  {
+    "OBJECTID": "222",
+    "DIRECCION": "Estación Nº 344",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "061",
+    "NOM_PROV": "Cachapoal",
+    "NOM_COM": "Doñihue",
+    "CUT_2018": "06105",
+    "coordinates": [
+      -70.96438402499996,
+      -34.22636782899997
+    ]
+  },
+  {
+    "OBJECTID": "223",
+    "DIRECCION": "Luis Barros Borgoño s/n",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "061",
+    "NOM_PROV": "Cachapoal",
+    "NOM_COM": "Graneros",
+    "CUT_2018": "06106",
+    "coordinates": [
+      -70.72597899999994,
+      -34.06460600099996
+    ]
+  },
+  {
+    "OBJECTID": "224",
+    "DIRECCION": "Carrera Nº 355",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "061",
+    "NOM_PROV": "Cachapoal",
+    "NOM_COM": "Las Cabras",
+    "CUT_2018": "06107",
+    "coordinates": [
+      -71.30924299999998,
+      -34.291927000999976
+    ]
+  },
+  {
+    "OBJECTID": "225",
+    "DIRECCION": "Plaza  de  Armas Nº 11",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "061",
+    "NOM_PROV": "Cachapoal",
+    "NOM_COM": "Machali",
+    "CUT_2018": "06108",
+    "coordinates": [
+      -70.65065499999997,
+      -34.18263700099993
+    ]
+  },
+  {
+    "OBJECTID": "226",
+    "DIRECCION": "Avda. Bernardo OHiggins Nº525",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "061",
+    "NOM_PROV": "Cachapoal",
+    "NOM_COM": "Malloa",
+    "CUT_2018": "06109",
+    "coordinates": [
+      -70.94646575999997,
+      -34.446646046999945
+    ]
+  },
+  {
+    "OBJECTID": "227",
+    "DIRECCION": "Plaza de Armas s/n",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "061",
+    "NOM_PROV": "Cachapoal",
+    "NOM_COM": "Mostazal",
+    "CUT_2018": "06110",
+    "coordinates": [
+      -70.71192545499997,
+      -33.979988084999945
+    ]
+  },
+  {
+    "OBJECTID": "228",
+    "DIRECCION": "Plaza Esmeralda S/N, Olivar Alto",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "061",
+    "NOM_PROV": "Cachapoal",
+    "NOM_COM": "El Olivar",
+    "CUT_2018": "06111",
+    "coordinates": [
+      -70.81719175699999,
+      -34.20889306699996
+    ]
+  },
+  {
+    "OBJECTID": "229",
+    "DIRECCION": "Independencia Nº 525",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "061",
+    "NOM_PROV": "Cachapoal",
+    "NOM_COM": "Pichidegua",
+    "CUT_2018": "06113",
+    "coordinates": [
+      -71.28335899999996,
+      -34.35831700099993
+    ]
+  },
+  {
+    "OBJECTID": "230",
+    "DIRECCION": "Manuel Flores Nº 50",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "061",
+    "NOM_PROV": "Cachapoal",
+    "NOM_COM": "Quinta De Tilcoco",
+    "CUT_2018": "06114",
+    "coordinates": [
+      -70.96453902999997,
+      -34.35456205299994
+    ]
+  },
+  {
+    "OBJECTID": "231",
+    "DIRECCION": "Diego Portales Nº 619",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "062",
+    "NOM_PROV": "Cardenal Caro",
+    "NOM_COM": "La Estrella",
+    "CUT_2018": "06202",
+    "coordinates": [
+      -71.65493099999998,
+      -34.206088000999955
+    ]
+  },
+  {
+    "OBJECTID": "232",
+    "DIRECCION": "Cardenal Caro Nº 796",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "062",
+    "NOM_PROV": "Cardenal Caro",
+    "NOM_COM": "Litueche",
+    "CUT_2018": "06203",
+    "coordinates": [
+      -71.72926799999993,
+      -34.116736000999936
+    ]
+  },
+  {
+    "OBJECTID": "233",
+    "DIRECCION": "Libertad Nº 490",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "062",
+    "NOM_PROV": "Cardenal Caro",
+    "NOM_COM": "Marchihue",
+    "CUT_2018": "06204",
+    "coordinates": [
+      -71.61886099999998,
+      -34.39666300099998
+    ]
+  },
+  {
+    "OBJECTID": "234",
+    "DIRECCION": "Plaza General Bonilla Nº 24",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "062",
+    "NOM_PROV": "Cardenal Caro",
+    "NOM_COM": "Navidad",
+    "CUT_2018": "06205",
+    "coordinates": [
+      -71.83031699999998,
+      -33.953237000999934
+    ]
+  },
+  {
+    "OBJECTID": "235",
+    "DIRECCION": "Doctor Moore Nº 15",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "062",
+    "NOM_PROV": "Cardenal Caro",
+    "NOM_COM": "Paredones",
+    "CUT_2018": "06206",
+    "coordinates": [
+      -71.89954670199995,
+      -34.65031758599997
+    ]
+  },
+  {
+    "OBJECTID": "236",
+    "DIRECCION": "calle Manuel Montt N° 101",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "063",
+    "NOM_PROV": "Colchagua",
+    "NOM_COM": "Chépica",
+    "CUT_2018": "06302",
+    "coordinates": [
+      -71.27341799999994,
+      -34.72794300099997
+    ]
+  },
+  {
+    "OBJECTID": "237",
+    "DIRECCION": "Javiera Carrera Nº 511",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "063",
+    "NOM_PROV": "Colchagua",
+    "NOM_COM": "Chimbarongo",
+    "CUT_2018": "06303",
+    "coordinates": [
+      -71.04126299999996,
+      -34.70843200099995
+    ]
+  },
+  {
+    "OBJECTID": "238",
+    "DIRECCION": "Los Aromos Nº 85",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "063",
+    "NOM_PROV": "Colchagua",
+    "NOM_COM": "Lolol",
+    "CUT_2018": "06304",
+    "coordinates": [
+      -71.64395699999994,
+      -34.728742000999944
+    ]
+  },
+  {
+    "OBJECTID": "239",
+    "DIRECCION": "Armando Jaramillo Nº 21",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "063",
+    "NOM_PROV": "Colchagua",
+    "NOM_COM": "Nancagua",
+    "CUT_2018": "06305",
+    "coordinates": [
+      -71.20618499999995,
+      -34.65177800099997
+    ]
+  },
+  {
+    "OBJECTID": "240",
+    "DIRECCION": "Juan Guillermo Day Nº 80",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "063",
+    "NOM_PROV": "Colchagua",
+    "NOM_COM": "Palmilla",
+    "CUT_2018": "06306",
+    "coordinates": [
+      -71.35804844099994,
+      -34.60717351099993
+    ]
+  },
+  {
+    "OBJECTID": "241",
+    "DIRECCION": "Bernardo OHiggins Nº 237",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "063",
+    "NOM_PROV": "Colchagua",
+    "NOM_COM": "Peralillo",
+    "CUT_2018": "06307",
+    "coordinates": [
+      -71.47855580499998,
+      -34.47842651299993
+    ]
+  },
+  {
+    "OBJECTID": "242",
+    "DIRECCION": "Oscar Gajardo Nº 2250",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "063",
+    "NOM_PROV": "Colchagua",
+    "NOM_COM": "Placilla",
+    "CUT_2018": "06308",
+    "coordinates": [
+      -71.11824299999995,
+      -34.63830900099998
+    ]
+  },
+  {
+    "OBJECTID": "243",
+    "DIRECCION": "Antonio Barahona Nº 120",
+    "COD_REG": "06",
+    "NOM_REG": "Libertador General Bernardo O'Higgins",
+    "COD_PROV": "063",
+    "NOM_PROV": "Colchagua",
+    "NOM_COM": "Pumanque",
+    "CUT_2018": "06309",
+    "coordinates": [
+      -71.65325940099996,
+      -34.603664683999966
+    ]
+  }
+]

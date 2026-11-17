@@ -1,0 +1,37 @@
+import { useState } from "react";
+import { useAuth } from "../../context/useAuth";
+import useDemoData from "../../hooks/useDemoData";
+import useRouteFilters from "../../hooks/useRouteFilters";
+import { demoStore, normalizeText } from "../../services/demoStore";
+import { AreaLabel, Badge, DataTable, Dialog, Filters, ModuleHeader } from "../../components/workspace/Workspace";
+
+export default function Areas() {
+  const data = useDemoData();
+  const { user } = useAuth();
+  const { params, setFilter, clearFilters } = useRouteFilters("areas");
+  const [selected, setSelected] = useState(null);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const rows = data.areas.filter((area) => normalizeText(`${area.nombre} ${area.subareas.map((sub) => sub.nombre).join(" ")}`).includes(normalizeText(params.get("buscar"))) && (!params.get("estado") || String(area.activa) === params.get("estado")));
+  const close = () => { setSelected(null); setError(""); };
+  return <section className="sigat-workspace">
+    <ModuleHeader eyebrow="Administración" title="Áreas y subáreas" description="Ocho áreas principales comunes a recursos y proyectos. Sus nombres y colores se mantienen fijos." />
+    <p className="ws-note">Las subáreas son un catálogo controlado y provisional, pendiente de validar con los datasets. Desactivar un área para nuevas asignaciones conserva sus referencias históricas.</p>
+    {message && <p className="ws-feedback" role="status">{message}</p>}
+    <Filters {...{ params, setFilter, clearFilters }} searchLabel="Buscar área o subárea" fields={[{ name: "estado", label: "Estado", options: [{ value: "true", label: "Activas" }, { value: "false", label: "Inactivas" }] }]} />
+    <DataTable rows={rows} caption="Catálogo de ocho áreas y sus subáreas" columns={[
+      { label: "Área", render: (area) => <AreaLabel areas={data.areas} id={area.id} /> },
+      { label: "Subáreas provisionales", render: (area) => <ul className="ws-subareas-list">{area.subareas.map((sub) => <li key={sub.id}>{sub.nombre}{!sub.activa && " · Inactiva"}</li>)}</ul> },
+      { label: "Estado", render: (area) => <Badge value={area.activa ? "Activa" : "Inactiva"} /> },
+      { label: "Disponibilidad", render: (area) => <button type="button" className="ws-button ws-secondary" onClick={() => setSelected(area)} aria-haspopup="dialog">{area.activa ? "Desactivar para nuevas asignaciones" : "Reactivar"}</button> },
+    ]} />
+    {selected && <Dialog title={`${selected.activa ? "Desactivar" : "Reactivar"} área`} onClose={close}>
+      <p className="ws-note"><strong>{selected.nombre}</strong>: se conservarán los registros y sus asignaciones. Solo cambiará su disponibilidad para nuevas asignaciones locales.</p>
+      {error && <p role="alert" className="ws-error">{error}</p>}
+      <div className="ws-form-footer"><button type="button" className="ws-button ws-secondary" onClick={close}>Volver</button><button type="button" className="ws-button" onClick={() => {
+        try { demoStore.setAreaActive(user, selected.id, !selected.activa); setMessage("Disponibilidad actualizada en esta sesión local."); close(); }
+        catch (failure) { setError(failure.message); }
+      }}>Confirmar cambio local</button></div>
+    </Dialog>}
+  </section>;
+}

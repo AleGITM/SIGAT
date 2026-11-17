@@ -1,70 +1,80 @@
-import { useEffect, useState } from "react";
-import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, ArcElement, Tooltip, Legend } from "chart.js";
-import { Bar, Doughnut } from "react-chartjs-2";
-import { Wallet, MapPin, FolderOpen, ArrowUpRight, SlidersHorizontal, RotateCcw, Info } from "lucide-react";
-import { getRecursos, getZonas, getCategorias } from "../services/mockApi";
+import { useSyncExternalStore } from "react";
+import { Link } from "react-router-dom";
+import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, ArcElement, LineElement, PointElement, Tooltip, Legend } from "chart.js";
+import { Bar, Doughnut, Line } from "react-chartjs-2";
+import useDemoData from "../hooks/useDemoData";
+import useAnalysisZones from "../hooks/useAnalysisZones";
+import useRouteFilters from "../hooks/useRouteFilters";
+import { municipalities } from "../data/territory";
+import { buildDashboardAnalysis } from "../services/dashboardAnalysis";
+import { communeName, money } from "../services/display";
+import { AreaLabel, Badge, DataTable, ModuleHeader } from "../components/workspace/Workspace";
 import "./Dashboard.css";
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Tooltip, Legend);
-const moneda = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
-const porcentaje = new Intl.NumberFormat("es-CL", { style: "percent", maximumFractionDigits: 1 });
-const colores = ["#167d8d", "#e5ac58", "#637cb3", "#8c6cad", "#4c9575"];
-const inicial = { anio: "", zona: "", categoria: "" };
-const tooltip = { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${moneda.format(typeof ctx.parsed === "number" ? ctx.parsed : ctx.parsed.x)}` } };
+ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, LineElement, PointElement, Tooltip, Legend);
+const subscribeMotion = (listener) => { const query = window.matchMedia("(prefers-reduced-motion: reduce)"); query.addEventListener("change", listener); return () => query.removeEventListener("change", listener); };
+const motionSnapshot = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const serverMotionSnapshot = () => true;
+const titles = { area: "Inversión por área", comuna: "Comparación entre comunas", anual: "Evolución anual", zona: "Inversión por zona" };
+const indicatorTitles = { monto: "Monto asignado a recursos", presupuesto: "Presupuesto de proyectos", registros: "Cantidad de registros" };
 
 export default function Dashboard() {
-  const [datos, setDatos] = useState(null);
-  const [error, setError] = useState("");
-  const [intento, setIntento] = useState(0);
-  const [filtros, setFiltros] = useState(inicial);
-  useEffect(() => {
-    let activo = true;
-    Promise.all([getRecursos(), getZonas(), getCategorias()])
-      .then(([recursos, zonas, categorias]) => { if (activo) setDatos({ recursos, zonas, categorias }); })
-      .catch(() => { if (activo) setError("No se pudo cargar el resumen territorial. Intenta nuevamente."); });
-    return () => { activo = false; };
-  }, [intento]);
-
-  const recursos = (datos?.recursos ?? []).filter((r) => (!filtros.anio || String(r.anio) === filtros.anio) && (!filtros.zona || String(r.zona_id) === filtros.zona) && (!filtros.categoria || String(r.categoria_id) === filtros.categoria));
-  const total = recursos.reduce((suma, r) => suma + r.monto_asignado, 0);
-  const zonasConRecursos = new Set(recursos.map((r) => r.zona_id)).size;
-  const anios = [...new Set((datos?.recursos ?? []).map((r) => r.anio))].sort((a, b) => b - a);
-  const agrupar = (catalogo, campo, filtro) => (catalogo ?? []).filter((item) => !filtro || String(item.id) === filtro).map((item) => ({ ...item, monto: recursos.filter((r) => r[campo] === item.id).reduce((suma, r) => suma + r.monto_asignado, 0) }));
-  const porZona = agrupar(datos?.zonas, "zona_id", filtros.zona);
-  const porCategoria = agrupar(datos?.categorias, "categoria_id", filtros.categoria);
-  const nombre = (catalogo, id) => catalogo.find((item) => item.id === id)?.nombre ?? "Sin clasificar";
-  const cambiar = (e) => setFiltros({ ...filtros, [e.target.name]: e.target.value });
-  const hayFiltros = Object.values(filtros).some(Boolean);
-  const metricas = [
-    { titulo: "Monto total asignado", valor: moneda.format(total), detalle: "Inversión de la selección actual", Icono: Wallet },
-    { titulo: "Recursos", valor: recursos.length, detalle: "Registros incluidos en el análisis", Icono: FolderOpen },
-    { titulo: "Zonas con recursos", valor: `${zonasConRecursos} / ${datos?.zonas.length ?? 0}`, detalle: "Del total de zonas registradas", Icono: MapPin },
-    { titulo: "Asignación promedio", valor: moneda.format(recursos.length ? total / recursos.length : 0), detalle: "Por recurso de la selección", Icono: ArrowUpRight },
-  ];
-
-  return (
-    <section className="sigat-dashboard" aria-labelledby="dashboard-title">
-      <header className="dash-heading"><div><p className="dash-eyebrow">PANORAMA TERRITORIAL</p><h1 id="dashboard-title">Dashboard</h1><p>Explora cómo se distribuyen los recursos entre las zonas de la comuna.</p></div><span className="dash-badge">Datos de demostración</span></header>
-      <div className="dash-notice"><Info size={17} aria-hidden="true" /><span>Información ficticia para explorar SIGAT. Montos asignados expresados en pesos chilenos.</span></div>
-      {error ? <div className="dash-state" role="alert"><p>{error}</p><button type="button" onClick={() => { setError(""); setIntento(intento + 1); }}>Reintentar</button></div> : !datos ? <div className="dash-state" role="status">Cargando resumen territorial…</div> : <>
-        <form className="dash-filters" onSubmit={(e) => e.preventDefault()} aria-label="Filtros del Dashboard">
-          <div className="dash-filter-title"><SlidersHorizontal size={18} aria-hidden="true" /><strong>Filtrar análisis</strong></div>
-          <label>Año<select name="anio" value={filtros.anio} onChange={cambiar}><option value="">Todos los años</option>{anios.map((anio) => <option key={anio} value={anio}>{anio}</option>)}</select></label>
-          <label>Zona<select name="zona" value={filtros.zona} onChange={cambiar}><option value="">Todas las zonas</option>{datos.zonas.map((z) => <option key={z.id} value={z.id}>{z.nombre}</option>)}</select></label>
-          <label>Categoría<select name="categoria" value={filtros.categoria} onChange={cambiar}><option value="">Todas las categorías</option>{datos.categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label>
-          <button type="button" disabled={!hayFiltros} onClick={() => setFiltros(inicial)}><RotateCcw size={15} aria-hidden="true" />Limpiar</button>
-        </form>
-        <p className="dash-result" role="status">{recursos.length} de {datos.recursos.length} recursos · {hayFiltros ? "Selección filtrada" : "Vista general"}</p>
-        <div className="dash-metrics">{metricas.map(({ titulo, valor, detalle, Icono }, i) => <article key={titulo} className={`dash-metric ${i === 0 ? "dash-metric-primary" : ""}`}><div><span>{titulo}</span><Icono size={20} aria-hidden="true" /></div><strong>{valor}</strong><small>{detalle}</small></article>)}</div>
-        {!recursos.length ? <div className="dash-state"><FolderOpen size={30} aria-hidden="true" /><h2>No hay recursos para esta selección</h2><p>Prueba otra combinación de filtros para explorar los datos disponibles.</p><button type="button" onClick={() => setFiltros(inicial)}>Mostrar todos los recursos</button></div> : <>
-          <div className="dash-charts">
-            <article className="dash-panel"><h2>Inversión por zona</h2><p className="dash-description">Compara el monto asignado a cada territorio.</p><div className="dash-chart"><Bar role="img" aria-label="Montos por zona. Detalle disponible a continuación." data={{ labels: porZona.map((z) => z.nombre), datasets: [{ label: "Monto asignado", data: porZona.map((z) => z.monto), backgroundColor: "#167d8d", borderRadius: 6, maxBarThickness: 36 }] }} options={{ indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip }, scales: { x: { beginAtZero: true, ticks: { callback: (valor) => `$${new Intl.NumberFormat("es-CL", { notation: "compact" }).format(valor)}` }, grid: { color: "#edf1f4" } }, y: { grid: { display: false } } } }} /></div><ul className="dash-breakdown">{porZona.map((z) => <li key={z.id}><span>{z.nombre}</span><strong>{moneda.format(z.monto)}</strong></li>)}</ul></article>
-            <article className="dash-panel"><h2>Distribución por categoría</h2><p className="dash-description">Participación en el monto total de la selección.</p>{total > 0 ? <div className="dash-chart dash-doughnut"><Doughnut role="img" aria-label="Montos por categoría. Detalle disponible a continuación." data={{ labels: porCategoria.map((c) => c.nombre), datasets: [{ label: "Monto asignado", data: porCategoria.map((c) => c.monto), backgroundColor: porCategoria.map((_, i) => colores[i % colores.length]), borderWidth: 3, borderColor: "#fff", hoverOffset: 5 }] }} options={{ responsive: true, maintainAspectRatio: false, cutout: "73%", plugins: { legend: { display: false }, tooltip } }} /></div> : <p className="dash-state">La selección no tiene monto asignado.</p>}<ul className="dash-breakdown">{porCategoria.map((c, i) => <li key={c.id}><span><i style={{ backgroundColor: colores[i % colores.length] }} />{c.nombre}</span><strong>{porcentaje.format(total ? c.monto / total : 0)}<small>{moneda.format(c.monto)}</small></strong></li>)}</ul></article>
-          </div>
-          <article className="dash-panel"><h2>Resumen de recursos</h2><p className="dash-description">Detalle de los registros incluidos en el análisis.</p><div className="dash-table-scroll" role="region" aria-label="Tabla de recursos con desplazamiento horizontal" tabIndex={0}><table><caption className="dash-sr-only">Recursos de la selección actual y sus montos asignados</caption><thead><tr><th scope="col">Recurso</th><th scope="col">Zona</th><th scope="col">Categoría</th><th scope="col">Año</th><th scope="col" className="dash-money">Monto asignado</th></tr></thead><tbody>{recursos.map((r) => <tr key={r.id}><th scope="row"><strong>{r.nombre}</strong><small>{r.descripcion}</small></th><td>{nombre(datos.zonas, r.zona_id)}</td><td><span className="dash-category">{nombre(datos.categorias, r.categoria_id)}</span></td><td>{r.anio}</td><td className="dash-money">{moneda.format(r.monto_asignado)}</td></tr>)}</tbody><tfoot><tr><th scope="row" colSpan={4}>Total de la selección · {recursos.length} recursos</th><td className="dash-money">{moneda.format(total)}</td></tr></tfoot></table></div></article>
-        </>}
-        <p className="dash-footnote">Fuente: registros ficticios de SIGAT · Los filtros se aplican a todos los indicadores, gráficos y recursos.</p>
-      </>}
-    </section>
-  );
+  const data = useDemoData();
+  const { zones } = useAnalysisZones();
+  const { params, setFilter, resetFilters } = useRouteFilters("dashboard");
+  const reduced = useSyncExternalStore(subscribeMotion, motionSnapshot, serverMotionSnapshot);
+  const filters = Object.fromEntries(params);
+  filters.area = params.get("area") ?? params.get("categoria") ?? "";
+  const analysis = buildDashboardAnalysis(data, filters, zones);
+  const chart = ["barras", "distribucion", "linea"].includes(params.get("grafico")) ? params.get("grafico") : "barras";
+  const graph = chart === "linea" && analysis.grouping !== "anual" ? "barras" : chart;
+  const years = [...new Set([...data.recursos, ...data.proyectos].map((item) => item.anio))].sort((a, b) => b - a);
+  const formatValue = (value) => analysis.indicator === "registros" ? new Intl.NumberFormat("es-CL").format(value) : money.format(value);
+  const groups = analysis.groups;
+  const chartData = { labels: groups.map((item) => item.nombre), datasets: [{ label: indicatorTitles[analysis.indicator], data: groups.map((item) => item.value), backgroundColor: graph === "distribucion" ? groups.map((item, i) => analysis.grouping === "area" ? item.color : ["#167d8d", "#8973BA", "#3B9965", "#E68B35", "#C077A5"][i % 5]) : groups.map((item) => item.color), borderColor: graph === "distribucion" ? "#fff" : "#167d8d", borderWidth: graph === "distribucion" ? 2 : 0, borderRadius: graph === "barras" ? 5 : undefined, tension: 0.15 }] };
+  const options = {
+    responsive: true, maintainAspectRatio: false, animation: reduced ? false : { duration: 140 },
+    plugins: { legend: { display: graph === "distribucion", position: "bottom" }, tooltip: { callbacks: { label: (context) => formatValue(typeof context.parsed === "number" ? context.parsed : context.parsed.y) } } },
+    ...(graph === "distribucion" ? { cutout: "65%" } : { scales: { y: { beginAtZero: true, ticks: { precision: analysis.indicator === "registros" ? 0 : undefined, callback: (value) => new Intl.NumberFormat("es-CL", { notation: "compact" }).format(value) }, grid: { color: "#edf1f4" } }, x: { grid: { display: false } } } }),
+  };
+  const changeArea = (value) => { const next = new URLSearchParams(params); next.delete("categoria"); if (value) next.set("area", value); else next.delete("area"); resetFilters(next); };
+  const clear = () => { const next = new URLSearchParams(params); ["area", "categoria", "anio", "zona", "indicador", "vista", "grafico"].forEach((key) => next.delete(key)); resetFilters(next); };
+  const back = analysis.zone ? `/mapa?modo=analizar&zona=${analysis.zone.id}` : filters.comuna ? `/mapa?municipio=${encodeURIComponent(filters.comuna)}` : "/mapa";
+  const resourceZones = new Set(analysis.resourceRecords.map((item) => item.zona_id).filter(Boolean)).size;
+  return <section className="sigat-dashboard sigat-workspace" aria-label="Análisis territorial">
+    <ModuleHeader eyebrow="Panorama territorial" title="Dashboard" description="Analiza los registros disponibles por territorio, área y período."><Link className="ws-button ws-secondary" to={back}>Volver al mapa</Link></ModuleHeader>
+    {analysis.zone && <div className="dash-territorial-context"><strong>{analysis.zone.nombre}</strong><span>Solo registros con ubicación verificada dentro del polígono</span><button className="ws-button ws-secondary" type="button" onClick={() => setFilter("analisis", "")}>Quitar zona del análisis</button></div>}
+    <form className="ws-filters dashboard-filters" onSubmit={(event) => event.preventDefault()} aria-label="Filtros del Dashboard">
+      <label>Territorio<select name="comuna" value={filters.comuna ?? ""} onChange={(event) => setFilter("comuna", event.target.value)}><option value="">Región de O’Higgins</option>{municipalities.map((item) => <option key={item.id} value={item.id}>{item.nombre} · {item.id}</option>)}</select></label>
+      <label>Área<select name="area" value={filters.area} onChange={(event) => changeArea(event.target.value)}><option value="">Todas las áreas</option>{data.areas.map((area) => <option key={area.id} value={area.id}>{area.nombre}</option>)}</select></label>
+      <label>Año<select name="anio" value={filters.anio ?? ""} onChange={(event) => setFilter("anio", event.target.value)}><option value="">Todos los años</option>{years.map((year) => <option key={year}>{year}</option>)}</select></label>
+      <label>Indicador<select value={analysis.indicator} onChange={(event) => setFilter("indicador", event.target.value)}>{Object.entries(indicatorTitles).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <label>Agrupar por<select value={analysis.grouping} onChange={(event) => setFilter("vista", event.target.value)}><option value="area">Área</option><option value="comuna">Comuna</option><option value="anual">Evolución anual</option><option value="zona">Zona de referencia local</option></select></label>
+      <label>Gráfico<select value={graph} onChange={(event) => setFilter("grafico", event.target.value)}><option value="barras">Barras</option><option value="distribucion">Distribución</option><option value="linea" disabled={analysis.grouping !== "anual"}>Línea temporal</option></select></label>
+      <label>Zona local<select value={filters.zona ?? ""} onChange={(event) => setFilter("zona", event.target.value)}><option value="">Todas las zonas</option>{data.zonas.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></label>
+      <button type="button" className="ws-button ws-secondary" onClick={clear}>Limpiar filtros</button>
+    </form>
+    {analysis.missingZone ? <p className="dash-empty" role="status">Esta zona temporal ya no está disponible en la pestaña. Vuelve al mapa o <button type="button" onClick={() => setFilter("analisis", "")}>quita la selección de zona</button>.</p> : analysis.records.length > 0 ? <>
+      <dl className="dash-summary" aria-label="Indicadores de la selección">
+        {analysis.resourceRecords.length > 0 && <div><dt>Recursos</dt><dd>{analysis.resourceRecords.length}</dd></div>}
+        {analysis.projects.length > 0 && <div><dt>Proyectos</dt><dd>{analysis.projects.length}</dd></div>}
+        {analysis.totalResource > 0 && <><div><dt>Monto asignado</dt><dd>{money.format(analysis.totalResource)}</dd></div><div><dt>Asignación promedio</dt><dd>{money.format(analysis.totalResource / analysis.resourceRecords.length)}</dd></div></>}
+        {analysis.totalProject > 0 && <div><dt>Presupuesto de proyectos</dt><dd>{money.format(analysis.totalProject)}</dd></div>}
+        {resourceZones > 0 && <div><dt>Zonas con recursos</dt><dd>{resourceZones}</dd></div>}
+      </dl>
+      {groups.length > 0 && <section className="dash-panel"><h2>{titles[analysis.grouping]}</h2><p className="dash-description">{indicatorTitles[analysis.indicator]} · {filters.comuna ? communeName(filters.comuna) : "O’Higgins"}</p><div className={`dash-chart ${graph === "distribucion" ? "dashboard-doughnut" : ""}`}>{graph === "distribucion" ? <Doughnut role="img" aria-label="Distribución de los registros seleccionados; detalle en la tabla" data={chartData} options={options} /> : graph === "linea" ? <Line role="img" aria-label="Evolución anual de los registros seleccionados; detalle en la tabla" data={chartData} options={options} /> : <Bar role="img" aria-label="Comparación de los registros seleccionados; detalle en la tabla" data={chartData} options={options} />}</div>
+        <DataTable caption="Detalle del indicador por agrupación" rows={groups} columns={[{ label: analysis.grouping === "anual" ? "Año" : "Agrupación", render: (item) => item.nombre }, { label: indicatorTitles[analysis.indicator], render: (item) => formatValue(item.value) }]} />
+      </section>}
+      <section className="ws-section"><h2>Registros de la selección</h2><DataTable rows={analysis.records} caption="Recursos y proyectos del análisis" columns={[
+        { label: "Registro", render: (item) => <><strong>{item.nombre}</strong><small>{item.descripcion}</small></> },
+        { label: "Tipo", render: (item) => item.kind === "recursos" ? "Recurso" : "Proyecto" },
+        { label: "Comuna", render: (item) => communeName(item.comunaId) },
+        { label: "Área", render: (item) => <AreaLabel areas={data.areas} id={item.categoria_id} /> },
+        { label: "Año", render: (item) => item.anio },
+        { label: "Estado", render: (item) => <Badge value={item.estado} /> },
+        { label: "Monto", render: (item) => item.monto > 0 ? money.format(item.monto) : null },
+      ]} /></section>
+      <p className="dash-footnote">Cálculos sobre la muestra local de SIGAT. No representan cifras oficiales de inversión.</p>
+    </> : <p className="dash-empty" role="status">No hay registros para esta selección. Cambia los filtros para continuar.</p>}
+  </section>;
 }

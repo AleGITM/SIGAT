@@ -1,22 +1,17 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
-import SiteLayout from "../components/SiteLayout";
-import Zonas from "../pages/Zonas";
+import { BrowserRouter } from "react-router-dom";
+import App from "../App";
 import AuthProvider from "../context/AuthContext.jsx";
 import "../index.css";
 import "../App.css";
 
-// Entrada independiente para revisar la página sin modificar las rutas de App.jsx.
+// Compatibilidad con enlaces antiguos: App redirige a /zonas dentro del router.
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-      <Routes>
-        <Route element={<SiteLayout />}>
-          <Route path="*" element={<Zonas />} />
-        </Route>
-      </Routes>
+      <App />
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>
