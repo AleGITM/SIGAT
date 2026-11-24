@@ -70,6 +70,8 @@ test("bcrypt, identidad JWT, rol vigente y alcance municipal", async (t) => {
   await expect(request, "/api/reportes", { headers: { Authorization: `Bearer ${expired}` } }, 401, "INVALID_TOKEN");
   await expect(request, "/api/reportes", bearer, 501);
   await expect(request, "/api/usuarios", bearer, 403);
+  await expect(request, "/api/cancelaciones", bearer, 501);
+  await expect(request, "/api/cancelaciones?comuna=06101", bearer, 403);
   await expect(request, "/api/recursos", json("POST", { ...record, monto_asignado: 1.25 }, token), 400);
   await expect(request, "/api/recursos", json("POST", { ...record, ubicacion: { verificada: true } }, token), 400);
   await expect(request, "/api/recursos", json("POST", record, token), 501);

@@ -56,7 +56,13 @@ function businessRoutes({ auth, records }) {
   add("get", "/zonas/distritos", "distritos", { query: v.zonesQuery });
   add("get", "/zonas/distritos/:codigo", "distritos", { params: v.districtParams });
 
-  add("get", "/cancelaciones", "cancelaciones", { query: v.cancellationsQuery }, [identify, permission(P.DELETE_RESOURCE)]);
+  router.get("/cancelaciones", identify, permission(P.DELETE_RESOURCE),
+    validate({ query: v.cancellationsQuery }),
+    municipalScope({ destination: (req) => req.input.query.comuna ?? req.user.comunaId }),
+    (req) => {
+      if (req.user.role === ROLES.FUNCIONARIO) req.input.query.comuna = req.user.comunaId;
+      throw unavailable("cancelaciones");
+    });
   write("post", "/recursos/:id/cancelaciones", "cancelaciones", P.DELETE_RESOURCE,
     { params: v.officialId, body: v.cancellation }, scoped("recursos", true));
   add("patch", "/cancelaciones/:id", "cancelaciones", { params: v.officialId, body: v.review },
