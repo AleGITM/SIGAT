@@ -1,15 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { once } = require("node:events");
+const { serve } = require("../test-support/http");
 const { createApp } = require("../app");
 const { loadConfig } = require("../config/env");
-
-async function serve(t, app) {
-  const server = app.listen(0, "127.0.0.1");
-  await once(server, "listening");
-  t.after(() => new Promise((resolve) => server.close(resolve)));
-  return (path, options) => fetch(`http://127.0.0.1:${server.address().port}${path}`, options);
-}
 
 test("validación de configuración, orígenes y secreto", () => {
   const env = { DB_HOST: "localhost", DB_NAME: "sigat", DB_USER: "app", DB_PASSWORD: "test", JWT_SECRET: "x".repeat(32) };
@@ -48,5 +41,3 @@ test("salud HTTP y SQL, CORS, ruta inexistente y JSON inválido", async (t) => {
     assert.equal((await response.json()).code, code);
   }
 });
-
-module.exports = { serve };

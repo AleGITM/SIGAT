@@ -16,7 +16,8 @@ function loadConfig(env = process.env) {
   };
   const origins = (env.CORS_ORIGINS ?? "").split(",").map((value) => value.trim()).filter(Boolean);
   for (const origin of origins) {
-    const url = URL.parse(origin);
+    let url;
+    try { url = new URL(origin); } catch { /* El origen se valida abajo. */ }
     if (!url || !["https:", "http:"].includes(url.protocol) || url.origin !== origin) {
       throw new Error("CORS_ORIGINS debe contener orígenes HTTP(S) exactos, separados por comas");
     }
