@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""Pruebas de integración SQL en una base aislada recién migrada."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import time
+
+DATABASE = Path(__file__).resolve().parents[1]
+ADMIN = "10000000-0000-0000-0000-000000000001"
+FUNCIONARIO = "10000000-0000-0000-0000-000000000002"
+CONSULTOR = "10000000-0000-0000-0000-000000000003"
+CORRELACION = "10000000-0000-0000-0000-000000000009"
+POLIGONO = {
+    "type": "Polygon",
+    "coordinates": [
+        [[-71.2,-34.6],[-71,-34.6],[-71,-34.4],[-71.2,-34.4],[-71.2,-34.6]],
+        [[-71.15,-34.55],[-71.05,-34.55],[-71.05,-34.45],[-71.15,-34.45],[-71.15,-34.55]],
+    ],
+}
+
+
+def quote(value):
+    if value is None:
+        return "NULL"
+    if isinstance(value, str):
+        return "'" + value.replace("'", "''") + "'"
+    return str(value)
+
+
+def literal_list(*values):
+    return ",".join(map(quote, values))
+
+
+class Suite:
+    def __init__(self, db):
+        self.db = db
+        self.psql = ["psql", "-X", "-w", "-qAt", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose", "-d", db]
+
+    def execute(self, sql, *, role="sigat_app", expected=None, appname="sigat-verificacion"):
+        prefix = f"SET ROLE {role};\n" if role else ""
+        result = subprocess.run(self.psql, input=prefix + sql, env=dict(os.environ, PGAPPNAME=appname),
+                                text=True, capture_output=True, timeout=20, cwd=DATABASE)
+        if expected:
+            assert result.returncode and f" {expected}:" in result.stderr, result.stderr
+        elif result.returncode:
+            raise AssertionError(result.stderr)
+        return result.stdout.strip()
+
+    def session(self, user, email):
+        row = self.execute(f"""
+        SELECT row_to_json(s) FROM sigat_api.identidad_login('{email}') a
+        CROSS JOIN LATERAL sigat_api.crear_sesion(a.id,a."passwordHash",3600) s;
+        """)
+        session = json.loads(row)
+        assert session["exp"] - session["iat"] == 3600
+        assert self.execute(f"SELECT id FROM sigat_api.sesion_vigente('{session['jti']}','{user}');") == user
+        return session["jti"]
+
+    def save(self, jti, *, kind="recursos", record_id=None, version=None, name="Fixture",
+             cut="06301", area=1, slug="infra-equipamiento", amount=10, zone=1):
+        return (
+            "SELECT sigat_api.guardar_inversion("
+            + literal_list(jti, kind, record_id, version, name, None, cut, area, slug)
+            + ",2026::smallint,"
+            + literal_list("Alta", amount, zone if kind == "recursos" else None,
+                           "En ejecución" if kind == "proyectos" else None, CORRELACION)
+            + ");"
+        )
+
+    def check_foundation(self):
+        sql = """
+        SELECT jsonb_build_object(
+            'comunas', (SELECT count(*) FROM sigat.comunas),
+            'provincias', (SELECT array_agg(q.n ORDER BY q.provincia_cut)
+                           FROM (SELECT provincia_cut,count(*) n FROM sigat.comunas GROUP BY provincia_cut) q),
+            'limites', (SELECT count(*) FROM sigat.limites_comunales WHERE ST_IsValid(geom) AND ST_SRID(geom)=4326),
+            'distritos', (SELECT count(*) FROM sigat.distritos_censales WHERE ST_IsValid(geom) AND ST_SRID(geom)=4326),
+            'sedes', (SELECT count(*) FROM sigat.edificios_municipales WHERE geom IS NOT NULL),
+            'fotos', (SELECT count(*) FROM sigat.fotos_municipales),
+            'areas', (SELECT array_agg(id ORDER BY orden) FROM sigat.areas),
+            'subareas', (SELECT count(*) FROM sigat.subareas),
+            'tablas', (SELECT count(*) FROM pg_tables WHERE schemaname='sigat'),
+            'migraciones', (SELECT count(*) FROM sigat_migraciones.historial),
+            'operativas', (SELECT count(*) FROM sigat.usuarios) + (SELECT count(*) FROM sigat.zonas_referencia)
+                + (SELECT count(*) FROM sigat.recursos) + (SELECT count(*) FROM sigat.proyectos)
+        );
+        """
+        assert json.loads(self.execute(sql, role=None)) == {
+            "comunas": 33, "provincias": [17,6,10], "limites": 33, "distritos": 13, "sedes": 30,
+            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 16, "tablas": 20, "migraciones": 6,
+            "operativas": 0,
+        }
+        count = self.execute("""
+        SELECT count(*) FROM sigat_api.municipalidades
+        WHERE "regionId"='06' AND direccion ->> 'fuente' IS NOT NULL AND "sitioWeb" IS NOT NULL;
+        """)
+        assert count == "33"
+        assert self.execute("SELECT geometry ->> 'type' FROM sigat_api.distritos_censales WHERE codigo='630107';") == "MultiPolygon"
+        privileges = """
+        SELECT has_database_privilege(current_user,current_database(),'CONNECT'),
+               has_database_privilege(current_user,current_database(),'TEMP'),
+               has_database_privilege(current_user,current_database(),'CREATE'),
+               has_schema_privilege(current_user,'sigat','USAGE'),
+               has_schema_privilege(current_user,'sigat_api','CREATE'),
+               has_schema_privilege(current_user,'public','USAGE'),
+               pg_has_role(current_user,'sigat_owner','SET'),
+               pg_has_role('sigat_migrator','sigat_owner','SET');
+        """
+        assert self.execute(privileges) == "t|f|f|f|f|f|f|t"
+        self.execute("SELECT password_hash FROM sigat.usuarios;", expected="42501")
+        self.execute("SELECT * FROM sigat_api.usuarios;", expected="42501")
+        self.execute("UPDATE sigat_api.areas SET nombre='Prohibida';", expected="42501")
+        self.execute("SELECT * FROM sigat.eventos_auditoria;", expected="42501")
+        self.execute("CREATE TEMP TABLE prohibida (id int);", expected="42501")
+        self.execute("SELECT * FROM sigat_migraciones.historial;", expected="42501")
+        self.execute("SELECT sigat_api.resumen();", role="sigat_migrator", expected="42501")
+        print("OK catálogos, geometrías oficiales, historial y privilegios")
+
+    def load_fixtures(self):
+        subprocess.run(self.psql + ["-f", str(DATABASE / "fixtures" / "pruebas.sql")], check=True)
+        return (
+            self.session(ADMIN, "admin@fixtures.invalid"),
+            self.session(FUNCIONARIO, "funcionario@fixtures.invalid"),
+            self.session(CONSULTOR, "consultor@fixtures.invalid"),
+        )
+
+    def check_writes(self, admin, funcionario, consultor):
+        self.execute(self.save(consultor), expected="42501")
+        self.execute(self.save(funcionario, cut="06101"), expected="42501")
+        self.execute(self.save(admin, cut="06101", zone=2), expected="23514")
+        self.execute(self.save(admin, cut="06999"), expected="23503")
+        self.execute(self.save(admin, slug=None), expected="23503")
+        self.execute(self.save(admin, slug="salud-atencion"), expected="23503")
+        self.execute(self.save(admin, amount="5.5"), expected="22023")
+        self.execute(self.save(admin, amount=9007199254740992), expected="22023")
+        self.execute(self.save(admin, zone=999), expected="23503")
+        self.execute("UPDATE sigat.zonas_referencia SET comuna_cut='06101' WHERE id=2;", role=None, expected="23514")
+        self.execute("DELETE FROM sigat.comunas WHERE cut='06301';", role=None, expected="23001")
+        self.execute(f"SELECT * FROM sigat_api.listar_usuarios('{funcionario}');", expected="42501")
+        assert self.execute(f"SELECT count(*) FROM sigat_api.listar_usuarios('{admin}');") == "3"
+        resource = json.loads(self.execute(self.save(funcionario, name="Recurso comunal", zone=2)))
+        assert resource["version"] == 1 and resource["categoria_id"] == 1
+        rid = resource["id"]
+        self.execute(self.save(admin, record_id=rid, cut="06101", zone=2, version=1), expected="23514")
+        self.execute(self.save(admin, record_id=rid, zone=2), expected="SG428")
+        self.execute(f"SELECT sigat_api.cambiar_catalogo('{admin}',1,'infra-equipamiento',false);")
+        self.execute(self.save(funcionario), expected="23514")
+        saved = json.loads(self.execute(self.save(funcionario, record_id=rid, version=1, zone=2)))
+        assert saved["version"] == 2
+        self.execute(self.save(funcionario, record_id=rid, version=1, zone=2), expected="SG412")
+        self.execute(f"SELECT sigat_api.cambiar_catalogo('{admin}',1,'infra-equipamiento',true);")
+        self.execute(f"SELECT sigat_api.cambiar_catalogo('{admin}',1,NULL,false);")
+        self.execute(self.save(funcionario), expected="23514")
+        assert json.loads(self.execute(self.save(funcionario, record_id=rid, version=2, zone=2)))["version"] == 3
+        self.execute(f"SELECT sigat_api.cambiar_catalogo('{admin}',1,NULL,true);")
+        project = json.loads(self.execute(self.save(funcionario, kind="proyectos", name="Proyecto comunal")))
+        assert project["estado"] == "En ejecución" and project["version"] == 1
+        self.execute(self.save(funcionario, kind="proyectos", record_id=project["id"], version=1, cut="06101"), expected="42501")
+        print("OK integridad, alcance municipal, estados, zonas y versión de recurso/proyecto")
+        return rid
+
+    def race(self, first, second, expected):
+        appname = "sigat-verificacion-carrera-primera"
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            winner = pool.submit(self.execute, f"BEGIN;\n{first}\nSELECT pg_sleep(2);\nCOMMIT;", appname=appname)
+            deadline = time.monotonic() + 7
+            while not winner.done():
+                waiting = self.execute(
+                    f"SELECT EXISTS (SELECT FROM pg_stat_activity WHERE application_name='{appname}' "
+                    "AND wait_event='PgSleep');", role=None,
+                )
+                if waiting == "t":
+                    break
+                assert time.monotonic() < deadline
+                time.sleep(0.02)
+            else:
+                raise AssertionError("La primera conexión no entró en la transacción de carrera")
+            contender = pool.submit(self.execute, second, expected=expected, appname="sigat-verificacion-carrera-segunda")
+            while not contender.done() and not winner.done():
+                if self.execute(
+                    "SELECT EXISTS (SELECT FROM pg_stat_activity "
+                    "WHERE application_name='sigat-verificacion-carrera-segunda' AND wait_event_type='Lock');", role=None,
+                ) == "t":
+                    break
+                time.sleep(0.02)
+            else:
+                raise AssertionError("La segunda conexión no esperó el bloqueo esperado")
+            first_output = winner.result()
+            contender.result()
+            return first_output
+
+    def check_cancel_and_races(self, admin, funcionario, rid):
+        self.race(self.save(funcionario, record_id=rid, version=3, zone=2, name="Actualización ganadora"),
+                  self.save(admin, record_id=rid, version=3, zone=2, name="Actualización obsoleta"), "SG412")
+        assert self.execute(f"SELECT nombre || '|' || version FROM sigat_api.recursos WHERE id={rid};") == "Actualización ganadora|4"
+        request = f"SELECT sigat_api.solicitar_cancelacion('{funcionario}',{rid},'Solicitud de prueba','{CORRELACION}');"
+        sid = int(self.race(request, request, "SG409").splitlines()[0])
+        self.execute(self.save(funcionario, record_id=rid, version=4, zone=2), expected="SG409")
+        self.execute(f"SELECT sigat_api.resolver_cancelacion('{funcionario}',{sid},true,'No autorizado');", expected="42501")
+        self.execute(f"SELECT sigat_api.listar_cancelaciones('{funcionario}','06101');", expected="42501")
+        assert self.execute(f"SELECT count(*) FROM sigat_api.listar_cancelaciones('{funcionario}');") == "1"
+        reject = f"SELECT sigat_api.resolver_cancelacion('{admin}',{sid},false,'Rechazo fixture');"
+        approve = f"SELECT sigat_api.resolver_cancelacion('{admin}',{sid},true,'Aprobación fixture');"
+        assert self.race(reject, approve, "SG409").splitlines()[0] == "Rechazada"
+        sid = int(self.execute(request))
+        self.execute(f"SELECT sigat_api.resolver_cancelacion('{admin}',{sid},true,'Aprobado','{CORRELACION}');")
+        assert self.execute(f"SELECT estado || '|' || version FROM sigat_api.recursos WHERE id={rid};") == "Cancelado|5"
+        self.execute(request, expected="SG409")
+        assert self.execute(f"""
+        SELECT count(*) FROM sigat.eventos_auditoria
+        WHERE correlacion_id='{CORRELACION}' AND actor_rol='administrador' AND accion='cambio'
+        AND (despues ->> 'estado' IN ('Cancelado','Aprobada'));
+        """, role=None) == "2"
+        print("OK carreras de tres tipos, cancelación atómica, historial y auditoría")
+
+    def check_reports(self, admin, consultor):
+        ids = [json.loads(self.execute(self.save(admin, name=name, amount=amount)))["id"]
+               for name, amount in [
+                   ("Borde exterior",9007199254740991), ("Interior",9007199254740991),
+                   ("Borde de hueco",100), ("Interior de hueco",100), ("Punto pendiente",100),
+               ]]
+        for record, (x, y, verified) in zip(ids, [
+            (-71.2,-34.5,True), (-71.18,-34.5,True), (-71.15,-34.5,True), (-71.1,-34.5,True), (-71.18,-34.5,False)
+        ]):
+            date = "clock_timestamp()" if verified else "NULL"
+            self.execute(f"""
+                UPDATE sigat.recursos SET ubicacion_geom=ST_SetSRID(ST_MakePoint({x},{y}),4326),
+                   ubicacion_fuente_id=(SELECT id FROM sigat.fuentes WHERE conjunto='fixture'),
+                   ubicacion_verificada_en={date} WHERE id={record};
+            """, role=None)
+        assert json.loads(self.execute(f"SELECT ubicacion FROM sigat_api.recursos WHERE id={ids[0]};"))["verificada"] is True
+        rows = self.execute(f"""
+            SELECT count(*) || '|' || min(recursos) || '|' || min(monto) || '|' || min(proyectos)
+            FROM sigat_api.resumen(NULL,NULL,NULL,NULL,'area',{quote(json.dumps(POLIGONO))}::jsonb);
+        """)
+        assert rows == "1|2|18014398509481982|0", rows
+        self.execute("""
+            SELECT * FROM sigat_api.resumen(NULL,NULL,NULL,NULL,'area',
+            '{"type":"Polygon","coordinates":[[[-71.2,-34.6],[-71,-34.4],[-71.2,-34.4],[-71,-34.6],[-71.2,-34.6]]]}');
+        """, expected="22023")
+        self.execute("""
+            SELECT * FROM sigat_api.resumen(NULL,NULL,NULL,NULL,'area',
+            '{"type":"Polygon","coordinates":[[[0,0],[1,0],[0,1],[0,0]]]}');
+        """, expected="22023")
+        report = json.loads(self.execute(f"SELECT sigat_api.reporte_anual('{consultor}',2026,2025);"))
+        assert report["current"]["monto"] == "18014398509482282"
+        assert report["current"]["recursos"] == 5 and report["current"]["presupuesto"] == "10"
+        assert report["previous"]["monto"] == "0" and report["variation"] is None
+        assert self.execute("SELECT * FROM sigat_api.resumen(NULL,NULL,NULL,1,'zona');").endswith("|0|0")
+        moved = json.loads(self.execute(self.save(admin, record_id=ids[0], version=2, cut="06101")))
+        assert moved["version"] == 3 and moved["ubicacion"] is None
+        print("OK PostGIS, huecos, ubicaciones verificadas y agregados CLP exactos")
+
+    def check_sessions(self, consultor):
+        other = self.session(CONSULTOR, "consultor@fixtures.invalid")
+        assert self.execute(f"SELECT count(*) FROM sigat_api.sesion_vigente('{consultor}','{ADMIN}');") == "0"
+        self.execute(f"SELECT sigat_api.revocar_sesion('{consultor}','{CONSULTOR}');")
+        self.execute(f"SELECT sigat_api.revocar_sesion('{consultor}','{CONSULTOR}');")
+        assert self.execute(f"SELECT count(*) FROM sigat_api.sesion_vigente('{consultor}','{CONSULTOR}');") == "0"
+        assert self.execute(f"SELECT count(*) FROM sigat_api.sesion_vigente('{other}','{CONSULTOR}');") == "1"
+        self.execute(f"SELECT sigat_api.reporte_anual('{consultor}',2026,2025);", expected="28000")
+        self.execute(f"UPDATE sigat.usuarios SET estado='Inactiva' WHERE id='{CONSULTOR}';", role=None)
+        assert self.execute(f"SELECT count(*) FROM sigat_api.sesion_vigente('{other}','{CONSULTOR}');") == "0"
+        assert self.execute(f"SELECT count(*) FROM sigat.sesiones WHERE id='{other}' AND revocada_en IS NOT NULL;", role=None) == "1"
+        assert self.execute("""
+            SELECT count(*) FROM sigat.eventos_auditoria WHERE entidad='usuarios'
+            AND (antes ? 'password_hash' OR despues ? 'password_hash');
+        """, role=None) == "0"
+        print("OK jti, aislamiento de sesiones, revocación y exclusión de hashes en auditoría")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("base")
+    base = parser.parse_args().base
+    if not re.fullmatch(r"sigat_pruebas_[a-z0-9_]+", base):
+        parser.error("la suite requiere una base de pruebas aislada")
+    suite = Suite(base)
+    suite.check_foundation()
+    admin, funcionario, consultor = suite.load_fixtures()
+    resource = suite.check_writes(admin, funcionario, consultor)
+    suite.check_cancel_and_races(admin, funcionario, resource)
+    suite.check_reports(admin, consultor)
+    suite.check_sessions(consultor)
+
+
+if __name__ == "__main__":
+    main()
