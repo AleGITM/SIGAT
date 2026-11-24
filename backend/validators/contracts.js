@@ -19,14 +19,17 @@ const list = { ...commonQuery, buscar: o(text(160)), prioridad: o(priority) };
 const resourceQuery = { ...list, zona: o(positive), estado: o(oneOf("Activo", "Cancelado")) };
 const projectQuery = { ...list, estado: o(projectStatus) };
 
+// Encuadre de la capa comunal oficial usada por el frontend.
+const [west, south, east, north] = [-72.05754075199997, -35.00519857199998, -70.00924489699997, -33.85068588099995];
+
 function polygon(geometry) {
-  if (!geometry || geometry.type !== "Polygon" || !Array.isArray(geometry.coordinates) || !geometry.coordinates.length) return false;
+  if (!geometry || geometry.type !== "Polygon" || Object.hasOwn(geometry, "crs")
+    || !Array.isArray(geometry.coordinates) || !geometry.coordinates.length) return false;
   let count = 0;
   return geometry.coordinates.every((ring) => {
     if (!Array.isArray(ring) || ring.length < 4 || (count += ring.length) > 5000) return false;
     if (!ring.every((point) => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)
-      && point[0] >= -72.057540752 && point[0] <= -70.0092448969
-      && point[1] >= -35.005198572 && point[1] <= -33.8506858809)) return false;
+      && point[0] >= west && point[0] <= east && point[1] >= south && point[1] <= north)) return false;
     const [x, y] = ring[0];
     const [lastX, lastY] = ring.at(-1);
     return x === lastX && y === lastY && Math.abs(ring.slice(1).reduce((sum, [bx, by], i) =>

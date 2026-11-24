@@ -22,14 +22,17 @@ async function verifyPassword(password, hash) {
 }
 
 // Hash de relleno para mantener el coste de bcrypt también con cuentas inexistentes.
+const bcryptHash = /^\$2[ab]\$(?:0[4-9]|[12]\d|3[01])\$[./A-Za-z0-9]{53}$/;
 const dummyHash = "$2b$12$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
 
 function createAuthService({ users, config }) {
   return {
     async login({ email, password }) {
       const user = await users.findByEmail(email.trim().toLowerCase());
-      const matches = await verifyPassword(password, user?.passwordHash ?? dummyHash);
-      if (!activeUser(user) || !matches) throw invalidCredentials();
+      const hash = user?.passwordHash;
+      const hasHash = typeof hash === "string" && bcryptHash.test(hash);
+      const matches = await verifyPassword(password, hasHash ? hash : dummyHash);
+      if (!activeUser(user) || !hasHash || !matches) throw invalidCredentials();
       const token = jwt.sign({}, config.jwtSecret, {
         algorithm: "HS256", issuer, audience, subject: String(user.id), expiresIn: config.jwtTtl,
       });

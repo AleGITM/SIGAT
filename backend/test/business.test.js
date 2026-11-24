@@ -32,7 +32,9 @@ test("contratos públicos validan CUT, filtros y GeoJSON antes del 501", async (
   await expect(request, "/api/recursos?comuna=06301&comuna=06101", {}, 400, "VALIDATION_ERROR");
   const path = "/api/dashboard/analisis-territorial";
   await expect(request, path, json("POST", { geometry: { type: "Polygon", coordinates: [[null, null, null, null]] } }), 400, "VALIDATION_ERROR");
-  await expect(request, path, json("POST", { geometry: { type: "Polygon", coordinates: [[[-71, -34], [-71.1, -34], [-71.1, -34.1], [-71, -34]]] } }), 501);
+  const geometry = { type: "Polygon", coordinates: [[[-71, -34], [-71.1, -34], [-71.1, -34.1], [-71, -34]]] };
+  await expect(request, path, json("POST", { geometry }), 501);
+  await expect(request, path, json("POST", { geometry: { ...geometry, crs: { type: "name", properties: { name: "EPSG:3857" } } } }), 400);
   await expect(request, "/api/auth/login", { method: "POST", body: "texto" }, 415, "UNSUPPORTED_BODY");
   await expect(request, "/api/auth/login", json("POST", { email: "u@example.org", password: "x" }), 501);
 });
@@ -57,6 +59,11 @@ test("bcrypt, identidad JWT, rol vigente y alcance municipal", async (t) => {
   const login = { email: " U@EXAMPLE.ORG ", password };
   await expect(request, "/api/auth/login", json("POST", { ...login, role: "administrador" }), 400, "VALIDATION_ERROR");
   await expect(request, "/api/auth/login", json("POST", { ...login, password: "incorrecta" }), 401, "INVALID_CREDENTIALS");
+  for (const invalidHash of [undefined, "invalid-hash"]) {
+    user = { ...user, passwordHash: invalidHash };
+    await expect(request, "/api/auth/login", json("POST", login), 401, "INVALID_CREDENTIALS");
+  }
+  user = { ...user, passwordHash };
   const { data } = await expect(request, "/api/auth/login", json("POST", login), 200);
   const { token } = data;
   assert.equal(data.user.role, "funcionario");
