@@ -53,8 +53,8 @@ class Suite:
     def session(self, user, email):
         row = self.execute(f"""
         SELECT row_to_json(s) FROM sigat_api.identidad_login('{email}') a
-        CROSS JOIN LATERAL sigat_api.crear_sesion(a.id,a."passwordHash",3600) s;
-        """)
+        CROSS JOIN LATERAL sigat_api.crear_sesion(a.id,a."revisionCredencial",3600) s;
+        """, role="sigat_auth")
         session = json.loads(row)
         assert session["exp"] - session["iat"] == 3600
         assert self.execute(f"SELECT id FROM sigat_api.sesion_vigente('{session['jti']}','{user}');") == user
@@ -91,7 +91,7 @@ class Suite:
         """
         assert json.loads(self.execute(sql, role=None)) == {
             "comunas": 33, "provincias": [17,6,10], "limites": 33, "distritos": 13, "sedes": 30,
-            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 16, "tablas": 20, "migraciones": 6,
+            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 16, "tablas": 20, "migraciones": 9,
             "operativas": 0,
         }
         count = self.execute("""
@@ -118,6 +118,13 @@ class Suite:
         self.execute("CREATE TEMP TABLE prohibida (id int);", expected="42501")
         self.execute("SELECT * FROM sigat_migraciones.historial;", expected="42501")
         self.execute("SELECT sigat_api.resumen();", role="sigat_migrator", expected="42501")
+        self.execute("SELECT * FROM sigat_api.identidad_login('nadie@fixtures.invalid');", expected="42501")
+        self.execute(f"SELECT * FROM sigat_api.crear_sesion('{ADMIN}','{CORRELACION}',3600);", expected="42501")
+        self.execute("SELECT * FROM sigat_api.areas;", role="sigat_auth", expected="42501")
+        self.execute("SELECT * FROM sigat.usuarios;", role="sigat_auth", expected="42501")
+        self.execute("SELECT * FROM sigat_api.resumen();", role="sigat_auth", expected="42501")
+        assert self.execute("SELECT to_regprocedure('sigat_api.crear_sesion(uuid,text,integer)') IS NULL;",
+                            role=None) == "t"
         print("OK catálogos, geometrías oficiales, historial y privilegios")
 
     def load_fixtures(self):
@@ -163,27 +170,86 @@ class Suite:
         print("OK integridad, alcance municipal, estados, zonas y versión de recurso/proyecto")
         return rid
 
+    def check_integrity_corrections(self, rid):
+        approve = f"""
+            INSERT INTO sigat.cancelaciones(recurso_id,solicitante_id,justificacion,estado,
+                                          revisor_id,resolucion,solicitada_en,revisada_en)
+            VALUES ({rid},'{FUNCIONARIO}','Prueba directa','Aprobada','{ADMIN}','Prueba directa',
+                    statement_timestamp(),statement_timestamp());
+        """
+        cancel = f"UPDATE sigat.recursos SET estado='Cancelado' WHERE id={rid};"
+        self.execute(f"BEGIN; {approve} COMMIT;", role=None, expected="23514")
+        self.execute(f"BEGIN; {cancel} COMMIT;", role=None, expected="23514")
+        self.execute(f"BEGIN; {approve} {cancel} SET CONSTRAINTS ALL IMMEDIATE; ROLLBACK;", role=None)
+
+        wrong = """
+            INSERT INTO sigat.zonas_referencia(tipo,nombre,comuna_cut,geom,fuente_id)
+            SELECT 'geografica','Zona inválida','06301',l.geom,l.fuente_id FROM sigat.limites_comunales l
+            WHERE l.comuna_cut='06101';
+        """
+        self.execute(f"BEGIN; {wrong} COMMIT;", role=None, expected="23514")
+        crossing = """
+            INSERT INTO sigat.zonas_referencia(tipo,nombre,comuna_cut,geom,fuente_id)
+            SELECT 'geografica','Zona cruzada','06301',ST_Multi(ST_Union(l.geom,o.geom)),l.fuente_id
+            FROM sigat.limites_comunales l CROSS JOIN sigat.limites_comunales o
+            WHERE l.comuna_cut='06301' AND o.comuna_cut='06101';
+        """
+        self.execute(f"BEGIN; {crossing} COMMIT;", role=None, expected="23514")
+        self.execute("""
+            BEGIN;
+            UPDATE sigat.fuentes SET vigente=false WHERE conjunto='dpa-ohiggins' AND vigente;
+            COMMIT;
+        """, role=None, expected="23514")
+        self.execute("""
+            BEGIN;
+            UPDATE sigat.edificios_municipales SET geom_historica=NULL,direccion_historica=NULL
+            WHERE estado='pendiente';
+            SELECT sigat.comprobar_referencias_historicas(ARRAY['06106','06115','06305']);
+            ROLLBACK;
+        """, role=None, expected="23514")
+        print("OK integridad administrativa, cobertura oficial y referencias históricas nulas")
+
+    def wait_for_sleep(self, holder, appname):
+        deadline = time.monotonic() + 7
+        while not holder.done():
+            result = self.execute(
+                f"SELECT EXISTS (SELECT FROM pg_stat_activity WHERE datname=current_database() AND application_name='{appname}' "
+                "AND wait_event='PgSleep');", role=None,
+            )
+            if result == "t":
+                return
+            assert time.monotonic() < deadline, "La primera conexión no alcanzó la espera"
+            time.sleep(0.02)
+        raise AssertionError("La primera conexión terminó antes de la espera")
+
+    def check_nonblocking_reads(self, admin, funcionario):
+        query = f"SELECT count(*) FROM sigat_api.listar_usuarios('{admin}');"
+        queue = f"SELECT count(*) FROM sigat_api.listar_cancelaciones('{funcionario}');"
+        assert self.execute(f"BEGIN READ ONLY; {query} {queue} ROLLBACK;") == "3\n0"
+        appname = "sigat-verificacion-listado"
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            holder = pool.submit(self.execute, f"BEGIN; {query} SELECT pg_sleep(2); ROLLBACK;", appname=appname)
+            self.wait_for_sleep(holder, appname)
+            self.execute(f"""
+                BEGIN;
+                SET LOCAL lock_timeout='350ms';
+                SELECT sigat_api.revocar_sesion('{admin}','{ADMIN}');
+                ROLLBACK;
+            """)
+            holder.result()
+        print("OK listados en lectura y logout concurrente sin bloqueo")
+
     def race(self, first, second, expected):
         appname = "sigat-verificacion-carrera-primera"
         with ThreadPoolExecutor(max_workers=2) as pool:
             winner = pool.submit(self.execute, f"BEGIN;\n{first}\nSELECT pg_sleep(2);\nCOMMIT;", appname=appname)
-            deadline = time.monotonic() + 7
-            while not winner.done():
-                waiting = self.execute(
-                    f"SELECT EXISTS (SELECT FROM pg_stat_activity WHERE application_name='{appname}' "
-                    "AND wait_event='PgSleep');", role=None,
-                )
-                if waiting == "t":
-                    break
-                assert time.monotonic() < deadline
-                time.sleep(0.02)
-            else:
-                raise AssertionError("La primera conexión no entró en la transacción de carrera")
+            self.wait_for_sleep(winner, appname)
             contender = pool.submit(self.execute, second, expected=expected, appname="sigat-verificacion-carrera-segunda")
             while not contender.done() and not winner.done():
                 if self.execute(
                     "SELECT EXISTS (SELECT FROM pg_stat_activity "
-                    "WHERE application_name='sigat-verificacion-carrera-segunda' AND wait_event_type='Lock');", role=None,
+                    "WHERE datname=current_database() AND application_name='sigat-verificacion-carrera-segunda' "
+                    "AND wait_event_type='Lock');", role=None,
                 ) == "t":
                     break
                 time.sleep(0.02)
@@ -215,7 +281,41 @@ class Suite:
         WHERE correlacion_id='{CORRELACION}' AND actor_rol='administrador' AND accion='cambio'
         AND (despues ->> 'estado' IN ('Cancelado','Aprobada'));
         """, role=None) == "2"
+        self.execute(f"BEGIN; DELETE FROM sigat.cancelaciones WHERE id={sid}; COMMIT;",
+                     role=None, expected="23514")
+        self.execute("BEGIN; TRUNCATE sigat.cancelaciones; ROLLBACK;", role=None, expected="23514")
         print("OK carreras de tres tipos, cancelación atómica, historial y auditoría")
+
+    def check_administrative_snapshot(self, rid):
+        approve = f"""
+            INSERT INTO sigat.cancelaciones(recurso_id,solicitante_id,justificacion,estado,
+                                          revisor_id,resolucion,solicitada_en,revisada_en)
+            VALUES ({rid},'{FUNCIONARIO}','Prueba de snapshot','Aprobada','{ADMIN}','Prueba de snapshot',
+                    statement_timestamp(),statement_timestamp());
+        """
+        appname = "sigat-verificacion-snapshot"
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            holder = pool.submit(
+                self.execute, f"""
+                    BEGIN ISOLATION LEVEL REPEATABLE READ;
+                    SELECT estado FROM sigat.recursos WHERE id={rid};
+                    SELECT pg_sleep(2);
+                    {approve}
+                    COMMIT;
+                """, role=None, expected="40001", appname=appname,
+            )
+            self.wait_for_sleep(holder, appname)
+            self.execute(f"""
+                BEGIN;
+                DELETE FROM sigat.cancelaciones WHERE recurso_id={rid} AND estado='Aprobada';
+                UPDATE sigat.recursos SET estado='Activo' WHERE id={rid};
+                COMMIT;
+            """, role=None)
+            assert holder.result().splitlines()[0] == "Cancelado"
+        assert self.execute(f"SELECT estado FROM sigat_api.recursos WHERE id={rid};") == "Activo"
+        self.execute(f"BEGIN; {approve} UPDATE sigat.recursos SET estado='Cancelado' WHERE id={rid}; COMMIT;",
+                     role=None)
+        print("OK detección de snapshot administrativo obsoleto (40001)")
 
     def check_reports(self, admin, consultor):
         ids = [json.loads(self.execute(self.save(admin, name=name, amount=amount)))["id"]
@@ -268,9 +368,20 @@ class Suite:
         assert self.execute(f"SELECT count(*) FROM sigat.sesiones WHERE id='{other}' AND revocada_en IS NOT NULL;", role=None) == "1"
         assert self.execute("""
             SELECT count(*) FROM sigat.eventos_auditoria WHERE entidad='usuarios'
-            AND (antes ? 'password_hash' OR despues ? 'password_hash');
+            AND (antes ?| ARRAY['password_hash','revision_credencial'] OR despues ?| ARRAY['password_hash','revision_credencial']);
         """, role=None) == "0"
-        print("OK jti, aislamiento de sesiones, revocación y exclusión de hashes en auditoría")
+        self.execute(f"UPDATE sigat.usuarios SET estado='Activa' WHERE id='{CONSULTOR}';", role=None)
+        revision = self.execute("""
+            SELECT "revisionCredencial" FROM sigat_api.identidad_login('consultor@fixtures.invalid');
+        """, role="sigat_auth")
+        self.execute(
+            f"UPDATE sigat.usuarios SET password_hash='$2b$12$' || repeat('b',53) WHERE id='{CONSULTOR}';",
+            role=None,
+        )
+        self.execute(f"SELECT * FROM sigat_api.crear_sesion('{CONSULTOR}','{revision}',3600);",
+                     role="sigat_auth", expected="28000")
+        self.session(CONSULTOR, "consultor@fixtures.invalid")
+        print("OK jti, revocación, revisión de credencial y exclusión de datos secretos de auditoría")
 
 
 def main():
@@ -283,7 +394,10 @@ def main():
     suite.check_foundation()
     admin, funcionario, consultor = suite.load_fixtures()
     resource = suite.check_writes(admin, funcionario, consultor)
+    suite.check_integrity_corrections(resource)
+    suite.check_nonblocking_reads(admin, funcionario)
     suite.check_cancel_and_races(admin, funcionario, resource)
+    suite.check_administrative_snapshot(resource)
     suite.check_reports(admin, consultor)
     suite.check_sessions(consultor)
 
