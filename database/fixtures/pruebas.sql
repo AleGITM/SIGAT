@@ -19,10 +19,10 @@ INSERT INTO sigat.usuarios (id,nombre,email,password_hash,rol_codigo,comuna_cut)
 
 INSERT INTO sigat.fuentes (conjunto,revision,clase,titulo,publicador,url,obtenida_el) VALUES
     ('fixture','1','operativa','Fuente sintética de verificación','Pruebas SIGAT','https://fixtures.invalid/',now());
+ALTER TABLE sigat.zonas_referencia ALTER COLUMN id RESTART WITH 3;
 INSERT INTO sigat.zonas_referencia (id,tipo,nombre) VALUES (1,'generica','Zona genérica de prueba');
 INSERT INTO sigat.zonas_referencia (id,tipo,nombre,comuna_cut,geom,fuente_id)
 SELECT 2,'geografica','Zona geográfica de prueba','06301',l.geom,f.id
 FROM sigat.limites_comunales l CROSS JOIN sigat.fuentes f
 WHERE l.comuna_cut='06301' AND f.conjunto='fixture';
-ALTER TABLE sigat.zonas_referencia ALTER COLUMN id RESTART WITH 3;
 COMMIT;
