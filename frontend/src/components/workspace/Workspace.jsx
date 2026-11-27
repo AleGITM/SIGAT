@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { X } from "lucide-react";
-import ResourceDialog from "../ResourceDialog";
+import DialogBase from "./DialogBase";
 import "./Workspace.css";
 
 export function ModuleHeader({ eyebrow, title, description, children }) {
@@ -37,10 +37,10 @@ export function DataTable({ columns, rows, caption, empty = "No hay registros co
 
 export function Dialog({ title, onClose, children }) {
   const titleId = useId();
-  return <ResourceDialog onClose={onClose} titleId={titleId}>
+  return <DialogBase onClose={onClose} titleId={titleId}>
     <div className="sigat-workspace ws-dialog-content">
       <div className="recurso-modal-header"><h2 id={titleId}>{title}</h2><button type="button" onClick={onClose} aria-label="Cerrar ventana"><X size={20} aria-hidden="true" /></button></div>
       {children}
     </div>
-  </ResourceDialog>;
+  </DialogBase>;
 }

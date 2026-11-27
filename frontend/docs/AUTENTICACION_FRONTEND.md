@@ -21,7 +21,7 @@ El funcionario está asignado a San Fernando (`06301`). El invitado no tiene cue
 - `components/ProtectedRoute.jsx`: espera la restauración, redirige invitados al login y presenta acceso denegado a cuentas sin permisos.
 - `pages/Login.jsx` y `Login.css`: validación, mostrar/ocultar contraseña, errores, estado de envío y acceso público sin cuenta.
 - `pages/AccessDenied.jsx`: aviso de acceso denegado.
-- `pages/AuthorizedSection.jsx`: pantallas preparatorias de gestión y reportes. No realizan operaciones ni generan reportes ficticios.
+- `pages/gestion/` y `pages/Reportes.jsx`: páginas con acceso por perfil. Las operaciones disponibles usan datos de demostración.
 
 El servicio guarda **solo el identificador de una cuenta demo en sessionStorage**; nunca guarda la contraseña, un rol elegido por el formulario o un token real. Esto mantiene el perfil al recargar y al cambiar entre las dos entradas HTML en la misma pestaña. El almacenamiento puede manipularse: no representa seguridad. Si el navegador lo bloquea, la sesión funciona solo en memoria hasta recargar o cambiar de documento.
 

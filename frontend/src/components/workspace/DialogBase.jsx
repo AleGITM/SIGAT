@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
-import "./ResourceDialog.css";
+import "./DialogBase.css";
 
-export default function ResourceDialog({ children, onClose, titleId = "recurso-modal-title" }) {
+export default function DialogBase({ children, onClose, titleId }) {
   const dialogRef = useRef(null);
 
   useEffect(() => {

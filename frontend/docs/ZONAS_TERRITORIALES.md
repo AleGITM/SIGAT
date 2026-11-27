@@ -47,7 +47,7 @@ Los nombres y enlaces se mantienen por separado en `src/data/sanFernandoTerritor
 
 `src/data/recursosZonasDemo.json` contiene tres proyectos ficticios, con $45.000.000 CLP en total, vinculados de forma **demostrativa** a tres códigos reales de distrito. Sus nombres comienzan con «Ejemplo». Los avisos de simulación aparecen en cabecera, indicadores, tarjetas y detalle.
 
-Una ausencia de recursos de ejemplo **no significa ausencia de inversión pública real**. No se reutilizaron los identificadores `1` y `2` de las zonas ficticias originales porque no existe correspondencia verificada con distritos INE. `mockApi.js`, los registros existentes y el Dashboard permanecen intactos; no se pretende que ambos resúmenes coincidan.
+Una ausencia de recursos de ejemplo **no significa ausencia de inversión pública real**. No se reutilizaron los identificadores `1` y `2` de las zonas ficticias originales porque no existe correspondencia verificada con distritos INE. El Dashboard regional usa una muestra distinta de estos recursos por distrito; ambas pantallas conservan sus propios resúmenes.
 
 ## Funcionalidades
 

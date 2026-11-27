@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { ROLES, PERMISSIONS as P, hasPermission, canAccessRecord, canModifyRecord } from "../src/config/permissions.js";
 import { authService, DEMO_CREDENTIALS } from "../src/services/authService.js";
+import { demoData } from "../src/data/demoData.js";
 
 const funcionario = { role: ROLES.FUNCIONARIO, comunaId: "06301" };
 test("invitado sin cuenta solo tiene acceso público", () => {
@@ -39,6 +40,10 @@ test("cuentas, restauración, errores y cierre de sesión demo", async () => {
     const user = await authService.login({ ...account, email: ` ${account.email.toUpperCase()} `, role: "inventado" });
     assert.equal(user.role, account.role);
     assert.equal("password" in user, false);
+    const listed = demoData.usuarios.find(({ id }) => id === user.id);
+    assert.deepEqual(listed, {
+      id: user.id, nombre: user.name, email: user.email, role: user.role, comunaId: user.comunaId, estado: "Activa",
+    });
     assert.equal((await authService.getSession()).id, user.id);
     assert.equal([...values.values()].includes(account.password), false);
     await authService.logout();

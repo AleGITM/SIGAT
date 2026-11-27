@@ -64,6 +64,7 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
         const reports = render("/reportes?comuna=06301&area=1&anio=2026&comparar=2025", user);
         assert.ok(reports.includes("Evolución anual"));
         assert.ok(reports.includes("Detalle anual"));
+        assert.equal((reports.match(/class="report-chart-panel"/g) ?? []).length, 2);
         assert.ok(!reports.includes("Cargando"));
         assert.ok(reports.includes("Exportación PDF y CSV no disponible"));
         assert.ok(!reports.includes("Sección preparada"));
@@ -89,6 +90,10 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     assert.ok(!checkingSession.includes("Evolución anual"));
     assert.ok(!checkingSession.includes('href="/gestion/usuarios"'));
     assert.equal((render("/zonas?tipo=RURAL", null).match(/class="zt-card"/g) ?? []).length, (await server.ssrLoadModule("/src/data/districts.js")).districts.filter((zone) => zone.tipo === "RURAL").length);
+    const district = render("/zonas?distrito=630107", null, Zonas);
+    assert.ok(district.includes("Ficha territorial"));
+    assert.ok(district.includes("Recursos asociados · Demostración"));
+    assert.ok(!Object.hasOwn((await server.ssrLoadModule("/src/data/districts.js")).districts[0], "recursos"));
     const region = render("/mapa", null);
     assert.equal((region.match(/<li><button type="button"/g) ?? []).length, 33);
     assert.ok(region.includes('href="/zonas"'));
