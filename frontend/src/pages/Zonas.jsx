@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { ArrowUpRight, CheckCircle2, ExternalLink, FolderOpen, Info, Layers, MapPin, Search, Users, Wallet } from "lucide-react";
 import FichaDistrito from "../components/zonas/FichaDistrito";
 import { districts, districtTypes } from "../data/districts";
@@ -25,15 +25,31 @@ export default function Zonas({ title = "Zonas Territoriales" }) {
   const seleccion = zonas.find((zona) => String(zona.codigo) === params.get("distrito")) ?? null;
   const tituloDetalle = useRef(null);
   const ultimaTarjeta = useRef(null);
+  const buscador = useRef(null);
+  const focoPendiente = useRef(null);
+
+  useLayoutEffect(() => {
+    if (focoPendiente.current === "ficha" && seleccion) {
+      focoPendiente.current = null;
+      tituloDetalle.current?.focus();
+      tituloDetalle.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    } else if (focoPendiente.current === "listado" && !seleccion) {
+      focoPendiente.current = null;
+      (ultimaTarjeta.current ?? buscador.current)?.focus();
+    }
+  }, [seleccion]);
   const consulta = normalizeText(busqueda);
   const visibles = zonas.filter((zona) => (!tipo || zona.tipo === tipo) && normalizeText(`${zona.nombre} ${zona.numero} ${zona.codigo} ${districtTypes[zona.tipo]}`).includes(consulta));
   const limpiar = clearFilters;
   const abrir = (zona, boton) => {
     ultimaTarjeta.current = boton;
+    focoPendiente.current = "ficha";
     setFilter("distrito", String(zona.codigo));
-    requestAnimationFrame(() => { tituloDetalle.current?.focus(); tituloDetalle.current?.scrollIntoView({ block: "start", behavior: "instant" }); });
   };
-  const volver = () => { setFilter("distrito", ""); requestAnimationFrame(() => (ultimaTarjeta.current ?? document.getElementById("zt-search"))?.focus()); };
+  const volver = () => {
+    focoPendiente.current = "listado";
+    setFilter("distrito", "");
+  };
   const indicadores = [
     { titulo: "Distritos encontrados", valor: `${visibles.length} / ${zonas.length}`, detalle: "Polígonos de la base censal 2017", Icono: Layers },
     { titulo: "Población censada · 2017", valor: number.format(visibles.reduce((s, z) => s + z.poblacion, 0)), detalle: "Suma de los distritos encontrados", Icono: Users },
@@ -46,7 +62,7 @@ export default function Zonas({ title = "Zonas Territoriales" }) {
     <div className="zt-notice"><Info size={19} aria-hidden="true" /><div><strong>Territorios reales, inversión de demostración</strong><p>Consulta distritos con nombres y polígonos del INE. Los proyectos, montos y sus asignaciones son ficticios. La cartografía de 2017 es referencial y no acredita límites legales vigentes.</p></div></div>
     <div hidden={Boolean(seleccion)}>
       <div className="zt-metrics">{indicadores.map(({ titulo, valor, detalle, Icono }) => <article key={titulo}><div><span>{titulo}</span><Icono size={19} aria-hidden="true" /></div><strong>{valor}</strong><small>{detalle}</small></article>)}</div>
-      <form className="zt-search-panel" onSubmit={(e) => e.preventDefault()} aria-label="Buscar zonas territoriales"><label className="zt-search-label" htmlFor="zt-search">Buscar por nombre o código<div><Search size={18} aria-hidden="true" /><input id="zt-search" type="search" value={busqueda} onChange={(e) => setFilter("buscar", e.target.value)} placeholder="Ej. Roma, Estación o 630103" /></div></label><label htmlFor="zt-type">Tipo de distrito<select id="zt-type" value={tipo} onChange={(e) => setFilter("tipo", e.target.value)}><option value="">Todos los tipos</option>{Object.entries(districtTypes).map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}</select></label><button type="button" className="zt-button zt-secondary" disabled={!busqueda && !tipo} onClick={limpiar}>Limpiar filtros</button></form>
+      <form className="zt-search-panel" onSubmit={(e) => e.preventDefault()} aria-label="Buscar zonas territoriales"><label className="zt-search-label" htmlFor="zt-search">Buscar por nombre o código<div><Search size={18} aria-hidden="true" /><input ref={buscador} id="zt-search" type="search" value={busqueda} onChange={(e) => setFilter("buscar", e.target.value)} placeholder="Ej. Roma, Estación o 630103" /></div></label><label htmlFor="zt-type">Tipo de distrito<select id="zt-type" value={tipo} onChange={(e) => setFilter("tipo", e.target.value)}><option value="">Todos los tipos</option>{Object.entries(districtTypes).map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}</select></label><button type="button" className="zt-button zt-secondary" disabled={!busqueda && !tipo} onClick={limpiar}>Limpiar filtros</button></form>
       <div className="zt-results-heading"><h2>Explora los distritos</h2><p role="status">{visibles.length} {visibles.length === 1 ? "resultado" : "resultados"} · Orden por número censal</p></div>
       {visibles.length ? <div className="zt-cards">{visibles.map((zona) => <article className="zt-card" key={zona.codigo}><div className="zt-card-top"><span className="zt-zone-icon"><MapPin size={21} aria-hidden="true" /></span><span className={`zt-type zt-type-${zona.tipo.toLowerCase()}`}>{districtTypes[zona.tipo]}</span></div><p className="zt-code">DISTRITO {zona.numero} · {zona.codigo}</p><h3>{zona.nombre}</h3><p className="zt-card-location">San Fernando · Colchagua</p><dl className="zt-card-stats"><div><dt>Población · 2017</dt><dd>{number.format(zona.poblacion)}</dd></div><div><dt>Superficie censal</dt><dd>{surface.format(zona.area)} km²</dd></div></dl><div className="zt-card-demo"><span>Inversión demostrativa</span><strong>{money.format(zona.monto)}</strong><small>{zona.recursos.length ? `${zona.recursos.length} recurso de ejemplo` : "Sin recursos de ejemplo asociados"}</small></div><button type="button" className="zt-button zt-card-button" onClick={(e) => abrir(zona, e.currentTarget)} aria-label={`Ver detalle de ${zona.nombre}`}>Ver detalle<ArrowUpRight size={17} aria-hidden="true" /></button></article>)}</div> : <div className="zt-empty"><Search size={30} aria-hidden="true" /><h3>No encontramos distritos</h3><p>Prueba otro nombre, código o tipo de distrito.</p><button type="button" className="zt-button" onClick={limpiar}>Mostrar todos</button></div>}
     </div>
