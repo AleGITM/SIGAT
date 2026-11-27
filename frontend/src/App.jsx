@@ -1,7 +1,7 @@
 
 import { Navigate, Routes, Route, useLocation } from "react-router-dom";
 import SiteLayout from "./components/SiteLayout";
-import Dashboard from "./pages/dashboard";
+import Dashboard from "./pages/Dashboard";
 import Recursos from "./pages/Recursos";
 import Login from "./pages/Login";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -13,7 +13,7 @@ import GestionProyectos from "./pages/gestion/GestionProyectos";
 import NotFound from "./pages/NotFound";
 import Areas from "./pages/gestion/Areas";
 import Usuarios from "./pages/gestion/Usuarios";
-import ZonasAdmin from "./pages/gestion/ZonasAdmin";
+import CatalogoDistritos from "./pages/gestion/CatalogoDistritos";
 import { PERMISSIONS as P } from "./config/permissions";
 import "./App.css";
 
@@ -56,7 +56,7 @@ export default function App() {
         {[
           ["recursos", P.CREATE_RESOURCE, <GestionRecursos />],
           ["proyectos", P.CREATE_PROJECT, <GestionProyectos />],
-          ["zonas", P.MANAGE_ZONES, <ZonasAdmin />],
+          ["zonas", P.MANAGE_ZONES, <CatalogoDistritos />],
           ["categorias", P.MANAGE_CATEGORIES, <Areas />],
           ["usuarios", P.MANAGE_USERS, <Usuarios />],
         ].map(([path, permission, page]) => (

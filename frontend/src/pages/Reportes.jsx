@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from "react";
-import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Tooltip, Legend } from "chart.js";
+import ChartPanel from "../components/charts/ChartPanel";
+import useReducedMotion from "../hooks/useReducedMotion";
 import { Bar } from "react-chartjs-2";
 import { Download } from "lucide-react";
 import useDemoData from "../hooks/useDemoData";
@@ -10,20 +10,12 @@ import { DataTable, ModuleHeader } from "../components/workspace/Workspace";
 import { money } from "../utils/format";
 import "./Reportes.css";
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
-function subscribeMotion(listener) {
-  const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-  media.addEventListener("change", listener);
-  return () => media.removeEventListener("change", listener);
-}
-const getMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const serverMotion = () => true;
 const defaults = { anio: "2026", comparar: "2025" };
 
 export default function Reportes() {
   const data = useDemoData();
   const { params, setFilter, clearFilters } = useRouteFilters("reportes", defaults);
-  const reduced = useSyncExternalStore(subscribeMotion, getMotion, serverMotion);
+  const reduced = useReducedMotion();
   const anios = [...new Set([...data.recursos, ...data.proyectos].map((item) => item.anio))].sort((a, b) => b - a);
   const anio = anios.includes(Number(params.get("anio"))) ? params.get("anio") : String(anios[0]);
   const candidate = anios.includes(Number(params.get("comparar"))) ? params.get("comparar") : String(anios[1] ?? anios[0]);
@@ -55,14 +47,26 @@ export default function Reportes() {
       <dl><dt>Variación frente a {comparar}</dt><dd>{report.variation == null ? "Sin base" : new Intl.NumberFormat("es-CL", { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" }).format(report.variation)}</dd><small>{report.variation == null ? "El año de comparación no tiene monto asignado" : "Comparación de montos de recursos"}</small></dl>
     </div>
     <div className="report-charts">
-      <section className="report-chart-panel"><h2>Evolución anual</h2><p>Asignación de recursos y presupuesto de proyectos por año.</p><div className="report-chart"><Bar role="img" aria-label="Evolución anual; valores disponibles en la tabla inferior" options={options} data={{ labels: report.annual.map((row) => row.anio), datasets: [
-        { label: "Recursos", data: report.annual.map((row) => row.monto), backgroundColor: "#167d8d", borderRadius: 4 },
-        { label: "Proyectos", data: report.annual.map((row) => row.presupuesto), backgroundColor: "#8b9db9", borderRadius: 4 },
-      ] }} /></div></section>
-      <section className="report-chart-panel"><h2>Comparación por área</h2><p>Asignación de recursos de {anio} frente a {comparar}.</p><div className="report-chart"><Bar role="img" aria-label="Comparación por área; valores disponibles en la tabla inferior" options={options} data={{ labels: report.byArea.map((row) => row.nombre), datasets: [
-        { label: String(anio), data: report.byArea.map((row) => row.actual), backgroundColor: "#167d8d", borderRadius: 4 },
-        { label: String(comparar), data: report.byArea.map((row) => row.anterior), backgroundColor: "#e5ac58", borderRadius: 4 },
-      ] }} /></div></section>
+      <ChartPanel
+        title="Evolución anual"
+        description="Asignación de recursos y presupuesto de proyectos por año."
+        panelClass="report-chart-panel"
+        chartClass="report-chart"
+        chart={<Bar role="img" aria-label="Evolución anual; valores disponibles en la tabla inferior" options={options} data={{ labels: report.annual.map((row) => row.anio), datasets: [
+          { label: "Recursos", data: report.annual.map((row) => row.monto), backgroundColor: "#167d8d", borderRadius: 4 },
+          { label: "Proyectos", data: report.annual.map((row) => row.presupuesto), backgroundColor: "#8b9db9", borderRadius: 4 },
+        ] }} />}
+      />
+      <ChartPanel
+        title="Comparación por área"
+        description={`Asignación de recursos de ${anio} frente a ${comparar}.`}
+        panelClass="report-chart-panel"
+        chartClass="report-chart"
+        chart={<Bar role="img" aria-label="Comparación por área; valores disponibles en la tabla inferior" options={options} data={{ labels: report.byArea.map((row) => row.nombre), datasets: [
+          { label: String(anio), data: report.byArea.map((row) => row.actual), backgroundColor: "#167d8d", borderRadius: 4 },
+          { label: String(comparar), data: report.byArea.map((row) => row.anterior), backgroundColor: "#e5ac58", borderRadius: 4 },
+        ] }} />}
+      />
     </div>
     <section className="ws-section"><h2>Detalle anual</h2><DataTable rows={report.annual} caption="Indicadores por año" columns={[
       { label: "Año", render: (row) => <strong>{row.anio}</strong> },

@@ -1,6 +1,6 @@
-import { useSyncExternalStore } from "react";
+import ChartPanel from "../components/charts/ChartPanel";
+import useReducedMotion from "../hooks/useReducedMotion";
 import { Link } from "react-router-dom";
-import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, ArcElement, LineElement, PointElement, Tooltip, Legend } from "chart.js";
 import { Bar, Doughnut, Line } from "react-chartjs-2";
 import useDemoData from "../hooks/useDemoData";
 import useAnalysisZones from "../hooks/useAnalysisZones";
@@ -11,10 +11,6 @@ import { money } from "../utils/format";
 import { AreaLabel, Badge, DataTable, ModuleHeader } from "../components/workspace/Workspace";
 import "./Dashboard.css";
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, LineElement, PointElement, Tooltip, Legend);
-const subscribeMotion = (listener) => { const query = window.matchMedia("(prefers-reduced-motion: reduce)"); query.addEventListener("change", listener); return () => query.removeEventListener("change", listener); };
-const motionSnapshot = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const serverMotionSnapshot = () => true;
 const titles = { area: "Inversión por área", comuna: "Comparación entre comunas", anual: "Evolución anual", zona: "Inversión por zona" };
 const indicatorTitles = { monto: "Monto asignado a recursos", presupuesto: "Presupuesto de proyectos", registros: "Cantidad de registros" };
 
@@ -22,7 +18,7 @@ export default function Dashboard() {
   const data = useDemoData();
   const { zones } = useAnalysisZones();
   const { params, setFilter, resetFilters } = useRouteFilters("dashboard");
-  const reduced = useSyncExternalStore(subscribeMotion, motionSnapshot, serverMotionSnapshot);
+  const reduced = useReducedMotion();
   const filters = Object.fromEntries(params);
   filters.area = params.get("area") ?? params.get("categoria") ?? "";
   const analysis = buildDashboardAnalysis(data, filters, zones);
@@ -62,9 +58,16 @@ export default function Dashboard() {
         {analysis.totalProject > 0 && <div><dt>Presupuesto de proyectos</dt><dd>{money.format(analysis.totalProject)}</dd></div>}
         {resourceZones > 0 && <div><dt>Zonas con recursos</dt><dd>{resourceZones}</dd></div>}
       </dl>
-      {groups.length > 0 && <section className="dash-panel"><h2>{titles[analysis.grouping]}</h2><p className="dash-description">{indicatorTitles[analysis.indicator]} · {filters.comuna ? communeName(filters.comuna) : "O’Higgins"}</p><div className={`dash-chart ${graph === "distribucion" ? "dashboard-doughnut" : ""}`}>{graph === "distribucion" ? <Doughnut role="img" aria-label="Distribución de los registros seleccionados; detalle en la tabla" data={chartData} options={options} /> : graph === "linea" ? <Line role="img" aria-label="Evolución anual de los registros seleccionados; detalle en la tabla" data={chartData} options={options} /> : <Bar role="img" aria-label="Comparación de los registros seleccionados; detalle en la tabla" data={chartData} options={options} />}</div>
+      {groups.length > 0 && <ChartPanel
+        title={titles[analysis.grouping]}
+        description={`${indicatorTitles[analysis.indicator]} · ${filters.comuna ? communeName(filters.comuna) : "O’Higgins"}`}
+        panelClass="dash-panel"
+        descriptionClass="dash-description"
+        chartClass={`dash-chart ${graph === "distribucion" ? "dashboard-doughnut" : ""}`}
+        chart={graph === "distribucion" ? <Doughnut role="img" aria-label="Distribución de los registros seleccionados; detalle en la tabla" data={chartData} options={options} /> : graph === "linea" ? <Line role="img" aria-label="Evolución anual de los registros seleccionados; detalle en la tabla" data={chartData} options={options} /> : <Bar role="img" aria-label="Comparación de los registros seleccionados; detalle en la tabla" data={chartData} options={options} />}
+      >
         <DataTable caption="Detalle del indicador por agrupación" rows={groups} columns={[{ label: analysis.grouping === "anual" ? "Año" : "Agrupación", render: (item) => item.nombre }, { label: indicatorTitles[analysis.indicator], render: (item) => formatValue(item.value) }]} />
-      </section>}
+      </ChartPanel>}
       <section className="ws-section"><h2>Registros de la selección</h2><DataTable rows={analysis.records} caption="Recursos y proyectos del análisis" columns={[
         { label: "Registro", render: (item) => <><strong>{item.nombre}</strong><small>{item.descripcion}</small></> },
         { label: "Tipo", render: (item) => item.kind === "recursos" ? "Recurso" : "Proyecto" },

@@ -88,7 +88,7 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     assert.ok(checkingSession.includes("Comprobando sesión"));
     assert.ok(!checkingSession.includes("Evolución anual"));
     assert.ok(!checkingSession.includes('href="/gestion/usuarios"'));
-    assert.equal((render("/zonas?tipo=RURAL", null).match(/class="zt-card"/g) ?? []).length, (await server.ssrLoadModule("/src/data/territorialZones.js")).territorialZones.filter((zone) => zone.tipo === "RURAL").length);
+    assert.equal((render("/zonas?tipo=RURAL", null).match(/class="zt-card"/g) ?? []).length, (await server.ssrLoadModule("/src/data/districts.js")).districts.filter((zone) => zone.tipo === "RURAL").length);
     const region = render("/mapa", null);
     assert.equal((region.match(/<li><button type="button"/g) ?? []).length, 33);
     assert.ok(region.includes('href="/zonas"'));
