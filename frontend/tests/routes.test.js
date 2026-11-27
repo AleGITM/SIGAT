@@ -74,6 +74,11 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
         assert.ok(management.includes('aria-label="Editar Mejoramiento de plaza"'));
         assert.equal(management.includes('aria-label="Editar Conectividad de barrio"'), role === ROLES.ADMIN);
         assert.equal(management.includes('aria-label="Solicitar cancelación de Conectividad de barrio"'), role === ROLES.ADMIN);
+        const projectManagement = render("/gestion/proyectos", user);
+        assert.ok(projectManagement.includes("Registrar proyecto"));
+        assert.ok(projectManagement.includes('aria-label="Editar Red de sedes comunitarias"'));
+        assert.equal(projectManagement.includes('aria-label="Editar Entornos peatonales"'), role === ROLES.ADMIN);
+        assert.ok(!projectManagement.includes("Solicitudes de cancelación"));
       }
     }
     const login = render("/login?next=%2Freportes", null);

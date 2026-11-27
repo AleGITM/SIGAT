@@ -8,21 +8,14 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Zonas from "./pages/Zonas";
 import MapaTerritorial from "./pages/MapaTerritorial";
 import Reportes from "./pages/Reportes";
-import RecordManagement from "./pages/gestion/RecordManagement";
+import GestionRecursos from "./pages/gestion/GestionRecursos";
+import GestionProyectos from "./pages/gestion/GestionProyectos";
+import NotFound from "./pages/NotFound";
 import Areas from "./pages/gestion/Areas";
 import Usuarios from "./pages/gestion/Usuarios";
 import ZonasAdmin from "./pages/gestion/ZonasAdmin";
 import { PERMISSIONS as P } from "./config/permissions";
 import "./App.css";
-
-function PaginaPendiente({ titulo }) {
-  return (
-    <section>
-      <h1>{titulo}</h1>
-      <p>Sección en desarrollo de SIGAT.</p>
-    </section>
-  );
-}
 
 function LegacyZonas() {
   const { search, hash } = useLocation();
@@ -61,8 +54,8 @@ export default function App() {
           <Route path="/reportes" element={<Reportes />} />
         </Route>
         {[
-          ["recursos", P.CREATE_RESOURCE, <RecordManagement key="recursos" kind="recursos" />],
-          ["proyectos", P.CREATE_PROJECT, <RecordManagement key="proyectos" kind="proyectos" />],
+          ["recursos", P.CREATE_RESOURCE, <GestionRecursos />],
+          ["proyectos", P.CREATE_PROJECT, <GestionProyectos />],
           ["zonas", P.MANAGE_ZONES, <ZonasAdmin />],
           ["categorias", P.MANAGE_CATEGORIES, <Areas />],
           ["usuarios", P.MANAGE_USERS, <Usuarios />],
@@ -73,7 +66,7 @@ export default function App() {
         ))}
         <Route
           path="*"
-          element={<PaginaPendiente titulo="Página no encontrada" />}
+          element={<NotFound />}
         />
       </Route>
     </Routes>

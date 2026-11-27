@@ -1,10 +1,11 @@
+import RecordDetails from "../registros/RecordDetails";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ChartNoAxesCombined, Trash2 } from "lucide-react";
 import { analysisStore } from "../../services/analysisStore";
 import useAnalysisZones from "../../hooks/useAnalysisZones";
 import { dashboardLink, recordsInGeometry, summarizeRecords, territorialRecords } from "../../services/territorialAnalysis";
-import { AreaLabel, Badge, Dialog, RecordDetails } from "../workspace/Workspace";
+import { AreaLabel, Badge, Dialog } from "../workspace/Workspace";
 import { money } from "../../services/display";
 
 export default function AnalysisPanel({ data, selectedId, onSelect, onLocateRecord }) {

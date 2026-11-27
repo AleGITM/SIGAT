@@ -1,12 +1,10 @@
 import { useState } from "react";
-import { useAuth } from "../../context/useAuth";
 import { comunasDemo } from "../../data/demoData";
 import { ROLES } from "../../config/permissions";
-import { demoStore, estadosProyecto, prioridades } from "../../services/demoStore";
-import { AreaLabel } from "./Workspace";
+import { estadosProyecto, prioridades } from "../../services/demoStore";
+import { AreaLabel } from "../workspace/Workspace";
 
-export default function RecordEditor({ kind, item, areas, zonas, onSaved, onClose }) {
-  const { user } = useAuth();
+export default function RecordEditor({ kind, item, areas, zonas, user, onSave, onSaved, onClose }) {
   const isResource = kind === "recursos";
   const [draft, setDraft] = useState(() => ({
     nombre: "", descripcion: "", comunaId: user?.role === ROLES.FUNCIONARIO ? user.comunaId : "",
@@ -18,7 +16,7 @@ export default function RecordEditor({ kind, item, areas, zonas, onSaved, onClos
   const area = areas.find((entry) => entry.id === Number(draft.categoria_id));
   function submit(event) {
     event.preventDefault();
-    try { demoStore.saveRecord(kind, user, draft, item?.id); onSaved(); }
+    try { onSave(draft, item?.id); onSaved(); }
     catch (failure) { setError(failure.message); }
   }
   return <form className="ws-form" onSubmit={submit}>

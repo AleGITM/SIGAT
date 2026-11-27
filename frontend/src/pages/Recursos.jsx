@@ -1,3 +1,4 @@
+import RecordDetails from "../components/registros/RecordDetails";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import useDemoData from "../hooks/useDemoData";
@@ -5,7 +6,7 @@ import useRouteFilters from "../hooks/useRouteFilters";
 import { comunasDemo } from "../data/demoData";
 import { normalizeText } from "../services/demoStore";
 import { communeName, money } from "../services/display";
-import { AreaLabel, Badge, DataTable, Dialog, Filters, ModuleHeader, RecordDetails } from "../components/workspace/Workspace";
+import { AreaLabel, Badge, DataTable, Dialog, Filters, ModuleHeader } from "../components/workspace/Workspace";
 
 export default function Recursos() {
   const data = useDemoData();

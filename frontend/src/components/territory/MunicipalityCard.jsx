@@ -1,9 +1,10 @@
+import RecordDetails from "../registros/RecordDetails";
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { Building2, ChartNoAxesCombined, Copy, Globe, Mail, MapPin, Phone } from "lucide-react";
 import { getMunicipalBuildingPoint, getRecordPoint } from "../../data/territory";
 import { dashboardLink, summarizeRecords, territorialRecords } from "../../services/territorialAnalysis";
-import { AreaLabel, Badge, Dialog, RecordDetails } from "../workspace/Workspace";
+import { AreaLabel, Badge, Dialog } from "../workspace/Workspace";
 import { money } from "../../services/display";
 
 function BuildingPhoto({ municipality }) {
