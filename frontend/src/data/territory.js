@@ -1,3 +1,4 @@
+import { validCoordinates } from "../utils/geometry.js";
 import catalog from "./territory/municipalities.json" with { type: "json" };
 import metadata from "./territory/metadata.json" with { type: "json" };
 
@@ -11,14 +12,12 @@ export function getMunicipalBuildingPoint(municipality) {
   return building?.tipo === "edificio-municipal" && building.estado === "verificado-en-fuente" && validCoordinates(building.coordinates) ? building.coordinates : null;
 }
 
-export function validCoordinates(value) {
-  return Array.isArray(value) && value.length === 2 && value.every(Number.isFinite)
-    && value[0] >= -180 && value[0] <= 180 && value[1] >= -90 && value[1] <= 90;
-}
-
 // La posición de un registro nunca se deriva del edificio de su municipalidad.
 // Contrato preparado para la API: GeoJSON Point + procedencia comprobable.
 export function getRecordPoint(record) {
   const location = record?.ubicacion;
   return location?.type === "Point" && location.verificada === true && /^https?:\/\//i.test(location.fuente ?? "") && validCoordinates(location.coordinates) ? location.coordinates : null;
 }
+
+export const communeName = (id) => communes.find((comuna) => comuna.id === id)?.nombre ?? "Ámbito regional";
+export const municipalityName = (id) => communes.find((comuna) => comuna.id === id)?.municipalidad ?? "Sin municipalidad asignada";

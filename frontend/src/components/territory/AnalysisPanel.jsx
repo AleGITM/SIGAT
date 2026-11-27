@@ -4,9 +4,10 @@ import { Link } from "react-router-dom";
 import { ChartNoAxesCombined, Trash2 } from "lucide-react";
 import { analysisStore } from "../../services/analysisStore";
 import useAnalysisZones from "../../hooks/useAnalysisZones";
-import { dashboardLink, recordsInGeometry, summarizeRecords, territorialRecords } from "../../services/territorialAnalysis";
+import { recordsInGeometry, summarizeRecords, territorialRecords } from "../../services/territorialAnalysis";
+import { dashboardLink } from "../../utils/dashboardLink";
 import { AreaLabel, Badge, Dialog } from "../workspace/Workspace";
-import { money } from "../../services/display";
+import { money } from "../../utils/format";
 
 export default function AnalysisPanel({ data, selectedId, onSelect, onLocateRecord }) {
   const { zones } = useAnalysisZones();

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { territorialZones } from "../../data/territorialZones";
 import useRouteFilters from "../../hooks/useRouteFilters";
-import { normalizeText } from "../../services/demoStore";
+import { normalizeText } from "../../utils/normalizeText";
 import { DataTable, Filters, ModuleHeader } from "../../components/workspace/Workspace";
 
 const tipos = { URBANO: "Urbano", RURAL: "Rural", MIXTO: "Mixto" };

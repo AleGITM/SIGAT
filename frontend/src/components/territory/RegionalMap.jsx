@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CircleMarker, GeoJSON, MapContainer, Marker, TileLayer, Tooltip, useMap } from "react-leaflet";
 import L from "leaflet";
 import { getMunicipalBuildingPoint, getRecordPoint, municipalities, regionBounds } from "../../data/territory";
-import { geometryBounds, regionMinZoom, territorialRecords } from "../../services/territorialAnalysis";
+import { territorialRecords } from "../../services/territorialAnalysis";
+import { geometryBounds, regionMinZoom } from "../../utils/geometry";
 import TemporaryZones from "./TemporaryZones";
 import "leaflet/dist/leaflet.css";
 

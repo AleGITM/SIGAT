@@ -5,9 +5,9 @@ import { Bar, Doughnut, Line } from "react-chartjs-2";
 import useDemoData from "../hooks/useDemoData";
 import useAnalysisZones from "../hooks/useAnalysisZones";
 import useRouteFilters from "../hooks/useRouteFilters";
-import { municipalities } from "../data/territory";
+import { municipalities, communeName } from "../data/territory";
 import { buildDashboardAnalysis } from "../services/dashboardAnalysis";
-import { communeName, money } from "../services/display";
+import { money } from "../utils/format";
 import { AreaLabel, Badge, DataTable, ModuleHeader } from "../components/workspace/Workspace";
 import "./Dashboard.css";
 

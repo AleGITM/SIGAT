@@ -4,7 +4,7 @@ import { Building2, Maximize2 } from "lucide-react";
 import { municipalities } from "../data/territory";
 import useRouteFilters from "../hooks/useRouteFilters";
 import useDemoData from "../hooks/useDemoData";
-import { normalizeText } from "../services/demoStore";
+import { normalizeText } from "../utils/normalizeText";
 import { ModuleHeader } from "../components/workspace/Workspace";
 import MunicipalityCard from "../components/territory/MunicipalityCard";
 import AnalysisPanel from "../components/territory/AnalysisPanel";

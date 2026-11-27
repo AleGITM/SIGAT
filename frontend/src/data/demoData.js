@@ -1,9 +1,5 @@
 import { areaCatalog } from "./areaCatalog.js";
-import { communes } from "./territory.js";
-
-// Alias compatible con los formularios existentes. El catálogo territorial es
-// oficial; únicamente los recursos, proyectos y usuarios siguientes son ficticios.
-export const comunasDemo = communes;
+import { demoAccounts } from "./demoAccounts.js";
 
 export const demoData = {
   areas: areaCatalog,
@@ -23,9 +19,7 @@ export const demoData = {
     { id: 4, nombre: "Accesos comunitarios", descripcion: "Antecedente ficticio para el análisis anual.", comunaId: "06301", categoria_id: 1, subareaId: "infra-conectividad", presupuesto: 19000000, anio: 2024, prioridad: "Media", estado: "Finalizado" },
   ],
   solicitudes: [],
-  usuarios: [
-    { id: "demo-admin", nombre: "Ana Administradora", email: "admin@sigat.example", role: "administrador", comunaId: null, estado: "Activa" },
-    { id: "demo-funcionario", nombre: "Felipe Municipal", email: "funcionario@sigat.example", role: "funcionario", comunaId: "06301", estado: "Activa" },
-    { id: "demo-consultor", nombre: "Camila Consultora", email: "consultor@sigat.example", role: "consultor", comunaId: null, estado: "Activa" },
-  ],
+  usuarios: demoAccounts.map(({ id, name, email, role, comunaId }) => ({
+    id, nombre: name, email, role, comunaId, estado: "Activa",
+  })),
 };

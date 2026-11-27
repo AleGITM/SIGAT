@@ -2,9 +2,9 @@ import { useState } from "react";
 import { PERMISSIONS, ROLE_LABELS, hasPermission } from "../../config/permissions";
 import useDemoData from "../../hooks/useDemoData";
 import useRouteFilters from "../../hooks/useRouteFilters";
-import { normalizeText } from "../../services/demoStore";
+import { normalizeText } from "../../utils/normalizeText";
 import { Badge, DataTable, Dialog, Filters, ModuleHeader } from "../../components/workspace/Workspace";
-import { municipalityName } from "../../services/display";
+import { municipalityName } from "../../data/territory";
 
 const permissionLabels = {
   VIEW_PUBLIC: "Consultar información pública", VIEW_REPORTS: "Consultar reportes", ADVANCED_FILTERS: "Filtros avanzados",

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { comunasDemo } from "../../data/demoData";
+import { communes } from "../../data/territory";
 import { ROLES } from "../../config/permissions";
-import { estadosProyecto, prioridades } from "../../services/demoStore";
+import { estadosProyecto, prioridades } from "../../data/recordCatalog";
 import { AreaLabel } from "../workspace/Workspace";
 
 export default function RecordEditor({ kind, item, areas, zonas, user, onSave, onSaved, onClose }) {
@@ -22,7 +22,7 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
   return <form className="ws-form" onSubmit={submit}>
     <label className="ws-full">Nombre<input required maxLength={160} value={draft.nombre} onChange={(event) => update("nombre", event.target.value)} /></label>
     <label className="ws-full">Descripción<textarea value={draft.descripcion} onChange={(event) => update("descripcion", event.target.value)} /></label>
-    <label>Comuna<select required value={draft.comunaId} disabled={user?.role === ROLES.FUNCIONARIO} onChange={(event) => update("comunaId", event.target.value)}><option value="">Selecciona una comuna</option>{comunasDemo.map((comuna) => <option key={comuna.id} value={comuna.id}>{comuna.nombre}</option>)}</select></label>
+    <label>Comuna<select required value={draft.comunaId} disabled={user?.role === ROLES.FUNCIONARIO} onChange={(event) => update("comunaId", event.target.value)}><option value="">Selecciona una comuna</option>{communes.map((comuna) => <option key={comuna.id} value={comuna.id}>{comuna.nombre}</option>)}</select></label>
     <label>Área<select required value={draft.categoria_id} onChange={(event) => update("categoria_id", event.target.value)}><option value="">Selecciona un área</option>{areas.filter((entry) => entry.activa || entry.id === item?.categoria_id).map((entry) => <option key={entry.id} value={entry.id}>{entry.nombre}{!entry.activa ? " (inactiva)" : ""}</option>)}</select></label>
     {area && <div className="ws-full"><AreaLabel areas={areas} id={area.id} /></div>}
     <label>Subárea<select required value={draft.subareaId} onChange={(event) => update("subareaId", event.target.value)}><option value="">Selecciona una subárea</option>{(area?.subareas ?? []).filter((entry) => entry.activa || entry.id === item?.subareaId).map((entry) => <option key={entry.id} value={entry.id}>{entry.nombre}{!entry.activa ? " (inactiva)" : ""}</option>)}</select></label>

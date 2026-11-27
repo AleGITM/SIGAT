@@ -3,9 +3,9 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import useDemoData from "../hooks/useDemoData";
 import useRouteFilters from "../hooks/useRouteFilters";
-import { comunasDemo } from "../data/demoData";
-import { normalizeText } from "../services/demoStore";
-import { communeName, money } from "../services/display";
+import { communes, communeName } from "../data/territory";
+import { normalizeText } from "../utils/normalizeText";
+import { money } from "../utils/format";
 import { AreaLabel, Badge, DataTable, Dialog, Filters, ModuleHeader } from "../components/workspace/Workspace";
 
 export default function Recursos() {
@@ -22,7 +22,7 @@ export default function Recursos() {
   const total = rows.reduce((sum, item) => sum + (isResource ? item.monto_asignado : item.presupuesto), 0);
   const tabUrl = (value) => { const next = new URLSearchParams(params); next.set("vista", value); return `?${next}`; };
   const fields = [
-    { name: "comuna", label: "Comuna", options: comunasDemo.map((item) => ({ value: item.id, label: item.nombre })) },
+    { name: "comuna", label: "Comuna", options: communes.map((item) => ({ value: item.id, label: item.nombre })) },
     { name: "categoria", label: "Área", options: data.areas.map((item) => ({ value: item.id, label: item.nombre })) },
     ...(isResource ? [{ name: "zona", label: "Zona", options: data.zonas.map((item) => ({ value: item.id, label: item.nombre })) }] : []),
   ];

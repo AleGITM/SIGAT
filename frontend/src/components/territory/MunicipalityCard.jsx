@@ -3,9 +3,10 @@ import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { Building2, ChartNoAxesCombined, Copy, Globe, Mail, MapPin, Phone } from "lucide-react";
 import { getMunicipalBuildingPoint, getRecordPoint } from "../../data/territory";
-import { dashboardLink, summarizeRecords, territorialRecords } from "../../services/territorialAnalysis";
+import { summarizeRecords, territorialRecords } from "../../services/territorialAnalysis";
+import { dashboardLink } from "../../utils/dashboardLink";
 import { AreaLabel, Badge, Dialog } from "../workspace/Workspace";
-import { money } from "../../services/display";
+import { money } from "../../utils/format";
 
 function BuildingPhoto({ municipality }) {
   const [failed, setFailed] = useState(false);

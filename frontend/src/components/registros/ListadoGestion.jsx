@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import useRouteFilters from "../../hooks/useRouteFilters";
-import { comunasDemo } from "../../data/demoData";
+import { communes, communeName, municipalityName } from "../../data/territory";
 import { canAccessRecord, PERMISSIONS as P, ROLES } from "../../config/permissions";
-import { normalizeText, prioridades, estadosProyecto } from "../../services/demoStore";
+import { prioridades, estadosProyecto } from "../../data/recordCatalog";
+import { normalizeText } from "../../utils/normalizeText";
 import { AreaLabel, Badge, DataTable, Dialog, Filters, ModuleHeader } from "../workspace/Workspace";
-import { communeName, money, municipalityName } from "../../services/display";
+import { money } from "../../utils/format";
 import RecordEditor from "./RecordEditor";
 import RecordDetails from "./RecordDetails";
 
@@ -23,7 +24,7 @@ export default function ListadoGestion({ kind, records, areas, zonas, user, mess
     && (!params.get("estado") || item.estado === params.get("estado")));
   const permission = isResource ? P.EDIT_RESOURCE : P.EDIT_PROJECT;
   const fields = [
-    { name: "comuna", label: "Comuna", options: comunasDemo.map((item) => ({ value: item.id, label: item.nombre })) },
+    { name: "comuna", label: "Comuna", options: communes.map((item) => ({ value: item.id, label: item.nombre })) },
     { name: "area", label: "Área", options: areas.map((item) => ({ value: item.id, label: item.nombre })) },
     { name: "prioridad", label: "Prioridad", options: prioridades.map((value) => ({ value, label: value })) },
     { name: "estado", label: "Estado", options: (isResource ? ["Activo", "Cancelado"] : estadosProyecto).map((value) => ({ value, label: value })) },

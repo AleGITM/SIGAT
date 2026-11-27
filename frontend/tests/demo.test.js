@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDemoStore, normalizeText } from "../src/services/demoStore.js";
+import { createDemoStore } from "../src/services/demoStore.js";
+import { normalizeText } from "../src/utils/normalizeText.js";
 import { buildReport } from "../src/services/reporting.js";
 import { demoData } from "../src/data/demoData.js";
 import { ROLES } from "../src/config/permissions.js";

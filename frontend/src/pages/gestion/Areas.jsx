@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useAuth } from "../../context/useAuth";
-import useDemoData from "../../hooks/useDemoData";
+import useDemoData, { demoActions } from "../../hooks/useDemoData";
 import useRouteFilters from "../../hooks/useRouteFilters";
-import { demoStore, normalizeText } from "../../services/demoStore";
+import { normalizeText } from "../../utils/normalizeText";
 import { AreaLabel, Badge, DataTable, Dialog, Filters, ModuleHeader } from "../../components/workspace/Workspace";
 
 export default function Areas() {
@@ -29,7 +29,7 @@ export default function Areas() {
       <p className="ws-note"><strong>{selected.nombre}</strong>: se conservarán los registros y sus asignaciones. Solo cambiará su disponibilidad para nuevas asignaciones locales.</p>
       {error && <p role="alert" className="ws-error">{error}</p>}
       <div className="ws-form-footer"><button type="button" className="ws-button ws-secondary" onClick={close}>Volver</button><button type="button" className="ws-button" onClick={() => {
-        try { demoStore.setAreaActive(user, selected.id, !selected.activa); setMessage("Disponibilidad actualizada en esta sesión local."); close(); }
+        try { demoActions.setAreaActive(user, selected.id, !selected.activa); setMessage("Disponibilidad actualizada en esta sesión local."); close(); }
         catch (failure) { setError(failure.message); }
       }}>Confirmar cambio local</button></div>
     </Dialog>}

@@ -5,7 +5,9 @@ import { demoData } from "../src/data/demoData.js";
 import { municipalities, regionBounds } from "../src/data/territory.js";
 import { createAnalysisStore } from "../src/services/analysisStore.js";
 import { buildDashboardAnalysis } from "../src/services/dashboardAnalysis.js";
-import { dashboardLink, geometryBounds, pointInGeometry, recordsInGeometry, regionMinZoom, territorialRecords, validateTemporaryPolygon } from "../src/services/territorialAnalysis.js";
+import { recordsInGeometry, territorialRecords } from "../src/services/territorialAnalysis.js";
+import { dashboardLink } from "../src/utils/dashboardLink.js";
+import { geometryBounds, pointInGeometry, regionMinZoom, validateTemporaryPolygon } from "../src/utils/geometry.js";
 
 const polygon = { type: "Polygon", coordinates: [[[-71.1, -34.6], [-70.9, -34.6], [-70.9, -34.4], [-71.1, -34.4], [-71.1, -34.6]]] };
 const location = { type: "Point", coordinates: [-71, -34.5], verificada: true, fuente: "https://example.org/fixture-only" };
@@ -51,8 +53,8 @@ test("zonas temporales: crear, editar, eliminar, límites y notificaciones sin t
   assert.equal(store.add(polygon).id, "zona-2");
   assert.equal(notifications, 4);
   unsubscribe();
-  assert.equal(validateTemporaryPolygon({ type: "Point", coordinates: [-71, -34.5] }), false);
-  assert.equal(validateTemporaryPolygon({ ...polygon, coordinates: [[[-71, -34.5], [-71, -34.5], [-71, -34.5], [-71, -34.5]]] }), false);
+  assert.equal(validateTemporaryPolygon({ type: "Point", coordinates: [-71, -34.5] }, regionBounds), false);
+  assert.equal(validateTemporaryPolygon({ ...polygon, coordinates: [[[-71, -34.5], [-71, -34.5], [-71, -34.5], [-71, -34.5]]] }, regionBounds), false);
   const outside = structuredClone(polygon); outside.coordinates[0][1][0] = -80;
   assert.throws(() => store.add(outside));
   while (store.getSnapshot().zones.length < 20) store.add(polygon);

@@ -4,10 +4,10 @@ import { Bar } from "react-chartjs-2";
 import { Download } from "lucide-react";
 import useDemoData from "../hooks/useDemoData";
 import useRouteFilters from "../hooks/useRouteFilters";
-import { comunasDemo } from "../data/demoData";
+import { communes } from "../data/territory";
 import { buildReport } from "../services/reporting";
 import { DataTable, ModuleHeader } from "../components/workspace/Workspace";
-import { money } from "../services/display";
+import { money } from "../utils/format";
 import "./Reportes.css";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
@@ -40,7 +40,7 @@ export default function Reportes() {
       <button className="ws-button ws-secondary" type="button" disabled aria-describedby="report-export-note"><Download size={15} aria-hidden="true" />CSV</button>
     </ModuleHeader>
     <form className="ws-filters" aria-label="Filtros de reportes" onSubmit={(event) => event.preventDefault()}>
-      <label>Comuna<select value={params.get("comuna") ?? ""} onChange={(event) => setFilter("comuna", event.target.value)}><option value="">Todas las comunas de la muestra</option>{comunasDemo.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></label>
+      <label>Comuna<select value={params.get("comuna") ?? ""} onChange={(event) => setFilter("comuna", event.target.value)}><option value="">Todas las comunas de la muestra</option>{communes.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></label>
       <label>Área<select value={params.get("area") ?? ""} onChange={(event) => setFilter("area", event.target.value)}><option value="">Todas las áreas</option>{data.areas.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></label>
       <label>Año de análisis<select value={anio} onChange={(event) => setFilter("anio", event.target.value)}>{anios.map((year) => <option key={year}>{year}</option>)}</select></label>
       <label>Comparar con<select value={comparar} onChange={(event) => setFilter("comparar", event.target.value)}>{anios.map((year) => <option key={year} disabled={String(year) === anio}>{year}</option>)}</select></label>

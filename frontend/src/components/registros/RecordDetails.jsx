@@ -1,4 +1,5 @@
-import { communeName, municipalityName, money } from "../../services/display";
+import { money } from "../../utils/format";
+import { communeName, municipalityName } from "../../data/territory";
 import { AreaLabel, Badge } from "../workspace/Workspace";
 
 export default function RecordDetails({ item, kind, areas, zonas }) {

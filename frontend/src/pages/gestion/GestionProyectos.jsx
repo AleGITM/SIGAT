@@ -1,8 +1,7 @@
 import { useState } from "react";
 import ListadoGestion from "../../components/registros/ListadoGestion";
 import { useAuth } from "../../context/useAuth";
-import useDemoData from "../../hooks/useDemoData";
-import { demoStore } from "../../services/demoStore";
+import useDemoData, { demoActions } from "../../hooks/useDemoData";
 
 export default function GestionProyectos() {
   const { user } = useAuth();
@@ -16,7 +15,7 @@ export default function GestionProyectos() {
     zonas={zonas}
     user={user}
     message={message}
-    onSave={(draft, id) => demoStore.saveRecord("proyectos", user, draft, id)}
+    onSave={(draft, id) => demoActions.saveRecord("proyectos", user, draft, id)}
     onSaved={setMessage}
   />;
 }

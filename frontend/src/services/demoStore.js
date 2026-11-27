@@ -1,10 +1,9 @@
-import { demoData, comunasDemo } from "../data/demoData.js";
+import { demoData } from "../data/demoData.js";
+import { communes } from "../data/territory.js";
+import { estadosProyecto, prioridades } from "../data/recordCatalog.js";
 import { areaCatalog, reconcileAreaCatalog } from "../data/areaCatalog.js";
 import { canAccessRecord, canModifyRecord, hasPermission, normalizeComuna, PERMISSIONS as P, ROLES } from "../config/permissions.js";
 
-export const prioridades = ["Alta", "Media", "Baja"];
-export const estadosProyecto = ["En formulación", "En ejecución", "Finalizado", "Suspendido"];
-export const normalizeText = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es-CL").trim();
 const requireCondition = (condition, message) => { if (!condition) throw new Error(message); };
 const text = (value) => String(value ?? "").trim();
 const nextId = (records) => Math.max(0, ...records.map((record) => record.id)) + 1;
@@ -41,7 +40,7 @@ export function createDemoStore(seed = demoData) {
     const permission = isResource ? (original ? P.EDIT_RESOURCE : P.CREATE_RESOURCE) : (original ? P.EDIT_PROJECT : P.CREATE_PROJECT);
     requireCondition(original ? canModifyRecord(user, permission, original, record) : canAccessRecord(user, permission, record), "No tienes permiso para modificar registros de esta comuna.");
     requireCondition(record.nombre.length > 0 && record.nombre.length <= 160, "Ingresa un nombre de hasta 160 caracteres.");
-    requireCondition(comunasDemo.some((comuna) => comuna.id === record.comunaId), "Selecciona una comuna del catálogo local.");
+    requireCondition(communes.some((comuna) => comuna.id === record.comunaId), "Selecciona una comuna del catálogo local.");
     requireCondition(Number.isInteger(record.anio) && record.anio >= 1900 && record.anio <= 2100, "Ingresa un año entre 1900 y 2100.");
     const amount = isResource ? record.monto_asignado : record.presupuesto;
     requireCondition(Number.isSafeInteger(amount) && amount >= 0 && text(isResource ? draft.monto_asignado : draft.presupuesto) !== "", "Ingresa un monto entero válido en pesos chilenos.");
