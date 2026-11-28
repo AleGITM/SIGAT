@@ -24,13 +24,20 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     const { default: App } = await server.ssrLoadModule("/src/App.jsx");
     const { default: Zonas } = await server.ssrLoadModule("/src/pages/Zonas.jsx");
     const { AuthContext } = await server.ssrLoadModule("/src/context/authState.js");
-    async function render(path, user, component = App, loading = false) {
+    function routeTree(path, user, component, loading) {
       const value = { user, loading, hasPermission: (permission) => hasPermission(user, permission) };
-      const tree = React.createElement(MemoryRouter, { initialEntries: [path] }, React.createElement(AuthContext.Provider, { value }, React.createElement(component)));
+      return React.createElement(MemoryRouter, { initialEntries: [path] }, React.createElement(AuthContext.Provider, { value }, React.createElement(component)));
+    }
+    async function render(path, user, component = App, loading = false) {
+      const tree = routeTree(path, user, component, loading);
       if (component !== App) return renderToStaticMarkup(tree);
       const { prelude } = await prerender(tree);
       return new Response(prelude).text();
     }
+    const pendingPage = renderToStaticMarkup(routeTree("/", null, App, false));
+    assert.match(pendingPage, /<p[^>]*role="status">Cargando página…<\/p>/);
+    assert.ok(pendingPage.includes('aria-label="Navegación principal"'));
+    assert.ok(!pendingPage.includes("Inversión por área"));
     for (const role of [null, ROLES.ADMIN, ROLES.FUNCIONARIO, ROLES.CONSULTOR]) {
       const user = role ? { role, name: "Cuenta de prueba", comunaId: "06301", comunaNombre: "San Fernando" } : null;
       for (const [path, title] of [["/", "Dashboard"], ["/mapa", "Mapa territorial"], ["/recursos", "Recursos y proyectos"], ["/zonas", "Zonas Territoriales"]]) {
