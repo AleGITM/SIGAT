@@ -125,6 +125,15 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     assert.ok(contact.includes("mailto:"));
     assert.ok(contact.includes(emptyMunicipality.direccion.valor));
     assert.ok(!contact.includes(">Fuente</a>"));
+    const missing = { ...emptyMunicipality, edificio: null, direccion: null, telefono: null, correo: null, sitioWeb: null };
+    const missingContacts = renderCard(missing, "pestana=contacto");
+    assert.equal((missingContacts.match(/No disponible/g) ?? []).length, 4);
+    const { default: TerritorialSources } = await server.ssrLoadModule("/src/components/territory/TerritorialSources.jsx");
+    const nullableSources = renderToStaticMarkup(React.createElement(TerritorialSources, { municipality: missing }));
+    assert.ok(nullableSources.includes(missing.municipalidad));
+    const rancagua = municipalities.find((item) => item.id === "06101");
+    const photoWithoutDate = renderCard({ ...rancagua, fotografia: { ...rancagua.fotografia, date: null } }, "pestana=resumen");
+    assert.ok(photoWithoutDate.includes('src="/territory/photos/rancagua.jpg"'));
     const photoCard = renderCard(municipalities.find((item) => item.id === "06101"), "pestana=resumen");
     assert.ok(photoCard.includes('class="municipality-photo"'));
     assert.ok(photoCard.includes("CC BY-SA 4.0"));
