@@ -1,0 +1,1335 @@
+[
+  {
+    "code": "06101",
+    "name": "Rancagua",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Rancagua\"",
+      "\"Rancagua\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [
+      {
+        "title": "File:Edificio de la Municipalidad de Rancagua, Rancagua 20241013.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Edificio_de_la_Municipalidad_de_Rancagua,_Rancagua_20241013.jpg",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/0/08/Edificio_de_la_Municipalidad_de_Rancagua%2C_Rancagua_20241013.jpg",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Edificio_de_la_Municipalidad_de_Rancagua%2C_Rancagua_20241013.jpg/330px-Edificio_de_la_Municipalidad_de_Rancagua%2C_Rancagua_20241013.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "author": "Carlos Figueroa Rojas",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "description": "Edificio de la Municipalidad de Rancagua, Rancagua, Región de O'Higgins, Chile",
+        "date": "2024-10-13 13:07:37",
+        "categories": [
+          "Category:Buildings in Rancagua",
+          "Category:CC-BY-SA-4.0",
+          "Category:Files with coordinates missing SDC location of creation",
+          "Category:Plaza de los Héroes, Rancagua",
+          "Category:Self-published work",
+          "Category:Town halls in Chile"
+        ]
+      },
+      {
+        "title": "File:Edificio de la Municipalidad de Rancagua, Rancagua 20241013 02.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Edificio_de_la_Municipalidad_de_Rancagua,_Rancagua_20241013_02.jpg",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/5/56/Edificio_de_la_Municipalidad_de_Rancagua%2C_Rancagua_20241013_02.jpg",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Edificio_de_la_Municipalidad_de_Rancagua%2C_Rancagua_20241013_02.jpg/330px-Edificio_de_la_Municipalidad_de_Rancagua%2C_Rancagua_20241013_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "author": "Carlos Figueroa Rojas",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "description": "Edificio de la Municipalidad de Rancagua, Rancagua, Región de O'Higgins, Chile",
+        "date": "2024-10-13 13:26:01",
+        "categories": [
+          "Category:Buildings in Rancagua",
+          "Category:CC-BY-SA-4.0",
+          "Category:Files with coordinates missing SDC location of creation",
+          "Category:Self-published work",
+          "Category:Town halls in Chile"
+        ]
+      },
+      {
+        "title": "File:Contestacion de un cabo 2.° del ejercito constitucional al oficio de la nombrada Municipalidad de Rancagua fecha 11 del presente mes de noviembre (IA contestaciondeun00vete).pdf",
+        "source": "https://commons.wikimedia.org/wiki/File:Contestacion_de_un_cabo_2.%C2%B0_del_ejercito_constitucional_al_oficio_de_la_nombrada_Municipalidad_de_Rancagua_fecha_11_del_presente_mes_de_noviembre_(IA_contestaciondeun00vete).pdf",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/1/17/Contestacion_de_un_cabo_2.%C2%B0_del_ejercito_constitucional_al_oficio_de_la_nombrada_Municipalidad_de_Rancagua_fecha_11_del_presente_mes_de_noviembre_%28IA_contestaciondeun00vete%29.pdf",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Contestacion_de_un_cabo_2.%C2%B0_del_ejercito_constitucional_al_oficio_de_la_nombrada_Municipalidad_de_Rancagua_fecha_11_del_presente_mes_de_noviembre_%28IA_contestaciondeun00vete%29.pdf/page1-330px-thumbnail.pdf.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "author": "Veterano cabo 2.°",
+        "license": "Public domain",
+        "description": "Caption title Dated and signed on p. [3]: Noviembre 18 1829. El Veterano cabo 2° Printer from colophon Briseño, R. Estadística bib. de la lit. chilena Subjects: CSAIP; Imprint 1829",
+        "date": "",
+        "categories": [
+          "Category:Books from John Carter Brown Library",
+          "Category:Books uploaded by Fæ",
+          "Category:Books without Wikidata item",
+          "Category:CC-PD-Mark",
+          "Category:IA uploads needing categories",
+          "Category:PD-old-100-expired",
+          "Category:PD-old missing SDC copyright status",
+          "Category:Scans from the Internet Archive",
+          "Category:Scans from the Internet Archive/unverified"
+        ]
+      }
+    ],
+    "officialSite": {
+      "url": "Http://www.rancagua.cl",
+      "resolvedUrl": "https://munirancagua.gob.cl/",
+      "status": 200,
+      "candidateImages": [],
+      "licenseNotice": "Sin autorización explícita de reutilización identificada en la portada",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "approved",
+    "decisionReason": "Edificio identificado en metadatos y revisado visualmente; licencia explícita registrada.",
+    "approvedSource": "https://commons.wikimedia.org/wiki/File:Edificio_de_la_Municipalidad_de_Rancagua,_Rancagua_20241013.jpg",
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Rancagua",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Rancagua",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06102",
+    "name": "Codegua",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Codegua\"",
+      "\"Codegua\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [
+      {
+        "title": "File:Municipalidad de Codegua.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Municipalidad_de_Codegua.jpg",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/8/8b/Municipalidad_de_Codegua.jpg",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Municipalidad_de_Codegua.jpg/330px-Municipalidad_de_Codegua.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "author": "Penarc",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "description": "Codegua, Municipality",
+        "date": "2010-11-10",
+        "categories": [
+          "Category:CC-BY-SA-3.0",
+          "Category:Codegua",
+          "Category:Self-published work",
+          "Category:Taken with Canon PowerShot A495",
+          "Category:Town halls in Chile"
+        ]
+      }
+    ],
+    "officialSite": {
+      "url": "Http://www.municipalidaddecodegua.cl",
+      "resolvedUrl": "https://www.municipalidaddecodegua.cl/",
+      "status": 200,
+      "candidateImages": [
+        "https://municipalidaddecodegua.cl/img/logos/LOGO-MUNICIPALIDAD-CODEGUA-BLANCO.png",
+        "https://www.municipalidaddecodegua.cl/assets/images/banner/BANNER-CONCURSO-GESTOR-DE-CASOS-OLN.jpg",
+        "https://www.municipalidaddecodegua.cl/assets/images/banner/image.png",
+        "https://www.municipalidaddecodegua.cl/assets/images/banner/BANNER-REGISTRO-SOCIAL-DE-HOGARES-2026.jpg"
+      ],
+      "licenseNotice": "© 2026 Municipalidad de Codegua. Todos los derechos reservados.",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "approved",
+    "decisionReason": "Edificio identificado en metadatos y revisado visualmente; licencia explícita registrada.",
+    "approvedSource": "https://commons.wikimedia.org/wiki/File:Municipalidad_de_Codegua.jpg",
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Codegua",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Codegua",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06103",
+    "name": "Coinco",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Coinco\"",
+      "\"Coinco\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [
+      {
+        "title": "File:Escudo municipalidad Coinco.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Escudo_municipalidad_Coinco.jpg",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/a/a5/Escudo_municipalidad_Coinco.jpg",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Escudo_municipalidad_Coinco.jpg/330px-Escudo_municipalidad_Coinco.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "author": "Aeveraal",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+        "description": "Mosaico del escudo comunal de Coinco",
+        "date": "2026-02-18 18:39:51",
+        "categories": [
+          "Category:CC-BY-4.0",
+          "Category:Coats of arms of municipalities of O'Higgins Region",
+          "Category:Coinco",
+          "Category:Files with coordinates missing SDC location of creation",
+          "Category:Self-published work",
+          "Category:Taken with Motorola Moto G06"
+        ]
+      },
+      {
+        "title": "File:Municipalidad de Coinco 01.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Municipalidad_de_Coinco_01.jpg",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/e/e2/Municipalidad_de_Coinco_01.jpg",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Municipalidad_de_Coinco_01.jpg/330px-Municipalidad_de_Coinco_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "author": "Aeveraal",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+        "description": "Municipalidad de Coinco",
+        "date": "2026-02-18",
+        "categories": [
+          "Category:CC-BY-4.0",
+          "Category:Coinco",
+          "Category:Corridors in Chile",
+          "Category:Files with coordinates missing SDC location of creation",
+          "Category:Self-published work",
+          "Category:Taken with Motorola Moto G06"
+        ]
+      },
+      {
+        "title": "File:Municipalidad de Coinco 02.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Municipalidad_de_Coinco_02.jpg",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/b/bd/Municipalidad_de_Coinco_02.jpg",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/Municipalidad_de_Coinco_02.jpg/330px-Municipalidad_de_Coinco_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "author": "Aeveraal",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+        "description": "Municipalidad de Coinco",
+        "date": "2026-02-18",
+        "categories": [
+          "Category:CC-BY-4.0",
+          "Category:Coinco",
+          "Category:Corridors in Chile",
+          "Category:Files with coordinates missing SDC location of creation",
+          "Category:Self-published work",
+          "Category:Taken with Motorola Moto G06"
+        ]
+      }
+    ],
+    "officialSite": {
+      "url": "Http://www.municoinco.cl",
+      "resolvedUrl": "https://municoinco.gob.cl/",
+      "status": 200,
+      "candidateImages": [],
+      "licenseNotice": "Sin autorización explícita de reutilización identificada en la portada",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "approved",
+    "decisionReason": "Edificio identificado en metadatos y revisado visualmente; licencia explícita registrada.",
+    "approvedSource": "https://commons.wikimedia.org/wiki/File:Municipalidad_de_Coinco_01.jpg",
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Coinco",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Coinco",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06104",
+    "name": "Coltauco",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Coltauco\"",
+      "\"Coltauco\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [
+      {
+        "title": "File:Edificio Municipalidad de Coltauco.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Edificio_Municipalidad_de_Coltauco.jpg",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Edificio_Municipalidad_de_Coltauco.jpg",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Edificio_Municipalidad_de_Coltauco.jpg/330px-Edificio_Municipalidad_de_Coltauco.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "author": "Marco Antonio Correa Flores",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "description": "Frontis Edificio Municipalidad de Coltauco",
+        "date": "2014-02-23 17:29:03",
+        "categories": [
+          "Category:CC-BY-SA-3.0",
+          "Category:Carts in Chile",
+          "Category:Coltauco",
+          "Category:Self-published work",
+          "Category:Taken with Canon PowerShot SX160 IS",
+          "Category:Town halls in Chile",
+          "Category:Uploaded via Campaign:wt-cl",
+          "Category:Wiki Tour Chile 2014"
+        ]
+      }
+    ],
+    "officialSite": {
+      "url": "Http://www.coltauco.cl",
+      "resolvedUrl": "https://www.coltauco.cl/rsp/index.php",
+      "status": 200,
+      "candidateImages": [],
+      "licenseNotice": "Sin autorización explícita de reutilización identificada en la portada",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "decisionReason": "Candidato CC BY-SA: el edificio queda poco identificable detrás del paisaje y una carreta; no se incorpora.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Coltauco",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Coltauco",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06105",
+    "name": "Doñihue",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Doñihue\"",
+      "\"Doñihue\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.mdonihue.cl",
+      "resolvedUrl": "https://www.mdonihue.cl/",
+      "status": 200,
+      "candidateImages": [],
+      "licenseNotice": "Sin autorización explícita de reutilización identificada en la portada",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429"
+    ],
+    "decisionReason": "Sin fachada identificada y con reutilización autorizada en las fuentes revisadas; no se afirma que no existan otras fotografías.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Do%C3%B1ihue",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Do%C3%B1ihue",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06106",
+    "name": "Graneros",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Graneros\"",
+      "\"Graneros\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.municipalidadgraneros.cl",
+      "resolvedUrl": "https://www.municipalidadgraneros.cl/",
+      "status": 200,
+      "candidateImages": [
+        "https://www.municipalidadgraneros.cl/sitio/img/favicon-32.png",
+        "https://www.municipalidadgraneros.cl/sitio/img/carabineros.png",
+        "https://www.municipalidadgraneros.cl/sitio/img/bomberos.png",
+        "https://www.municipalidadgraneros.cl/sitio/img/pdi.png",
+        "https://www.municipalidadgraneros.cl/sitio/img/samu.png",
+        "https://www.municipalidadgraneros.cl/sitio/img/cecosf.png",
+        "https://www.municipalidadgraneros.cl/sitio/img/segpublica.png",
+        "https://www.municipalidadgraneros.cl/sitio/img/chileatiende.png",
+        "https://www.municipalidadgraneros.cl/sitio/img/registrocivil.png",
+        "https://www.municipalidadgraneros.cl/sitio/img/bne.png",
+        "https://www.municipalidadgraneros.cl/sitio/img/sence.png",
+        "https://www.municipalidadgraneros.cl/sitio/img/empleos.png"
+      ],
+      "licenseNotice": "ottom-inner\"> © 2026 Municipalidad de Graneros. Todos los derechos reservados.",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429"
+    ],
+    "decisionReason": "Sin fachada identificada y con reutilización autorizada en las fuentes revisadas; no se afirma que no existan otras fotografías.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Graneros",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Graneros",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06107",
+    "name": "Las Cabras",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Las Cabras\"",
+      "\"Las Cabras\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.lascabrasmunicipalidad.cl",
+      "error": "fetch failed",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Sin fachada identificada y con reutilización autorizada en las fuentes revisadas; no se afirma que no existan otras fotografías.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Las%20Cabras",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Las%20Cabras",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06108",
+    "name": "Machalí",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Machalí\"",
+      "\"Machalí\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.machali.cl",
+      "resolvedUrl": "https://machali.cl/",
+      "status": 200,
+      "candidateImages": [],
+      "licenseNotice": "=\"site-footer\" class=\"site-footer dynamic-footer footer-has-copyright\">",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "approved",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Edificio identificado en metadatos y revisado visualmente; licencia explícita registrada.",
+    "approvedSource": "https://commons.wikimedia.org/wiki/File:Municipalidad_de_Machal%C3%AD_-_panoramio.jpg",
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Machal%C3%AD",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Machal%C3%AD",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06109",
+    "name": "Malloa",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Malloa\"",
+      "\"Malloa\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.munimalloa.cl",
+      "resolvedUrl": "https://www.munimalloa.cl/",
+      "status": 200,
+      "candidateImages": [
+        "https://www.munimalloa.cl/portal/wp-content/uploads/2021/09/cropped-Logo-Municipalidad-32x32.png",
+        "https://www.munimalloa.cl/portal/wp-content/uploads/2021/09/cropped-Logo-Municipalidad-192x192.png",
+        "https://www.munimalloa.cl/portal/wp-content/uploads/2021/09/cropped-Logo-Municipalidad-180x180.png"
+      ],
+      "licenseNotice": "body .site-info p.copyright-section {",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Sin fachada identificada y con reutilización autorizada en las fuentes revisadas; no se afirma que no existan otras fotografías.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Malloa",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Malloa",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06110",
+    "name": "Mostazal",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Mostazal\"",
+      "\"Mostazal\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.mostazal.cl",
+      "resolvedUrl": "https://www.mostazal.cl/",
+      "status": 200,
+      "candidateImages": [],
+      "licenseNotice": "Sin autorización explícita de reutilización identificada en la portada",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Sin fachada identificada y con reutilización autorizada en las fuentes revisadas; no se afirma que no existan otras fotografías.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Mostazal",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Mostazal",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06111",
+    "name": "Olivar",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Olivar\"",
+      "\"Olivar\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.muniolivar.cl",
+      "resolvedUrl": "https://muniolivar.cl/",
+      "status": 200,
+      "candidateImages": [],
+      "licenseNotice": "] .ast-builder-html-element{text-align:center;}}.ast-footer-copyright{text-align:center;}.ast-footer-copyright {color:var(--ast-global-color-5);}@media (max-width:921px){.ast-footer-copyrig",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Sin fachada identificada y con reutilización autorizada en las fuentes revisadas; no se afirma que no existan otras fotografías.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Olivar",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Olivar",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06112",
+    "name": "Peumo",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Peumo\"",
+      "\"Peumo\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.mpeumo.cl",
+      "resolvedUrl": "https://mpeumo.cl/",
+      "status": 200,
+      "candidateImages": [],
+      "licenseNotice": "d-center align-items-center\" data-kubio=\"kubio/section\" id=\"copyright-2\"> <div class=\"",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Sin fachada identificada y con reutilización autorizada en las fuentes revisadas; no se afirma que no existan otras fotografías.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Peumo",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Peumo",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06113",
+    "name": "Pichidegua",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Pichidegua\"",
+      "\"Pichidegua\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.pichidegua.cl",
+      "resolvedUrl": "https://www.pichidegua.cl/",
+      "status": 200,
+      "candidateImages": [],
+      "licenseNotice": "Sin autorización explícita de reutilización identificada en la portada",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Sin fachada identificada y con reutilización autorizada en las fuentes revisadas; no se afirma que no existan otras fotografías.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Pichidegua",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Pichidegua",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06114",
+    "name": "Quinta de Tilcoco",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Quinta de Tilcoco\"",
+      "\"Quinta de Tilcoco\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.quintadetilcoco.cl/",
+      "resolvedUrl": "https://www.quintadetilcoco.cl/",
+      "status": 200,
+      "candidateImages": [],
+      "licenseNotice": ">smart_display ©",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Sin fachada identificada y con reutilización autorizada en las fuentes revisadas; no se afirma que no existan otras fotografías.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Quinta%20de%20Tilcoco",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Quinta%20de%20Tilcoco",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06115",
+    "name": "Rengo",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Rengo\"",
+      "\"Rengo\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.municipalidadrengo.cl",
+      "resolvedUrl": "https://municipalidadrengo.cl/",
+      "status": 200,
+      "candidateImages": [
+        "https://municipalidadrengo.cl/wp-content/uploads/2022/09/Fabicon-150x150.png",
+        "https://municipalidadrengo.cl/wp-content/uploads/2022/09/Fabicon-300x300.png",
+        "https://municipalidadrengo.cl/wp-content/uploads/2026/09/Captura-de-pantalla-2026-09-29-a-las-9.48.53-a.m-1024x525.png",
+        "https://municipalidadrengo.cl/wp-content/uploads/2026/10/ultur-1024x295.png",
+        "https://municipalidadrengo.cl/wp-content/uploads/2026/03/PLAN_REGULADOR_BANNER.png",
+        "https://municipalidadrengo.cl/wp-content/uploads/2026/11/Boton-Pladeco-1024x307.jpg",
+        "https://municipalidadrengo.cl/wp-content/uploads/2026/11/WhatsApp-Image-2026-11-16-at-12.10.10-PM-225x300.jpeg",
+        "https://municipalidadrengo.cl/wp-content/uploads/2026/11/WhatsApp-Image-2026-11-16-at-1.29.42-PM-225x300.jpeg",
+        "https://municipalidadrengo.cl/wp-content/uploads/2026/11/IMG_4366-300x200.jpg",
+        "https://municipalidadrengo.cl/wp-content/uploads/2026/11/IMG_4265-300x200.jpg",
+        "https://municipalidadrengo.cl/wp-content/uploads/2026/11/IMG_3856-300x200.jpg",
+        "https://municipalidadrengo.cl/wp-content/uploads/2026/11/WhatsApp-Image-2026-11-09-at-12.21.50-PM-copia-300x225.jpeg"
+      ],
+      "licenseNotice": "Sin autorización explícita de reutilización identificada en la portada",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "approved",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Edificio identificado en metadatos y revisado visualmente; licencia explícita registrada.",
+    "approvedSource": "https://commons.wikimedia.org/wiki/File:20251225_Municipalidad_de_Rengo.jpg",
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Rengo",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Rengo",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06116",
+    "name": "Requínoa",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Requínoa\"",
+      "\"Requínoa\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.requinoa.cl",
+      "resolvedUrl": "https://requinoa.cl/",
+      "status": 200,
+      "candidateImages": [],
+      "licenseNotice": "&middot; 2026 &middot; Todos los derechos reservados",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Sin fachada identificada y con reutilización autorizada en las fuentes revisadas; no se afirma que no existan otras fotografías.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Requ%C3%ADnoa",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Requ%C3%ADnoa",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06117",
+    "name": "San Vicente",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"San Vicente\"",
+      "\"San Vicente\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.municipalidadsanvicente.cl",
+      "resolvedUrl": "https://www.municipalidadsanvicente.cl/",
+      "status": 200,
+      "candidateImages": [],
+      "licenseNotice": "Sin autorización explícita de reutilización identificada en la portada",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Sin fachada identificada y con reutilización autorizada en las fuentes revisadas; no se afirma que no existan otras fotografías.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20San%20Vicente",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20San%20Vicente",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06201",
+    "name": "Pichilemu",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Pichilemu\"",
+      "\"Pichilemu\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.pichilemu.cl",
+      "resolvedUrl": "https://pichilemu.cl/",
+      "status": 200,
+      "candidateImages": [],
+      "licenseNotice": "ense - https://fontawesome.com/license (Commercial License) Copyright 2024 Fonticons, Inc. --><path d=\"M72 88a56 56 0 1 1 112 0A56 56 0 1 1 72 88zM64 245.7C54 256.9 48 271.8 48 288s6 31.1 1",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "approved",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Edificio identificado en metadatos y revisado visualmente; licencia explícita registrada.",
+    "approvedSource": "https://commons.wikimedia.org/wiki/File:Municipalidad_de_Pichilemu.jpg",
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Pichilemu",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Pichilemu",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06202",
+    "name": "La Estrella",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"La Estrella\"",
+      "\"La Estrella\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.munilaestrella.cl",
+      "resolvedUrl": "https://munilaestrella.cl/",
+      "status": 200,
+      "candidateImages": [],
+      "licenseNotice": "Sin autorización explícita de reutilización identificada en la portada",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Sin fachada identificada y con reutilización autorizada en las fuentes revisadas; no se afirma que no existan otras fotografías.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20La%20Estrella",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20La%20Estrella",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06203",
+    "name": "Litueche",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Litueche\"",
+      "\"Litueche\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.litueche.cl",
+      "resolvedUrl": "https://litueche.cl/",
+      "status": 200,
+      "candidateImages": [],
+      "licenseNotice": "Sin autorización explícita de reutilización identificada en la portada",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Imagen de una persona frente a un muro; no identifica la fachada del edificio.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Litueche",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Litueche",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06204",
+    "name": "Marchihue",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Marchihue\"",
+      "\"Marchihue\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.munimarchigue.cl",
+      "resolvedUrl": "https://www.marchigue.cl/municipalidad/",
+      "status": 200,
+      "candidateImages": [
+        "https://www.marchigue.cl/municipalidad/images/muni-web/home/icono2.png"
+      ],
+      "licenseNotice": "Sin autorización explícita de reutilización identificada en la portada",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Imágenes con personas en primer plano; no se identificó una fotografía de fachada adecuada.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Marchihue",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Marchihue",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06205",
+    "name": "Navidad",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Navidad\"",
+      "\"Navidad\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.muninavidad.cl",
+      "resolvedUrl": "https://www.muninavidad.cl/",
+      "status": 200,
+      "candidateImages": [
+        "https://cms.muninavidad.cl/uploads/Banner_videos_de_tramites_en_la_municipalidad_de_Navidad_a8985f15c7.jpg",
+        "https://cms.muninavidad.cl/uploads/Municipalidad_de_navidad_64d0992389.jpg"
+      ],
+      "licenseNotice": "Sin autorización explícita de reutilización identificada en la portada",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "approved",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Edificio identificado en metadatos y revisado visualmente; licencia explícita registrada.",
+    "approvedSource": "https://commons.wikimedia.org/wiki/File:08-30_Navidad_(54021601771).jpg",
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Navidad",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Navidad",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06206",
+    "name": "Paredones",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Paredones\"",
+      "\"Paredones\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.comunaparedones.cl",
+      "resolvedUrl": "https://www.comunaparedones.cl/",
+      "status": 200,
+      "candidateImages": [],
+      "licenseNotice": "ol-sm-12 col-md-12\"> © 2015 Your Company. All Rights Reserved. Designed By JoomShaper",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Sin fachada identificada y con reutilización autorizada en las fuentes revisadas; no se afirma que no existan otras fotografías.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Paredones",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Paredones",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06301",
+    "name": "San Fernando",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"San Fernando\"",
+      "\"San Fernando\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.munisanfernando.cl",
+      "resolvedUrl": "https://municipalidadsanfernando.cl/",
+      "status": 200,
+      "candidateImages": [
+        "https://municipalidadsanfernando.cl/wp-content/uploads/2024/07/cropped-icono-32x32.png",
+        "https://municipalidadsanfernando.cl/wp-content/uploads/2024/07/cropped-icono-192x192.png",
+        "https://municipalidadsanfernando.cl/wp-content/uploads/2024/07/cropped-icono-180x180.png",
+        "https://municipalidadsanfernando.cl/wp-content/uploads/2026/05/Recurso-4-1024x275.png",
+        "https://municipalidadsanfernando.cl/wp-content/uploads/2026/11/WhatsApp-Image-2026-11-16-at-11.01.56.jpeg",
+        "https://municipalidadsanfernando.cl/wp-content/uploads/2026/11/WhatsApp-Image-2026-11-11-at-08.27.55.jpeg",
+        "https://municipalidadsanfernando.cl/wp-content/uploads/2026/11/WhatsApp-Image-2026-10-06-at-16.51.43.jpeg",
+        "https://municipalidadsanfernando.cl/wp-content/uploads/2026/11/837460414_1783987819610013_4467680714968506601_n.jpg",
+        "https://municipalidadsanfernando.cl/wp-content/uploads/2024/07/denuncia-qmwbwypcyz0p24dy9er4v29o10zxlg5z6vec2z92io.png",
+        "https://municipalidadsanfernando.cl/wp-content/uploads/2024/07/fonodrogas.png",
+        "https://municipalidadsanfernando.cl/wp-content/uploads/2024/07/fonoorientacion.png",
+        "https://municipalidadsanfernando.cl/wp-content/uploads/2024/07/4142-qmwbyh7zzd3bri6rf2bhvoiehdj7zw6eqd8hx108hs.png"
+      ],
+      "licenseNotice": "=\"section-below-footer-builder\"]{display:grid;}}.ast-footer-copyright{text-align:center;}.ast-footer-copyright.site-footer-focus-item {color:#666666;}@media (max-width:921px){.ast-footer-co",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Sin fachada identificada y con reutilización autorizada en las fuentes revisadas; no se afirma que no existan otras fotografías.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20San%20Fernando",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20San%20Fernando",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06302",
+    "name": "Chépica",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Chépica\"",
+      "\"Chépica\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.municipalidadchepica.cl",
+      "resolvedUrl": "https://www.municipalidadchepica.cl/jc/",
+      "status": 200,
+      "candidateImages": [
+        "https://www.municipalidadchepica.cl/jc/images/whatsapp-image-2025-05-13-at-08.53.11.jpeg",
+        "https://www.municipalidadchepica.cl/jc/images/logo-100_telefono.png",
+        "https://municipalidadchepica.cl/jc/images/Logo%20Feria%20Navidena%202026.png"
+      ],
+      "licenseNotice": "class=\"sppb-icon-container\" aria-label=\"\"> <div class=\"spp",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "approved",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Edificio identificado en metadatos y revisado visualmente; licencia explícita registrada.",
+    "approvedSource": "https://commons.wikimedia.org/wiki/File:Municipalidad_de_Chepica.jpg",
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Ch%C3%A9pica",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Ch%C3%A9pica",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06303",
+    "name": "Chimbarongo",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Chimbarongo\"",
+      "\"Chimbarongo\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.municipalidadchimbarongo.com",
+      "resolvedUrl": "https://municipalidadchimbarongo.cl/",
+      "status": 200,
+      "candidateImages": [
+        "https://municipalidadchimbarongo.cl/wp-content/uploads/cropped-Escudo_de_Chimbarongo-copia-32x32.jpg",
+        "https://municipalidadchimbarongo.cl/wp-content/uploads/cropped-Escudo_de_Chimbarongo-copia-192x192.jpg",
+        "https://municipalidadchimbarongo.cl/wp-content/uploads/cropped-Escudo_de_Chimbarongo-copia-180x180.jpg",
+        "https://municipalidadchimbarongo.cl/wp-content/uploads/2020/10/Logo-Chimbarongo.png",
+        "https://municipalidadchimbarongo.cl/wp-content/uploads/baner-1-copia.jpg",
+        "https://municipalidadchimbarongo.cl/wp-content/uploads/IMG_3520.JPG.jpeg",
+        "https://municipalidadchimbarongo.cl/wp-content/uploads/Banner-web.jpg-1.jpeg",
+        "https://municipalidadchimbarongo.cl/wp-content/uploads/BANNER-CIRCULACIO%CC%81N.jpg.jpeg",
+        "https://municipalidadchimbarongo.cl/wp-content/uploads/ADOPTA.jpg",
+        "https://municipalidadchimbarongo.cl/wp-content/uploads/BANNER-KARIN.jpg",
+        "https://municipalidadchimbarongo.cl/wp-content/uploads/BANNER-DENUNCIA-SEGURO.jpg",
+        "https://municipalidadchimbarongo.cl/wp-content/uploads/BANNER-DOM-1.jpg"
+      ],
+      "licenseNotice": "er-site-title\">Municipalidad Chimbarongo | Todos los derechos reservados.",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Sin fachada identificada y con reutilización autorizada en las fuentes revisadas; no se afirma que no existan otras fotografías.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Chimbarongo",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Chimbarongo",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06304",
+    "name": "Lolol",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Lolol\"",
+      "\"Lolol\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.munilolol.cl",
+      "resolvedUrl": "https://www.municipalidaddelolol.cl/",
+      "status": 200,
+      "candidateImages": [
+        "https://www.municipalidaddelolol.cl/wp-content/uploads/2022/01/cropped-LOGO-TRANSPARENTE-100x97.png",
+        "https://www.municipalidaddelolol.cl/wp-content/uploads/2022/01/cropped-LOGO-TRANSPARENTE.png",
+        "https://www.municipalidaddelolol.cl/wp-content/uploads/2022/01/01-1024x175.png",
+        "https://www.municipalidaddelolol.cl/wp-content/uploads/2022/01/02-1024x175.png",
+        "https://www.municipalidaddelolol.cl/wp-content/uploads/2022/01/03-1024x175.png",
+        "https://www.municipalidaddelolol.cl/wp-content/uploads/2022/01/header_dip.png",
+        "https://www.municipalidaddelolol.cl/wp-content/uploads/2022/01/LOLOL2-1.png",
+        "https://www.municipalidaddelolol.cl/wp-content/uploads/2026/09/Carrusel-Lolol1.png",
+        "https://www.municipalidaddelolol.cl/wp-content/uploads/2026/09/Bloque1-889x1024.png",
+        "https://www.municipalidaddelolol.cl/wp-content/uploads/2026/09/Bloque2-889x1024.png",
+        "https://www.municipalidaddelolol.cl/wp-content/uploads/2026/09/Bloque3-889x1024.png",
+        "https://www.municipalidaddelolol.cl/wp-content/uploads/2026/09/Bloque4-889x1024.png"
+      ],
+      "licenseNotice": "=\"section-below-footer-builder\"]{display:grid;}}.ast-footer-copyright{text-align:center;}.ast-footer-copyright.site-footer-focus-item {color:var(--ast-global-color-3);}@media (max-width:921",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Sin fachada identificada y con reutilización autorizada en las fuentes revisadas; no se afirma que no existan otras fotografías.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Lolol",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Lolol",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06305",
+    "name": "Nancagua",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Nancagua\"",
+      "\"Nancagua\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.municipalidadnancagua.cl/web/",
+      "resolvedUrl": "https://municipalidadnancagua.cl/",
+      "status": 200,
+      "candidateImages": [
+        "https://municipalidadnancagua.cl/wp-content/uploads/2016/05/favicon.png",
+        "https://municipalidadnancagua.cl/wp-content/uploads/2017/06/organigrama.jpg",
+        "https://municipalidadnancagua.cl/wp-content/uploads/2026/11/Festival-del-Villancico-Nancagua-2026-jp-1022x350.jpg",
+        "https://municipalidadnancagua.cl/wp-content/uploads/2026/10/Chancho-1022x350.jpg",
+        "https://municipalidadnancagua.cl/wp-content/uploads/2026/10/deporteBeca.png",
+        "https://municipalidadnancagua.cl/wp-content/uploads/2026/10/salud.png",
+        "https://municipalidadnancagua.cl/wp-content/uploads/2026/11/899808994_1794419511887011_1413267128962947459_n-1070x470.jpeg",
+        "https://municipalidadnancagua.cl/wp-content/uploads/2026/11/892529398_2188704578441633_8225925971614603684_n-1070x470.jpeg",
+        "https://municipalidadnancagua.cl/wp-content/uploads/2026/11/890940558_1161436116826934_6653519707934048424_n-1070x470.jpeg",
+        "https://municipalidadnancagua.cl/wp-content/uploads/2026/11/899808994_1794419511887011_1413267128962947459_n-184x109.jpeg",
+        "https://municipalidadnancagua.cl/wp-content/uploads/2026/11/892529398_2188704578441633_8225925971614603684_n-184x109.jpeg",
+        "https://municipalidadnancagua.cl/wp-content/uploads/2026/11/890940558_1161436116826934_6653519707934048424_n-184x109.jpeg"
+      ],
+      "licenseNotice": "t widget_text\"> Todos los Derechos Reservados - I. Municipalidad de Nancagua 2026",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Sin fachada identificada y con reutilización autorizada en las fuentes revisadas; no se afirma que no existan otras fotografías.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Nancagua",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Nancagua",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06306",
+    "name": "Palmilla",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Palmilla\"",
+      "\"Palmilla\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.munipalmilla.cl",
+      "resolvedUrl": "https://www.munipalmilla.cl/",
+      "status": 200,
+      "candidateImages": [],
+      "licenseNotice": "",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Ceremonia de inauguración de Palmilla sin vista suficiente de su edificio.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Palmilla",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Palmilla",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06307",
+    "name": "Peralillo",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Peralillo\"",
+      "\"Peralillo\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.muniperalillo.cl",
+      "resolvedUrl": "https://www.muniperalillo.cl/",
+      "status": 200,
+      "candidateImages": [],
+      "licenseNotice": "Sin autorización explícita de reutilización identificada en la portada",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429",
+      "Commons 429"
+    ],
+    "decisionReason": "Fotografía del daño y ruina de 2010; no representa una sede municipal utilizable.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Peralillo",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Peralillo",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06308",
+    "name": "Placilla",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Placilla\"",
+      "\"Placilla\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.municipalidadplacilla.cl",
+      "error": "fetch failed",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429"
+    ],
+    "decisionReason": "Sin fachada identificada y con reutilización autorizada en las fuentes revisadas; no se afirma que no existan otras fotografías.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Placilla",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Placilla",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06309",
+    "name": "Pumanque",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Pumanque\"",
+      "\"Pumanque\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [],
+    "officialSite": {
+      "url": "Http://www.munipumanque.cl",
+      "resolvedUrl": "https://munipumanque.cl/",
+      "status": 200,
+      "candidateImages": [
+        "https://munipumanque.cl/wp-content/uploads/2025/04/mpumanque-fachada.jpg"
+      ],
+      "licenseNotice": "-size:13px;line-height:1;letter-spacing:1px}#footer-bottom #copyright{font-size:12px;line-height:1}#footer-bottom #footer-bottom-menu{font-size:12px;line-height:1}.woocommerce-store-notice.",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "pending",
+    "errors": [
+      "Commons 429"
+    ],
+    "decisionReason": "Sin fachada identificada y con reutilización autorizada en las fuentes revisadas; no se afirma que no existan otras fotografías.",
+    "approvedSource": null,
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Pumanque",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Pumanque",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  },
+  {
+    "code": "06310",
+    "name": "Santa Cruz",
+    "checkedAt": "2026-11-16",
+    "queries": [
+      "intitle:municipalidad \"Santa Cruz\"",
+      "\"Santa Cruz\" (intitle:consistorial OR intitle:fachada OR intitle:alcaldía OR intitle:ayuntamiento)"
+    ],
+    "candidates": [
+      {
+        "title": "File:Municipalidad de Pichilemu.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Municipalidad_de_Pichilemu.jpg",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/e/e5/Municipalidad_de_Pichilemu.jpg",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Municipalidad_de_Pichilemu.jpg/330px-Municipalidad_de_Pichilemu.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "author": "Diego Grez",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "description": "Front of the Municipality of Pichilemu building.",
+        "date": "2009-12-24",
+        "categories": [
+          "Category:2009 in Pichilemu",
+          "Category:CC-BY-SA-3.0",
+          "Category:Files uploaded by Diego Grez-Cañete",
+          "Category:Municipality of Pichilemu",
+          "Category:Photographs by Diego Grez-Cañete",
+          "Category:Self-published work",
+          "Category:Taken with Canon PowerShot A70"
+        ]
+      },
+      {
+        "title": "File:Municipalidad de Pichilemu 2.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Municipalidad_de_Pichilemu_2.jpg",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/4/44/Municipalidad_de_Pichilemu_2.jpg",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Municipalidad_de_Pichilemu_2.jpg/330px-Municipalidad_de_Pichilemu_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "author": "Diego Grez",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "description": "Municipality of Pichilemu building.",
+        "date": "2010-05-30",
+        "categories": [
+          "Category:2010 in Pichilemu",
+          "Category:CC-BY-SA-3.0",
+          "Category:Files uploaded by Diego Grez-Cañete",
+          "Category:Municipality of Pichilemu",
+          "Category:Photographs by Diego Grez-Cañete",
+          "Category:Self-published work"
+        ]
+      },
+      {
+        "title": "File:Ilustre Municipalidad de Quintero.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Ilustre_Municipalidad_de_Quintero.jpg",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/7/7e/Ilustre_Municipalidad_de_Quintero.jpg",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Ilustre_Municipalidad_de_Quintero.jpg/330px-Ilustre_Municipalidad_de_Quintero.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "author": "Diego Grez",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "description": "Facade of the Illustrious Municipality of Quintero",
+        "date": "2011-03-01",
+        "categories": [
+          "Category:Buildings in Quintero",
+          "Category:CC-BY-SA-3.0",
+          "Category:Files uploaded by Diego Grez-Cañete",
+          "Category:March 2011 in Chile",
+          "Category:Photographs by Diego Grez-Cañete",
+          "Category:Self-published work",
+          "Category:Taken with Sony DSC-S2000"
+        ]
+      },
+      {
+        "title": "File:Municipalidad San Antonio.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Municipalidad_San_Antonio.jpg",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/0/04/Municipalidad_San_Antonio.jpg",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Municipalidad_San_Antonio.jpg/330px-Municipalidad_San_Antonio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "author": "Diego Grez",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "description": "Partial view of the facade of the Illustrious Municipality of San Antonio.+",
+        "date": "2011-03-01",
+        "categories": []
+      },
+      {
+        "title": "File:Municipalidad de 28 de Noviembre.JPG",
+        "source": "https://commons.wikimedia.org/wiki/File:Municipalidad_de_28_de_Noviembre.JPG",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/3/3a/Municipalidad_de_28_de_Noviembre.JPG",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/Municipalidad_de_28_de_Noviembre.JPG/330px-Municipalidad_de_28_de_Noviembre.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "author": "Santiago matamoro",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "description": "Municipalidad de 28 de Noviembre",
+        "date": "2013-01-19",
+        "categories": []
+      },
+      {
+        "title": "File:Escultura en Municipalidad (2010 12) - panoramio.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Escultura_en_Municipalidad_(2010_12)_-_panoramio.jpg",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/f/f6/Escultura_en_Municipalidad_%282010_12%29_-_panoramio.jpg",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/Escultura_en_Municipalidad_%282010_12%29_-_panoramio.jpg/330px-Escultura_en_Municipalidad_%282010_12%29_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "author": "Maula",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "description": "Escultura en Municipalidad (2010_12)",
+        "date": "12 December 2010 (original upload date)",
+        "categories": []
+      },
+      {
+        "title": "File:Santa Cruz, municipalidad (39883664741).jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Santa_Cruz,_municipalidad_(39883664741).jpg",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/0/0b/Santa_Cruz%2C_municipalidad_%2839883664741%29.jpg",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Santa_Cruz%2C_municipalidad_%2839883664741%29.jpg/330px-Santa_Cruz%2C_municipalidad_%2839883664741%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "author": "RL GNZLZ from Chile",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "description": "Santa Cruz, municipalidad",
+        "date": "2017-09-02 17:52",
+        "categories": []
+      },
+      {
+        "title": "File:Santa Cruz, municipalidad (39172686024).jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Santa_Cruz,_municipalidad_(39172686024).jpg",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/6/6d/Santa_Cruz%2C_municipalidad_%2839172686024%29.jpg",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Santa_Cruz%2C_municipalidad_%2839172686024%29.jpg/330px-Santa_Cruz%2C_municipalidad_%2839172686024%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "author": "RL GNZLZ from Chile",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "description": "Santa Cruz, municipalidad",
+        "date": "2017-09-02 17:51",
+        "categories": []
+      }
+    ],
+    "officialSite": {
+      "url": "Http://www.municipalidadsantacruz.cl",
+      "error": "The operation was aborted due to timeout",
+      "reusableWithoutFurtherPermission": false
+    },
+    "decision": "approved",
+    "decisionReason": "Edificio identificado en metadatos y revisado visualmente; licencia explícita registrada.",
+    "approvedSource": "https://commons.wikimedia.org/wiki/File:Santa_Cruz,_municipalidad_(39172686024).jpg",
+    "additionalSearches": [
+      "https://commons.wikimedia.org/w/index.php?search=municipalidad%20Santa%20Cruz",
+      "https://commons.wikimedia.org/w/index.php?search=edificio%20consistorial%20fachada%20alcald%C3%ADa%20Santa%20Cruz",
+      "https://commons.wikimedia.org/wiki/Category:Town_halls_in_Chile"
+    ]
+  }
+]

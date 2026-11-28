@@ -1,0 +1,24 @@
+import { getRecordPoint, municipalities } from "../data/territory.js";
+import { pointInGeometry } from "../utils/geometry.js";
+
+export function territorialRecords(data, { includeCancelled = false } = {}) {
+  const codes = new Set(municipalities.map((item) => item.id));
+  return [
+    ...data.recursos.map((record) => ({ ...record, kind: "recursos", key: `r-${record.id}`, monto: record.monto_asignado })),
+    ...data.proyectos.map((record) => ({ ...record, kind: "proyectos", key: `p-${record.id}`, monto: record.presupuesto })),
+  ].filter((record) => codes.has(record.comunaId) && (includeCancelled || record.estado !== "Cancelado"));
+}
+
+export function recordsInGeometry(records, geometry) {
+  return records.filter((record) => {
+    const point = getRecordPoint(record);
+    return point && pointInGeometry(point, geometry);
+  });
+}
+
+export function summarizeRecords(records) {
+  return ["recursos", "proyectos"].flatMap((kind) => {
+    const entries = records.filter((record) => record.kind === kind);
+    return entries.length ? [{ kind, count: entries.length, amount: entries.reduce((sum, record) => sum + record.monto, 0) }] : [];
+  });
+}

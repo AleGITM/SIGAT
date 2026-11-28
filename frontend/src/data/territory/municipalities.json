@@ -1,0 +1,1445 @@
+[
+  {
+    "id": "06101",
+    "nombre": "Rancagua",
+    "provincia": "Cachapoal",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Rancagua",
+    "direccion": {
+      "valor": "Plaza de Los Héroes Nº 445",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "72 2 443 500",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@rancagua.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.rancagua.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06101"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -70.74141099999997,
+        -34.17048200099998
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "218",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": {
+      "code": "06101",
+      "src": "/territory/photos/rancagua.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Edificio_de_la_Municipalidad_de_Rancagua,_Rancagua_20241013.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/0/08/Edificio_de_la_Municipalidad_de_Rancagua%2C_Rancagua_20241013.jpg",
+      "author": "Carlos Figueroa Rojas",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "description": "Edificio de la Municipalidad de Rancagua, Rancagua, Región de O'Higgins, Chile",
+      "date": "2024-10-13 13:07:37",
+      "checkedAt": "2026-11-16",
+      "changes": "Miniatura de Wikimedia; presentación circular mediante CSS en el marcador."
+    }
+  },
+  {
+    "id": "06102",
+    "nombre": "Codegua",
+    "provincia": "Cachapoal",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Codegua",
+    "direccion": {
+      "valor": "OHiggins Nº 376",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "(72) 2973500",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@mcodegua.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.municipalidaddecodegua.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06102"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -70.66760520999998,
+        -34.03889932799996
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "219",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": {
+      "code": "06102",
+      "src": "/territory/photos/codegua.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Municipalidad_de_Codegua.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/8/8b/Municipalidad_de_Codegua.jpg",
+      "author": "Penarc",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "description": "Codegua, Municipality",
+      "date": "2010-11-10",
+      "checkedAt": "2026-11-16",
+      "changes": "Miniatura de Wikimedia; presentación circular mediante CSS en el marcador."
+    }
+  },
+  {
+    "id": "06103",
+    "nombre": "Coinco",
+    "provincia": "Cachapoal",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Coinco",
+    "direccion": {
+      "valor": "Plaza de Los Héroes Nº 3",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "722355900",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@municoinco.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.municoinco.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06103"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -70.95192296799996,
+        -34.269772674999956
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "220",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": {
+      "code": "06103",
+      "src": "/territory/photos/coinco.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Municipalidad_de_Coinco_01.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/e/e2/Municipalidad_de_Coinco_01.jpg",
+      "author": "Aeveraal",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "description": "Municipalidad de Coinco",
+      "date": "2026-02-18",
+      "checkedAt": "2026-11-16",
+      "changes": "Miniatura de Wikimedia; presentación circular mediante CSS en el marcador."
+    }
+  },
+  {
+    "id": "06104",
+    "nombre": "Coltauco",
+    "provincia": "Cachapoal",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Coltauco",
+    "direccion": {
+      "valor": "Avenida Arturo Prat 66",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "0722283300",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "sebastian.dinsayants@coltauco.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.coltauco.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06104"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -71.08353475799998,
+        -34.28805856099996
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "221",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06105",
+    "nombre": "Doñihue",
+    "provincia": "Cachapoal",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Doñihue",
+    "direccion": {
+      "valor": "Estación Nº 344",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "(72) 2 959 200 anexo 2035 y Sede Lo Miranda anexo 2090",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@mdonihue.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.mdonihue.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06105"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -70.96438402499996,
+        -34.22636782899997
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "222",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06106",
+    "nombre": "Graneros",
+    "provincia": "Cachapoal",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Graneros",
+    "direccion": {
+      "valor": "Calle Guillermo Berrios N 50",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "(72) 2330500",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06106",
+      "ambito": "Directorio SINIM"
+    },
+    "correo": {
+      "valor": "transparencia@municipalidadgraneros.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.municipalidadgraneros.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06106"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "pendiente",
+      "coordinates": null,
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "223",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "La dirección de Graneros en el directorio institucional difiere de la capa municipal. No se reutilizó el mapa de una feria presente en su sitio web.",
+      "referenciaHistorica": {
+        "coordinates": [
+          -70.72597899999994,
+          -34.06460600099996
+        ],
+        "direccion": "Luis Barros Borgoño s/n"
+      }
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06107",
+    "nombre": "Las Cabras",
+    "provincia": "Cachapoal",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Las Cabras",
+    "direccion": {
+      "valor": "Carrera Nº 355",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "072 2 501250 072 2 501028",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia_pasiva@munilascabras.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.lascabrasmunicipalidad.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06107"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -71.30924299999998,
+        -34.291927000999976
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "224",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06108",
+    "nombre": "Machalí",
+    "provincia": "Cachapoal",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Machalí",
+    "direccion": {
+      "valor": "Plaza de Armas Nº 11",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "(72) 2 746 702",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@machali.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.machali.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06108"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -70.65065499999997,
+        -34.18263700099993
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "225",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": {
+      "code": "06108",
+      "src": "/territory/photos/machali.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Municipalidad_de_Machal%C3%AD_-_panoramio.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/8/8c/Municipalidad_de_Machal%C3%AD_-_panoramio.jpg",
+      "author": "Luis Farías",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "description": "Municipalidad de Machalí",
+      "date": "Taken on 21 December 2006",
+      "checkedAt": "2026-11-16",
+      "changes": "Miniatura de Wikimedia; presentación circular mediante CSS en el marcador."
+    }
+  },
+  {
+    "id": "06109",
+    "nombre": "Malloa",
+    "provincia": "Cachapoal",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Malloa",
+    "direccion": {
+      "valor": "Bernardo OHiggins Nº525",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "443049954 443049955 443049960 446049959",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia.activa@munimalloa.com",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.munimalloa.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06109"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -70.94646575999997,
+        -34.446646046999945
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "226",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06110",
+    "nombre": "Mostazal",
+    "provincia": "Cachapoal",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Mostazal",
+    "direccion": {
+      "valor": "Plaza de Armas sn",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "722350047",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@mostazal.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.mostazal.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06110"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -70.71192545499997,
+        -33.979988084999945
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "227",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06111",
+    "nombre": "Olivar",
+    "provincia": "Cachapoal",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Ilustre Municipalidad de Olivar",
+    "direccion": {
+      "valor": "Plaza Esmeralda SN Olivar Alto",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "722358370",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@muniolivar.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.muniolivar.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06111"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -70.81719175699999,
+        -34.20889306699996
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "228",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06112",
+    "nombre": "Peumo",
+    "provincia": "Cachapoal",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Peumo",
+    "direccion": {
+      "valor": "Carmen Nº 33",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "(72) 743602",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@mpeumo.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.mpeumo.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06112"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -71.16878548899996,
+        -34.39596836499993
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "47",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06113",
+    "nombre": "Pichidegua",
+    "provincia": "Cachapoal",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Pichidegua",
+    "direccion": {
+      "valor": "Independencia Nº 525",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "(72) 2299600 2299601 2591025",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@pichidegua.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.pichidegua.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06113"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -71.28335899999996,
+        -34.35831700099993
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "229",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06114",
+    "nombre": "Quinta de Tilcoco",
+    "provincia": "Cachapoal",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Quinta de Tilcoco",
+    "direccion": {
+      "valor": "Manuel Flores Nº 50",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "(72) 541116 (72) 541420",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparenciaquintadetilcoco@gmail.com",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.quintadetilcoco.cl/",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06114"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -70.96453902999997,
+        -34.35456205299994
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "230",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06115",
+    "nombre": "Rengo",
+    "provincia": "Cachapoal",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Rengo",
+    "direccion": {
+      "valor": "Av. José Bisquert N262",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "722358000",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@munirengo.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.municipalidadrengo.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06115"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "pendiente",
+      "coordinates": null,
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "48",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "La dirección de Rengo en CPLT y en su sitio municipal (José Bisquert 262) difiere de Urriola 26 en la capa de SUBDERE.",
+      "referenciaHistorica": {
+        "coordinates": [
+          -70.86009719999998,
+          -34.40890530099995
+        ],
+        "direccion": "Urriola Nº 26"
+      }
+    },
+    "fotografia": {
+      "code": "06115",
+      "src": "/territory/photos/rengo.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:20251225_Municipalidad_de_Rengo.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/b/b4/20251225_Municipalidad_de_Rengo.jpg",
+      "author": "Aeveraal",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "description": "Edificio consistorial de la Municipalidad de Rengo",
+      "date": "2025-12-25",
+      "checkedAt": "2026-11-16",
+      "changes": "Miniatura de Wikimedia; presentación circular mediante CSS en el marcador."
+    }
+  },
+  {
+    "id": "06116",
+    "nombre": "Requínoa",
+    "provincia": "Cachapoal",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Requínoa",
+    "direccion": {
+      "valor": "Comercio Nº 121",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "72 29776250",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@requinoa.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.requinoa.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06116"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -70.81628529999995,
+        -34.28656150099994
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "49",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06117",
+    "nombre": "San Vicente",
+    "provincia": "Cachapoal",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de San Vicente de Tagua Tagua",
+    "direccion": {
+      "valor": "Tagua Tagua Nº 222",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "(72) 2 326800 2 326802",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparenciamunicipalsvtt@gmail.com",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.municipalidadsanvicente.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06117"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -71.07623853999996,
+        -34.439320760999976
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "50",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06201",
+    "nombre": "Pichilemu",
+    "provincia": "Cardenal Caro",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Pichilemu",
+    "direccion": {
+      "valor": "Ángel Gaete 365",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "72 2 976544",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@pichilemu.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.pichilemu.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06201"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -72.00440880999997,
+        -34.38726231099997
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "51",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": {
+      "code": "06201",
+      "src": "/territory/photos/pichilemu.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Municipalidad_de_Pichilemu.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/e/e5/Municipalidad_de_Pichilemu.jpg",
+      "author": "Diego Grez",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "description": "Front of the Municipality of Pichilemu building.",
+      "date": "2009-12-24",
+      "checkedAt": "2026-11-16",
+      "changes": "Miniatura de Wikimedia; presentación circular mediante CSS en el marcador."
+    }
+  },
+  {
+    "id": "06202",
+    "nombre": "La Estrella",
+    "provincia": "Cardenal Caro",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de La Estrella",
+    "direccion": {
+      "valor": "Diego Portales Nº 619",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "(72) 2957520",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@munilaestrella.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.munilaestrella.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06202"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -71.65493099999998,
+        -34.206088000999955
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "231",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06203",
+    "nombre": "Litueche",
+    "provincia": "Cardenal Caro",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Litueche",
+    "direccion": {
+      "valor": "Cardenal Caro Nº 796",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "(72) 209801",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "laura.uribe@litueche.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.litueche.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06203"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -71.72926799999993,
+        -34.116736000999936
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "232",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06204",
+    "nombre": "Marchihue",
+    "provincia": "Cardenal Caro",
+    "regionId": "06",
+    "aliases": [
+      "Marchigüe",
+      "Marchigue"
+    ],
+    "municipalidad": "Municipalidad de Marchihue",
+    "direccion": {
+      "valor": "Libertad Nº 490",
+      "fuente": "https://mantencion.cplt.cl/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "722342530",
+      "fuente": "https://mantencion.cplt.cl/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@munimarchigue.cl",
+      "fuente": "https://mantencion.cplt.cl/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.munimarchigue.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06204"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -71.61886099999998,
+        -34.39666300099998
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "233",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06205",
+    "nombre": "Navidad",
+    "provincia": "Cardenal Caro",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Navidad",
+    "direccion": {
+      "valor": "Plaza General Bonilla Nº 24",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "0722344540",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@muninavidad.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.muninavidad.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06205"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -71.83031699999998,
+        -33.953237000999934
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "234",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": {
+      "code": "06205",
+      "src": "/territory/photos/navidad-2.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:08-30_Navidad_(54021601771).jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/a/a4/08-30_Navidad_%2854021601771%29.jpg",
+      "author": "Diego Grez al CORE por Cardenal Caro 2024",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "description": "Diego Grez-Cañete's political campaign for regional councillor of O'Higgins",
+      "date": "2024-08-30 14:59",
+      "checkedAt": "2026-11-16",
+      "changes": "Miniatura de Wikimedia; presentación circular mediante CSS en el marcador."
+    }
+  },
+  {
+    "id": "06206",
+    "nombre": "Paredones",
+    "provincia": "Cardenal Caro",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Paredones",
+    "direccion": {
+      "valor": "Avenida Doctor Moore #15 Paredones Comuna de Paredones",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "(72) 2824289 (72) 2824838",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@comunaparedones.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.comunaparedones.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06206"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -71.89954670199995,
+        -34.65031758599997
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "235",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06301",
+    "nombre": "San Fernando",
+    "provincia": "Colchagua",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de San Fernando",
+    "direccion": {
+      "valor": "Carampangue Nº 865",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "(722) 976090 anexo 6121",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@munisanfernando.com",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.munisanfernando.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06301"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -70.98992708999998,
+        -34.58360020099997
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "52",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06302",
+    "nombre": "Chépica",
+    "provincia": "Colchagua",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Chépica",
+    "direccion": {
+      "valor": "Manuel Montt #101",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "722817805 722817269",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@municipalidadchepica.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.municipalidadchepica.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06302"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -71.27341799999994,
+        -34.72794300099997
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "236",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": {
+      "code": "06302",
+      "src": "/territory/photos/chepica-1.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Municipalidad_de_Chepica.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/7/74/Municipalidad_de_Chepica.jpg",
+      "author": "RL GNZLZ",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "description": "Municipalidad de Chepica",
+      "date": "2017-09-02 18:33:48",
+      "checkedAt": "2026-11-16",
+      "changes": "Miniatura de Wikimedia; presentación circular mediante CSS en el marcador."
+    }
+  },
+  {
+    "id": "06303",
+    "nombre": "Chimbarongo",
+    "provincia": "Colchagua",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Chimbarongo",
+    "direccion": {
+      "valor": "Javiera Carrera Nº 511",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "0722283811",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@municipalidadchimbarongo.com",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.municipalidadchimbarongo.com",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06303"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -71.04126299999996,
+        -34.70843200099995
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "237",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06304",
+    "nombre": "Lolol",
+    "provincia": "Colchagua",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Lolol",
+    "direccion": {
+      "valor": "Los Aromos N 85 Lolol",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "(0 72) 2941074 (0 72) 2941262",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "ruth.faundez@munilolol.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.munilolol.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06304"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -71.64395699999994,
+        -34.728742000999944
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "238",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06305",
+    "nombre": "Nancagua",
+    "provincia": "Colchagua",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Nancagua",
+    "direccion": {
+      "valor": "Av. José Domingo Jaramillo Nº 99",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "72 2 358800",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencianancagua@gmail.com",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.municipalidadnancagua.cl/web/",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06305"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "pendiente",
+      "coordinates": null,
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "239",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "La dirección de Nancagua en CPLT (José Domingo Jaramillo 99) difiere de Armando Jaramillo 21 en la capa de SUBDERE.",
+      "referenciaHistorica": {
+        "coordinates": [
+          -71.20618499999995,
+          -34.65177800099997
+        ],
+        "direccion": "Armando Jaramillo Nº 21"
+      }
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06306",
+    "nombre": "Palmilla",
+    "provincia": "Colchagua",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Palmilla",
+    "direccion": {
+      "valor": "Juan Guillermo Day sn",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "44 2 212550",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@munipalmilla.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.munipalmilla.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06306"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -71.35804844099994,
+        -34.60717351099993
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "240",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06307",
+    "nombre": "Peralillo",
+    "provincia": "Colchagua",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Peralillo",
+    "direccion": {
+      "valor": "Bernardo OHiggins Nº 237",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "722351300",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@muniperalillo.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.muniperalillo.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06307"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -71.47855580499998,
+        -34.47842651299993
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "241",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06308",
+    "nombre": "Placilla",
+    "provincia": "Colchagua",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Placilla",
+    "direccion": {
+      "valor": "Oscar Gajardo Nº 2250",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "(72) 2283500",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@muniplacilla.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.municipalidadplacilla.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06308"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -71.11824299999995,
+        -34.63830900099998
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "242",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06309",
+    "nombre": "Pumanque",
+    "provincia": "Colchagua",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Pumanque",
+    "direccion": {
+      "valor": "Antonio Baraona Nº 120",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "(72)2605257",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "claudia.morales@munipumanque.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.munipumanque.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06309"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -71.65325940099996,
+        -34.603664683999966
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "243",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": null
+  },
+  {
+    "id": "06310",
+    "nombre": "Santa Cruz",
+    "provincia": "Colchagua",
+    "regionId": "06",
+    "aliases": [],
+    "municipalidad": "Municipalidad de Santa Cruz",
+    "direccion": {
+      "valor": "Plaza de Armas Nº 242",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    },
+    "telefono": {
+      "valor": "(72) 2 978890",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Directorio de Transparencia"
+    },
+    "correo": {
+      "valor": "transparencia@munisantacruz.cl",
+      "fuente": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html",
+      "ambito": "Transparencia"
+    },
+    "sitioWeb": {
+      "valor": "Http://www.municipalidadsantacruz.cl",
+      "fuente": "https://datos.sinim.gov.cl/ficha_comunal.php?municipio=06310"
+    },
+    "edificio": {
+      "tipo": "edificio-municipal",
+      "estado": "verificado-en-fuente",
+      "coordinates": [
+        -71.36602318699994,
+        -34.64034026699994
+      ],
+      "fuente": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "sourceRecordId": "53",
+      "fechaFuente": "2020-04-28",
+      "revisadoEl": "2026-11-16",
+      "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
+    },
+    "fotografia": {
+      "code": "06310",
+      "src": "/territory/photos/santa-cruz.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Santa_Cruz,_municipalidad_(39172686024).jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/6/6d/Santa_Cruz%2C_municipalidad_%2839172686024%29.jpg",
+      "author": "RL GNZLZ from Chile",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "description": "Santa Cruz, municipalidad",
+      "date": "2017-09-02 17:51",
+      "checkedAt": "2026-11-16",
+      "changes": "Miniatura de Wikimedia; presentación circular mediante CSS en el marcador."
+    }
+  }
+]

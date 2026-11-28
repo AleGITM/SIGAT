@@ -1,0 +1,39 @@
+import { useState } from "react";
+import { PERMISSIONS, ROLE_LABELS, hasPermission } from "../../config/permissions";
+import useDemoData from "../../hooks/useDemoData";
+import useRouteFilters from "../../hooks/useRouteFilters";
+import { normalizeText } from "../../utils/normalizeText";
+import { Badge, DataTable, Dialog, Filters, ModuleHeader } from "../../components/workspace/Workspace";
+import { municipalityName } from "../../data/territory";
+
+const permissionLabels = {
+  VIEW_PUBLIC: "Consultar información pública", VIEW_REPORTS: "Consultar reportes", ADVANCED_FILTERS: "Filtros avanzados",
+  CREATE_RESOURCE: "Registrar recursos", EDIT_RESOURCE: "Editar recursos", DELETE_RESOURCE: "Solicitar cancelación de recursos",
+  CREATE_PROJECT: "Registrar proyectos", EDIT_PROJECT: "Editar proyectos", DELETE_PROJECT: "Eliminar proyectos",
+  MANAGE_ZONES: "Administrar zonas", MANAGE_CATEGORIES: "Administrar áreas y subáreas", MANAGE_USERS: "Administrar usuarios",
+};
+
+export default function Usuarios() {
+  const { usuarios } = useDemoData();
+  const { params, setFilter, clearFilters } = useRouteFilters("usuarios");
+  const [selected, setSelected] = useState(null);
+  const rows = usuarios.filter((user) => normalizeText(`${user.nombre} ${user.email}`).includes(normalizeText(params.get("buscar"))) && (!params.get("rol") || user.role === params.get("rol")));
+  return <section className="sigat-workspace">
+    <ModuleHeader eyebrow="Administración" title="Usuarios y permisos" description="Consulta las cuentas de ejemplo y los permisos derivados de cada rol, sin cambiar las reglas de autorización." />
+    <Filters {...{ params, setFilter, clearFilters }} searchLabel="Buscar nombre o correo" fields={[{ name: "rol", label: "Rol", options: Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label })) }]} />
+    <DataTable rows={rows} caption="Usuarios y roles asignados" columns={[
+      { label: "Usuario", render: (user) => <><strong>{user.nombre}</strong><small>{user.email}</small></> },
+      { label: "Rol", render: (user) => ROLE_LABELS[user.role] },
+      { label: "Municipalidad", render: (user) => municipalityName(user.comunaId) },
+      { label: "Estado", render: (user) => <Badge value={user.estado} /> },
+      { label: "Permisos", render: (user) => <button type="button" className="ws-button ws-secondary" onClick={() => setSelected(user)} aria-haspopup="dialog" aria-label={`Ver permisos de ${user.nombre}`}>Ver permisos</button> },
+    ]} />
+    <p className="ws-note">La creación, desactivación de cuentas y asignación de roles no están disponibles hasta integrar el servicio de usuarios. Este listado no modifica las cuentas del login.</p>
+    {selected && <Dialog title={`Permisos de ${selected.nombre}`} onClose={() => setSelected(null)}>
+      <p className="ws-note">{ROLE_LABELS[selected.role]} · {municipalityName(selected.comunaId)}</p>
+      <ul className="ws-permissions">{Object.entries(PERMISSIONS).map(([key, permission]) => <li key={permission}><span>{permissionLabels[key]}</span><strong>{hasPermission(selected, permission) ? "Permitido" : "Sin permiso"}</strong></li>)}</ul>
+      {selected.role === "funcionario" && <p className="ws-note">La consulta es regional. Las modificaciones de recursos y proyectos se restringen a su comuna asignada; no puede aprobar solicitudes de cancelación.</p>}
+      <button type="button" className="ws-button ws-secondary" onClick={() => setSelected(null)}>Cerrar permisos</button>
+    </Dialog>}
+  </section>;
+}

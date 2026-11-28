@@ -1,0 +1,38 @@
+{
+  "regionId": "06",
+  "region": "Región del Libertador General Bernardo O'Higgins",
+  "checkedAt": "2026-11-16",
+  "bbox": [
+    -72.05754075199997,
+    -35.00519857199998,
+    -70.00924489699997,
+    -33.85068588099995
+  ],
+  "sources": {
+    "buildings": {
+      "label": "SUBDERE · Municipios (edificios consistoriales)",
+      "url": "https://geoportal.cl/index.php/geoportal/catalog/35603/municipios",
+      "download": "https://geoportal.cl/geoportal/catalog/download/6355033d-109f-3776-9178-bf608ea04a89",
+      "publishedAt": "2020-04-28",
+      "sha256": "3d81964c6d395e7ab4599eca2be9a9a2a945aef0ab5dd98c78931df539459927"
+    },
+    "boundaries": {
+      "label": "SMA · Límites comunales DPA 2023",
+      "url": "https://ideserver.sma.gob.cl/arcgis/rest/services/IDE/Limites/MapServer/2",
+      "referenceYear": 2023,
+      "sha256": "7933613f1d8cba31a245817815bf856b255c631078a294c9eb1c4b5ba2824e77"
+    },
+    "contacts": {
+      "label": "Consejo para la Transparencia · Directorio institucional",
+      "url": "https://consejotransparencia.cl/transparencia_activa/paginacontingenciaportal/listaorganismos.html"
+    }
+  },
+  "counts": {
+    "comunas": 33,
+    "marcadores": 30,
+    "fotografias": 9,
+    "telefonos": 33,
+    "correos": 33,
+    "sitiosWeb": 33
+  }
+}
