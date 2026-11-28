@@ -6,7 +6,7 @@ const { loadConfig } = require("../config/env");
 const { createPool } = require("../config/database");
 const { serve } = require("../test-support/http");
 
-test("Express consulta los límites PostGIS con el rol de aplicación", {
+test("Express consulta PostGIS y las fichas municipales con el rol de aplicación", {
   skip: process.env.SIGAT_TEST_POSTGRES !== "1",
 }, async (t) => {
   const config = loadConfig();
@@ -42,4 +42,26 @@ test("Express consulta los límites PostGIS con el rol de aplicación", {
     assert.equal(geometry.type, "MultiPolygon");
     assert.ok(Array.isArray(geometry.coordinates) && geometry.coordinates.length > 0);
   }
+  const catalogResponse = await request("/api/municipalidades");
+  assert.equal(catalogResponse.status, 200);
+  const catalog = await catalogResponse.json();
+  assert.equal(catalog.status, "OK");
+  assert.deepEqual(catalog.data.map(({ id }) => id), rows.map(({ comunaId }) => comunaId).sort());
+  assert.ok(catalog.data.every(({ aliases }) => Array.isArray(aliases)));
+  const aliasesResponse = await request("/api/municipalidades?buscar=marchigue");
+  assert.equal(aliasesResponse.status, 200);
+  assert.deepEqual((await aliasesResponse.json()).data.map(({ id }) => id), ["06204"]);
+
+  const detailResponse = await request("/api/municipalidades/06101");
+  assert.equal(detailResponse.status, 200);
+  const { data: rancagua } = await detailResponse.json();
+  assert.equal(rancagua.id, "06101");
+  assert.ok(rancagua.direccion.valor && rancagua.telefono.valor && rancagua.correo.valor && rancagua.sitioWeb.valor);
+  assert.equal(rancagua.fotografia.src, "/territory/photos/rancagua.jpg");
+
+  const pendingResponse = await request("/api/municipalidades/06106");
+  assert.equal(pendingResponse.status, 200);
+  const { data: graneros } = await pendingResponse.json();
+  assert.equal(graneros.edificio.coordinates, null);
+  assert.equal(graneros.fotografia, null);
 });

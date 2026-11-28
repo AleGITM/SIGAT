@@ -32,10 +32,6 @@ function businessRoutes({ auth, records }) {
   add("get", "/usuarios", "usuarios", { query: v.usersQuery }, userGuard);
   add("get", "/usuarios/:id", "usuarios", { params: v.userParams }, userGuard);
 
-  add("get", "/municipalidades", "municipalidades", { query: v.municipalityQuery });
-  add("get", "/municipalidades/:comunaId", "municipalidades", { params: v.communeParams });
-  add("get", "/municipalidades/:comunaId/registros", "municipalidades", { params: v.communeParams, query: v.municipalityRecordsQuery });
-
   for (const [kind, query, body, create, edit] of [
     ["recursos", v.resourceQuery, v.resource, P.CREATE_RESOURCE, P.EDIT_RESOURCE],
     ["proyectos", v.projectQuery, v.project, P.CREATE_PROJECT, P.EDIT_PROJECT],

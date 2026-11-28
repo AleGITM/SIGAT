@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const { businessRoutes } = require("./routes/business.routes");
+const { municipalitiesRoutes } = require("./routes/municipalities.routes");
 const { createAuthService } = require("./services/auth.service");
 const defaultUsers = require("./repositories/users.repository");
 const defaultRecords = require("./repositories/records.repository");
@@ -18,6 +19,7 @@ function createApp({ config, pool, users = defaultUsers, records = defaultRecord
   }));
   app.use(express.json({ limit: "256kb" }));
   app.use("/api", healthRoutes(pool));
+  app.use("/api/municipalidades", municipalitiesRoutes(pool));
   const auth = createAuthService({ config, users });
   app.use("/api", businessRoutes({ auth, records }));
   app.use(notFound);

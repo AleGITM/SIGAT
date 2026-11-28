@@ -26,7 +26,7 @@ async function expect(request, path, options, status, code) {
 
 test("contratos públicos validan CUT, filtros y GeoJSON antes del 501", async (t) => {
   const request = await serve(t, createApp({ config }));
-  await expect(request, "/api/municipalidades/06301", {}, 501, "NOT_IMPLEMENTED");
+  await expect(request, "/api/municipalidades/06301/registros", {}, 501, "NOT_IMPLEMENTED");
   await expect(request, "/api/municipalidades/6301", {}, 400, "VALIDATION_ERROR");
   await expect(request, "/api/recursos/abc", {}, 400, "VALIDATION_ERROR");
   await expect(request, "/api/recursos?comuna=06301&comuna=06101", {}, 400, "VALIDATION_ERROR");
