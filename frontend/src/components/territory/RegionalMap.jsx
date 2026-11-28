@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CircleMarker, GeoJSON, MapContainer, Marker, TileLayer, Tooltip, useMap } from "react-leaflet";
 import L from "leaflet";
-import { getMunicipalBuildingPoint, getRecordPoint, municipalities, regionBounds } from "../../data/territory";
+import { getMunicipalBuildingPoint, getRecordPoint, communes, regionBounds } from "../../data/territory";
 import { territorialRecords } from "../../services/territorialAnalysis";
 import { geometryBounds, regionMinZoom } from "../../utils/geometry";
 import TemporaryZones from "./TemporaryZones";
@@ -13,7 +13,7 @@ function loadBoundaries() {
     if (!response.ok) throw new Error("No se pudieron cargar los límites comunales.");
     return response.json();
   }).then((data) => {
-    const expected = municipalities.map((item) => item.id).sort().join();
+    const expected = communes.map((item) => item.id).sort().join();
     if (data.type !== "FeatureCollection" || data.features?.length !== 33 || data.features.map((feature) => feature.properties.codigo).sort().join() !== expected) throw new Error("La cobertura comunal no coincide con el catálogo.");
     return data;
   }).catch((error) => { boundaryRequest = null; throw error; });
@@ -22,7 +22,8 @@ function loadBoundaries() {
 
 const icons = new Map();
 function municipalityIcon(municipality) {
-  if (icons.has(municipality.id)) return icons.get(municipality.id);
+  const key = JSON.stringify([municipality.id, municipality.fotografia?.src]);
+  if (icons.has(key)) return icons.get(key);
   const content = document.createElement("span");
   content.className = "municipal-marker-content";
   const fallback = () => {
@@ -38,7 +39,7 @@ function municipalityIcon(municipality) {
     content.replaceChildren(img);
   }
   const icon = L.divIcon({ className: "municipal-marker", html: content, iconSize: [38, 38], iconAnchor: [19, 19] });
-  icons.set(municipality.id, icon);
+  icons.set(key, icon);
   return icon;
 }
 
@@ -83,11 +84,11 @@ function RegionConstraints({ boundaries }) {
   return null;
 }
 
-function Viewport({ selectedId, recordTarget, boundaries, revision }) {
+function Viewport({ selectedId, selectedMunicipality, recordTarget, boundaries, revision }) {
   const map = useMap();
   const lastView = useRef("");
   useEffect(() => {
-    const point = recordTarget ? getRecordPoint(recordTarget) : getMunicipalBuildingPoint(municipalities.find((item) => item.id === selectedId));
+    const point = recordTarget ? getRecordPoint(recordTarget) : getMunicipalBuildingPoint(selectedMunicipality);
     const feature = boundaries?.features.find((item) => item.properties.codigo === selectedId);
     const key = JSON.stringify([revision, selectedId, recordTarget?.kind, recordTarget?.id, point, !point && Boolean(feature)]);
     if (lastView.current === key) return;
@@ -95,11 +96,11 @@ function Viewport({ selectedId, recordTarget, boundaries, revision }) {
     if (point) { map.setView([point[1], point[0]], 15, { animate: false }); return; }
     if (feature) { map.fitBounds(L.geoJSON(feature).getBounds(), { padding: [24, 24], animate: false }); return; }
     map.fitBounds(regionBounds, { padding: [20, 20], animate: false });
-  }, [map, selectedId, recordTarget, boundaries, revision]);
+  }, [map, selectedId, selectedMunicipality, recordTarget, boundaries, revision]);
   return null;
 }
 
-export default function RegionalMap({ selectedId, recordTarget, revision, onSelect, mode = "explorar", data, onAnalysisError, onSelectZone }) {
+export default function RegionalMap({ municipalities, selectedId, selectedMunicipality, recordTarget, revision, onSelect, mode = "explorar", data, onAnalysisError, onSelectZone }) {
   const [boundaries, setBoundaries] = useState(null);
   const [error, setError] = useState(false);
   const [tileError, setTileError] = useState(false);
@@ -128,9 +129,9 @@ export default function RegionalMap({ selectedId, recordTarget, revision, onSele
         return point && <CircleMarker key={record.key} pmIgnore snapIgnore center={[point[1], point[0]]} radius={6} pathOptions={{ color: "#17324d", fillColor: "#176b69", fillOpacity: 1 }}><Tooltip>{record.nombre}</Tooltip></CircleMarker>;
       })}
       <TemporaryZones enabled={mode === "analizar"} onError={onAnalysisError} onSelect={onSelectZone} />
-      <Viewport selectedId={selectedId} recordTarget={recordTarget} boundaries={boundaries} revision={revision} />
+      <Viewport selectedId={selectedId} selectedMunicipality={selectedMunicipality} recordTarget={recordTarget} boundaries={boundaries} revision={revision} />
     </MapContainer>
-    {error && <p className="map-status" role="status">Límites comunales no disponibles. El mapa base y el catálogo siguen accesibles. <button type="button" onClick={() => { setError(false); setAttempt(attempt + 1); }}>Reintentar límites</button></p>}
-    {tileError && <p className="map-status" role="status">No se pudo cargar parte del mapa base de OpenStreetMap. Los puntos y límites locales siguen disponibles.</p>}
+    {error && <p className="map-status" role="status">Límites comunales no disponibles. <button type="button" onClick={() => { setError(false); setAttempt(attempt + 1); }}>Reintentar límites</button></p>}
+    {tileError && <p className="map-status" role="status">No se pudo cargar parte del mapa base de OpenStreetMap.</p>}
   </>;
 }

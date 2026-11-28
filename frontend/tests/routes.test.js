@@ -95,26 +95,28 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     assert.ok(district.includes("Recursos asociados · Demostración"));
     assert.ok(!Object.hasOwn((await server.ssrLoadModule("/src/data/districts.js")).districts[0], "recursos"));
     const region = render("/mapa", null);
-    assert.equal((region.match(/<li><button type="button"/g) ?? []).length, 33);
     assert.ok(region.includes('href="/zonas"'));
-    assert.equal((render("/mapa?buscar=marchigue", null).match(/<li><button type="button"/g) ?? []).length, 1);
-    const municipal = render("/mapa?municipio=06301&pestana=registros&area=2&anio=2026&estado=Activo", null);
-    assert.ok(render("/mapa?municipio=06301&pestana=contacto", null).includes("Carampangue"));
-    assert.ok(municipal.includes("Mejoramiento de plaza"));
-    assert.ok(!municipal.includes("Equipamiento comunitario"));
-    assert.ok(!municipal.includes("Ubicación del registro no disponible"));
+    assert.ok(region.includes("Cargando municipalidades"));
+    assert.ok(!region.includes("Municipalidad de San Fernando"));
+    const municipal = render("/mapa?municipio=06301&pestana=contacto", null);
+    assert.ok(municipal.includes("Cargando ficha municipal"));
+    assert.ok(!municipal.includes("Carampangue"));
     const { municipalities } = await server.ssrLoadModule("/src/data/territory.js");
-    for (const municipality of municipalities) {
-      const card = render(`/mapa?municipio=${municipality.id}`, null);
-      assert.ok(card.includes(`COMUNA ${municipality.id}`));
-      assert.ok(card.includes("Analizar comuna en Dashboard"));
-      assert.ok(!card.includes("Sección en desarrollo"));
-    }
     const { default: MunicipalityCard } = await server.ssrLoadModule("/src/components/territory/MunicipalityCard.jsx");
     const { demoData } = await server.ssrLoadModule("/src/data/demoData.js");
     const emptyData = { ...demoData, recursos: [], proyectos: [] };
     const emptyMunicipality = municipalities.find((item) => !item.fotografia);
     const renderCard = (municipality, params, data = emptyData) => render("/mapa", null, () => React.createElement(MunicipalityCard, { municipality, data, params: new URLSearchParams(params), setFilter: () => {}, onClearFilters: () => {}, onLocateBuilding: () => {}, onLocateRecord: () => {} }));
+    const selected = municipalities.find((item) => item.id === "06301");
+    const records = renderCard(selected, "pestana=registros&area=2&anio=2026&estado=Activo", demoData);
+    assert.ok(records.includes("Mejoramiento de plaza"));
+    assert.ok(!records.includes("Equipamiento comunitario"));
+    assert.ok(renderCard(selected, "pestana=contacto").includes("Carampangue"));
+    for (const municipality of municipalities) {
+      const card = renderCard(municipality, "pestana=resumen");
+      assert.ok(card.includes(`COMUNA ${municipality.id}`));
+      assert.ok(card.includes("Analizar comuna en Dashboard"));
+    }
     const emptyCard = renderCard(emptyMunicipality, "pestana=registros");
     for (const fragment of ["municipality-photo", "Fotografía no disponible", "municipality-record-filters", "municipality-record-list", "municipality-summary", "0 recursos", "0 proyectos", "$0", "Sin datos"]) assert.ok(!emptyCard.includes(fragment), fragment);
     assert.equal((emptyCard.match(/role="tab"/g) ?? []).length, 2);
@@ -141,7 +143,7 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     const fixtureHtml = render("/mapa", null, () => React.createElement(MunicipalityCard, { municipality: municipalities.find((item) => item.id === "06301"), data: recordFixture, params: new URLSearchParams("pestana=registros"), setFilter: () => {}, onClearFilters: () => {}, onLocateBuilding: () => {}, onLocateRecord: () => {} }));
     assert.ok(fixtureHtml.includes("Ver en mapa"));
     for (const id of ["06106", "06115", "06305"]) {
-      const pending = render(`/mapa?municipio=${id}`, null);
+      const pending = renderCard(municipalities.find((item) => item.id === id), "pestana=resumen");
       assert.ok(pending.includes("Ubicación del edificio pendiente de verificación"));
       assert.ok(pending.includes("Analizar comuna en Dashboard"));
     }

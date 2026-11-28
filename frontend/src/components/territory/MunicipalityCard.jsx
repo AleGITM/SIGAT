@@ -12,7 +12,7 @@ function BuildingPhoto({ municipality }) {
   const [failed, setFailed] = useState(false);
   const photo = municipality.fotografia;
   if (!photo || failed) return null;
-  const year = photo.date.match(/\b(?:19|20)\d{2}\b/)?.[0];
+  const year = photo.date?.match(/\b(?:19|20)\d{2}\b/)?.[0];
   return <figure className="municipality-photo"><img src={photo.src} alt={`Edificio de ${municipality.municipalidad}${year ? `, fotografía de ${year}` : ""}`} onError={() => setFailed(true)} /><figcaption><a href={photo.source} target="_blank" rel="noreferrer">{photo.author}</a> · <a href={photo.licenseUrl} target="_blank" rel="noreferrer">{photo.license}</a>{year ? ` · ${year}` : ""}</figcaption></figure>;
 }
 
