@@ -1,18 +1,16 @@
 # Backend SIGAT
 
-Express y PostgreSQL/PostGIS. Los contratos reflejan el frontend de `1494058`. El servidor HTTP y el pool se crean en `server.js`; `app.js` se puede montar en pruebas con repositorios explícitos.
+Express y PostgreSQL/PostGIS. El servidor HTTP y el pool se crean en `server.js`; `app.js` se puede montar en pruebas con repositorios explícitos.
 
-## Ejecutar desde otro equipo
+## Ejecutar en integración
 
-1. Usa Node 24 LTS y npm. Desde `backend`, ejecuta `npm ci`.
-2. Prepara una instancia PostgreSQL accesible para el backend. Un administrador debe crear la base, instalar PostGIS en ella con `CREATE EXTENSION postgis` y conceder acceso a un rol dedicado con contraseña. Configura SCRAM para ese rol. Para este esqueleto no se necesitan tablas de negocio.
-3. Copia `.env.example` a `.env`, usa `chmod 600 .env` en macOS o Linux y completa los valores de conexión. Genera un secreto local con `openssl rand -hex 32` y guárdalo en `JWT_SECRET`.
-4. Ejecuta `npm start` o `npm run dev`. El enlace por defecto es `127.0.0.1:3000`. Para acceder desde otra máquina, establece `HOST=0.0.0.0` y limita el acceso de red. Incluye en `CORS_ORIGINS` el origen exacto del frontend, con esquema y puerto. Para tráfico remoto con autenticación, publica la API detrás de HTTPS.
-5. Comprueba `curl --fail http://127.0.0.1:3000/api/health/db`. `DB_HOST` se interpreta desde el equipo donde corre Express. `SIGINT` y `SIGTERM` cierran HTTP y el pool.
+1. Usa Node.js 24 LTS y npm. Desde `backend`, ejecuta `npm ci`. En el entorno SIGAT preparado, antepone al `PATH` el directorio `bin` de los lanzadores locales de Node.js y npm.
+2. Prepara una base aislada con PostgreSQL y PostGIS siguiendo [la guía de base de datos](../database/README.md#instalar-y-verificar). Aplica V001–V009 antes de iniciar Express.
+3. Copia `.env.example` a `.env`, usa `chmod 600 .env` en macOS o Linux y configura la conexión con `sigat_app`. En el entorno preparado, usa `DB_HOST` igual al directorio privado del socket, `DB_PORT=55441` y `DB_NAME=sigat_integration`. Genera `JWT_SECRET` con `openssl rand -hex 32` y conserva los secretos en `.env`.
+4. Ejecuta `npm start` o `npm run dev`. El enlace por defecto es `127.0.0.1:3000`. Si accedes desde otra máquina, configura `HOST` y `CORS_ORIGINS` para ese entorno y protege el acceso remoto con HTTPS.
+5. Comprueba `curl --fail http://127.0.0.1:3000/api/health/db` y `curl --fail http://127.0.0.1:3000/api/municipalidades`.
 
-`npm test` ejecuta la suite con dobles de repositorio. `SIGAT_TEST_POSTGRES=1 npm test` añade una comprobación de PostgreSQL/PostGIS reales con el entorno local. La prueba ejecuta consultas de lectura.
-
-En el equipo de desarrollo, Node de Homebrew falla al cargar `libsimdjson.36.dylib`. El Node de ChatGPT permite arrancar Express y probar PostgreSQL. macOS bloquea el complemento nativo de bcrypt con ese binario por la firma. Para la suite completa se usó temporalmente `/usr/local/bin/node --test` con el Node que ya estaba instalado. En otro equipo utiliza la versión LTS indicada.
+`npm test` ejecuta la suite HTTP con repositorios de prueba. `SIGAT_TEST_POSTGRES=1 npm test` activa además las consultas de solo lectura a PostgreSQL/PostGIS con la conexión de la aplicación. Comprueba primero la identidad de la base y del socket. La prueba real espera `sigat_integration` en el puerto `55441`.
 
 ## Contratos REST
 

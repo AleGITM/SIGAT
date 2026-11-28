@@ -33,6 +33,8 @@ La migración V006 lee el archivo comprimido de [datos](datos/) y registra su pr
 
 ## Integración con la API
 
+El catálogo y la ficha municipal ya consultan `sigat_api.municipalidades` en solo lectura con `sigat_app`. Los [contratos y pendientes HTTP](../backend/README.md#contratos-rest) se mantienen en la documentación del backend. Para probarlos usa `sigat_integration`. Ejecuta los ocho grupos de `database/tests/verificar.py` en una base temporal recién migrada, como en el procedimiento anterior.
+
 - El repositorio de inversiones debe enviar la versión al editar. Los DTO SQL devuelven `version`. Se propone exponerla como ETag y recibirla en `If-Match`. La base distingue versión faltante (`SG428`), versión obsoleta (`SG412`) y conflicto de cancelación (`SG409`).
 - Un login dedicado de autenticación hereda `sigat_auth` con `INHERIT TRUE, SET FALSE`. Solo su conexión ejecuta `identidad_login` y `crear_sesion`. Express verifica bcrypt y pasa el UUID `revisionCredencial` a `crear_sesion`. El hash se usa solo para esa comprobación. La función devuelve `jti`, `iat` y `exp` para firmar el JWT.
 - La conexión `sigat_app` ejecuta `sesion_vigente(jti, sub)` y `revocar_sesion(jti, sub)`. La integración HTTP debe transmitir ambos claims desde el JWT verificado y conectar logout con la revocación individual. Falta configurar el login dedicado en el despliegue de Express.
