@@ -1,6 +1,7 @@
 
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Suspense, useState } from "react";
+import { useState } from "react";
+import PageLoadBoundary from "./PageLoadBoundary";
 import { useAuth } from "../context/useAuth";
 import { PERMISSIONS as P, ROLE_LABELS } from "../config/permissions";
 import {
@@ -88,9 +89,9 @@ export default function SiteLayout() {
           {error && <p role="alert">{error}</p>}
           <p className="site-demo-note">Datos de gestión ficticios · Los cambios son locales y se reinician al recargar la página.</p>
           <div className="page-content">
-            <Suspense fallback={<p role="status">Cargando página…</p>}>
+            <PageLoadBoundary key={location.pathname}>
               <Outlet />
-            </Suspense>
+            </PageLoadBoundary>
           </div>
         </main>
       </div>

@@ -148,6 +148,14 @@
   margin: 0 auto;
 }
 
+.page-load-status {
+  margin: 0;
+  padding: 20px;
+  color: var(--sigat-muted);
+}
+
+.page-load-status p { margin-top: 0; }
+
 .site-demo-note { max-width: 1480px; margin: 0 auto 20px; color: var(--sigat-muted); font-size: 11px; line-height: 1.6; }
 .site-auth :is(a, button):hover:not(:disabled) { background: #ffffff20; }
 
