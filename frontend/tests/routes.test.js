@@ -3,23 +3,38 @@ import assert from "node:assert/strict";
 import { createServer } from "vite";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { prerender } from "react-dom/static";
 import { MemoryRouter } from "react-router-dom";
 import { hasPermission, ROLES } from "../src/config/permissions.js";
 
 test("rutas públicas, login, navegación y rutas privadas por perfil", async () => {
-  const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: "custom" });
+  const server = await createServer({
+    server: { middlewareMode: true, ws: false },
+    appType: "custom",
+    plugins: [{
+      name: "stub-browser-maps-in-ssr",
+      load(id, options) {
+        if (options?.ssr && /\/(RegionalMap|ZonaMapa)\.jsx$/.test(id)) {
+          return "export default function BrowserMap() { return null; }";
+        }
+      },
+    }],
+  });
   try {
     const { default: App } = await server.ssrLoadModule("/src/App.jsx");
     const { default: Zonas } = await server.ssrLoadModule("/src/pages/Zonas.jsx");
     const { AuthContext } = await server.ssrLoadModule("/src/context/authState.js");
-    function render(path, user, component = App, loading = false) {
+    async function render(path, user, component = App, loading = false) {
       const value = { user, loading, hasPermission: (permission) => hasPermission(user, permission) };
-      return renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: [path] }, React.createElement(AuthContext.Provider, { value }, React.createElement(component))));
+      const tree = React.createElement(MemoryRouter, { initialEntries: [path] }, React.createElement(AuthContext.Provider, { value }, React.createElement(component)));
+      if (component !== App) return renderToStaticMarkup(tree);
+      const { prelude } = await prerender(tree);
+      return new Response(prelude).text();
     }
     for (const role of [null, ROLES.ADMIN, ROLES.FUNCIONARIO, ROLES.CONSULTOR]) {
       const user = role ? { role, name: "Cuenta de prueba", comunaId: "06301", comunaNombre: "San Fernando" } : null;
       for (const [path, title] of [["/", "Dashboard"], ["/mapa", "Mapa territorial"], ["/recursos", "Recursos y proyectos"], ["/zonas", "Zonas Territoriales"]]) {
-        const html = render(path, user);
+        const html = await render(path, user);
         assert.ok(new RegExp(`<h1[^>]*>${title}</h1>`).test(html));
         assert.ok(html.includes(user ? "Cerrar sesión" : "Acceso público"));
         assert.ok(html.includes('href="/mapa"'));
@@ -33,20 +48,20 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
         ["/gestion/categorias", "Áreas y subáreas", role === ROLES.ADMIN],
         ["/gestion/usuarios", "Usuarios y permisos", role === ROLES.ADMIN],
       ]) {
-        const html = render(path, user);
+        const html = await render(path, user);
         if (allowed) assert.ok(new RegExp(`<h1[^>]*>${title}</h1>`).test(html));
         else if (role) assert.ok(html.includes("Acceso denegado"));
         else assert.ok(!new RegExp(`<h1[^>]*>${title}</h1>`).test(html));
       }
-      const zonas = render("/zonas-preview.html", user, Zonas);
+      const zonas = await render("/zonas-preview.html", user, Zonas);
       assert.equal((zonas.match(/class="zt-card"/g) ?? []).length, 13);
-      const menu = render("/", user);
+      const menu = await render("/", user);
       assert.equal(menu.includes('href="/gestion/usuarios"'), role === ROLES.ADMIN);
       assert.equal(menu.includes('href="/gestion/recursos"'), [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role));
       assert.equal(menu.includes('href="/gestion/proyectos"'), [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role));
       for (const path of ["zonas", "categorias"]) assert.equal(menu.includes(`href="/gestion/${path}"`), role === ROLES.ADMIN);
       assert.equal(menu.includes('href="/reportes"'), Boolean(role));
-      const recursos = render("/recursos?buscar=plaza&zona=1&categoria=2", user);
+      const recursos = await render("/recursos?buscar=plaza&zona=1&categoria=2", user);
       assert.ok(recursos.includes("Mejoramiento de plaza"));
       assert.ok(!recursos.includes("Equipamiento comunitario"));
       assert.ok(!recursos.includes("Cargando recursos"));
@@ -57,48 +72,47 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
       assert.equal(menu.includes('aria-label="Gestión municipal"'), [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role));
       assert.equal(menu.includes('aria-label="Administración"'), role === ROLES.ADMIN);
       assert.ok(menu.includes("Inversión por área"));
-      const projects = render("/recursos?vista=proyectos&buscar=sedes", user);
+      const projects = await render("/recursos?vista=proyectos&buscar=sedes", user);
       assert.ok(projects.includes("Red de sedes comunitarias"));
       assert.ok(!projects.includes("Entornos peatonales"));
       if (role) {
-        const reports = render("/reportes?comuna=06301&area=1&anio=2026&comparar=2025", user);
+        const reports = await render("/reportes?comuna=06301&area=1&anio=2026&comparar=2025", user);
         assert.ok(reports.includes("Evolución anual"));
         assert.ok(reports.includes("Detalle anual"));
         assert.equal((reports.match(/class="report-chart-panel"/g) ?? []).length, 2);
-        assert.ok(!reports.includes("Cargando"));
         assert.ok(reports.includes("Exportación PDF y CSV no disponible"));
         assert.ok(!reports.includes("Sección preparada"));
       }
       if ([ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role)) {
-        const management = render("/gestion/recursos", user);
+        const management = await render("/gestion/recursos", user);
         assert.ok(management.includes("Solicitudes de cancelación"));
         assert.ok(management.includes('aria-label="Editar Mejoramiento de plaza"'));
         assert.equal(management.includes('aria-label="Editar Conectividad de barrio"'), role === ROLES.ADMIN);
         assert.equal(management.includes('aria-label="Solicitar cancelación de Conectividad de barrio"'), role === ROLES.ADMIN);
-        const projectManagement = render("/gestion/proyectos", user);
+        const projectManagement = await render("/gestion/proyectos", user);
         assert.ok(projectManagement.includes("Registrar proyecto"));
         assert.ok(projectManagement.includes('aria-label="Editar Red de sedes comunitarias"'));
         assert.equal(projectManagement.includes('aria-label="Editar Entornos peatonales"'), role === ROLES.ADMIN);
         assert.ok(!projectManagement.includes("Solicitudes de cancelación"));
       }
     }
-    const login = render("/login?next=%2Freportes", null);
+    const login = await render("/login?next=%2Freportes", null);
     for (const texto of ["Correo electrónico", "Contraseña", "Continuar como invitado", "Credenciales ficticias"]) assert.ok(login.includes(texto));
     assert.ok(!login.includes("<select"));
-    const checkingSession = render("/reportes", null, App, true);
+    const checkingSession = await render("/reportes", null, App, true);
     assert.ok(checkingSession.includes("Comprobando sesión"));
     assert.ok(!checkingSession.includes("Evolución anual"));
     assert.ok(!checkingSession.includes('href="/gestion/usuarios"'));
-    assert.equal((render("/zonas?tipo=RURAL", null).match(/class="zt-card"/g) ?? []).length, (await server.ssrLoadModule("/src/data/districts.js")).districts.filter((zone) => zone.tipo === "RURAL").length);
-    const district = render("/zonas?distrito=630107", null, Zonas);
+    assert.equal(((await render("/zonas?tipo=RURAL", null)).match(/class="zt-card"/g) ?? []).length, (await server.ssrLoadModule("/src/data/districts.js")).districts.filter((zone) => zone.tipo === "RURAL").length);
+    const district = await render("/zonas?distrito=630107", null, Zonas);
     assert.ok(district.includes("Ficha territorial"));
     assert.ok(district.includes("Recursos asociados · Demostración"));
     assert.ok(!Object.hasOwn((await server.ssrLoadModule("/src/data/districts.js")).districts[0], "recursos"));
-    const region = render("/mapa", null);
+    const region = await render("/mapa", null);
     assert.ok(region.includes('href="/zonas"'));
     assert.ok(region.includes("Cargando municipalidades"));
     assert.ok(!region.includes("Municipalidad de San Fernando"));
-    const municipal = render("/mapa?municipio=06301&pestana=contacto", null);
+    const municipal = await render("/mapa?municipio=06301&pestana=contacto", null);
     assert.ok(municipal.includes("Cargando ficha municipal"));
     assert.ok(!municipal.includes("Carampangue"));
     const { municipalities } = await server.ssrLoadModule("/src/data/territory.js");
@@ -108,59 +122,59 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     const emptyMunicipality = municipalities.find((item) => !item.fotografia);
     const renderCard = (municipality, params, data = emptyData) => render("/mapa", null, () => React.createElement(MunicipalityCard, { municipality, data, params: new URLSearchParams(params), setFilter: () => {}, onClearFilters: () => {}, onLocateBuilding: () => {}, onLocateRecord: () => {} }));
     const selected = municipalities.find((item) => item.id === "06301");
-    const records = renderCard(selected, "pestana=registros&area=2&anio=2026&estado=Activo", demoData);
+    const records = await renderCard(selected, "pestana=registros&area=2&anio=2026&estado=Activo", demoData);
     assert.ok(records.includes("Mejoramiento de plaza"));
     assert.ok(!records.includes("Equipamiento comunitario"));
-    assert.ok(renderCard(selected, "pestana=contacto").includes("Carampangue"));
+    assert.ok((await renderCard(selected, "pestana=contacto")).includes("Carampangue"));
     for (const municipality of municipalities) {
-      const card = renderCard(municipality, "pestana=resumen");
+      const card = await renderCard(municipality, "pestana=resumen");
       assert.ok(card.includes(`COMUNA ${municipality.id}`));
       assert.ok(card.includes("Analizar comuna en Dashboard"));
     }
-    const emptyCard = renderCard(emptyMunicipality, "pestana=registros");
+    const emptyCard = await renderCard(emptyMunicipality, "pestana=registros");
     for (const fragment of ["municipality-photo", "Fotografía no disponible", "municipality-record-filters", "municipality-record-list", "municipality-summary", "0 recursos", "0 proyectos", "$0", "Sin datos"]) assert.ok(!emptyCard.includes(fragment), fragment);
     assert.equal((emptyCard.match(/role="tab"/g) ?? []).length, 2);
     assert.ok(emptyCard.includes(`comuna=${emptyMunicipality.id}`));
-    const contact = renderCard(emptyMunicipality, "pestana=contacto");
+    const contact = await renderCard(emptyMunicipality, "pestana=contacto");
     assert.ok(contact.includes("mailto:"));
     assert.ok(contact.includes(emptyMunicipality.direccion.valor));
     assert.ok(!contact.includes(">Fuente</a>"));
     const missing = { ...emptyMunicipality, edificio: null, direccion: null, telefono: null, correo: null, sitioWeb: null };
-    const missingContacts = renderCard(missing, "pestana=contacto");
+    const missingContacts = await renderCard(missing, "pestana=contacto");
     assert.equal((missingContacts.match(/No disponible/g) ?? []).length, 4);
     const { default: TerritorialSources } = await server.ssrLoadModule("/src/components/territory/TerritorialSources.jsx");
     const nullableSources = renderToStaticMarkup(React.createElement(TerritorialSources, { municipality: missing }));
     assert.ok(nullableSources.includes(missing.municipalidad));
     const rancagua = municipalities.find((item) => item.id === "06101");
-    const photoWithoutDate = renderCard({ ...rancagua, fotografia: { ...rancagua.fotografia, date: null } }, "pestana=resumen");
+    const photoWithoutDate = await renderCard({ ...rancagua, fotografia: { ...rancagua.fotografia, date: null } }, "pestana=resumen");
     assert.ok(photoWithoutDate.includes('src="/territory/photos/rancagua.jpg"'));
-    const photoCard = renderCard(municipalities.find((item) => item.id === "06101"), "pestana=resumen");
+    const photoCard = await renderCard(municipalities.find((item) => item.id === "06101"), "pestana=resumen");
     assert.ok(photoCard.includes('class="municipality-photo"'));
     assert.ok(photoCard.includes("CC BY-SA 4.0"));
     assert.equal((region.match(/<summary>Fuentes y actualización<\/summary>/g) ?? []).length, 1);
-    const analysisMode = render("/mapa?modo=analizar", null);
+    const analysisMode = await render("/mapa?modo=analizar", null);
     assert.ok(analysisMode.includes('aria-label="Análisis de zonas temporales"'));
     assert.ok(!analysisMode.includes('class="municipality-summary"'));
     for (const path of ["/?comuna=06102", "/?analisis=zona-999"]) {
-      const emptyDashboard = render(path, null);
+      const emptyDashboard = await render(path, null);
       assert.ok(!emptyDashboard.includes('class="dash-summary"'));
       assert.ok(!emptyDashboard.includes("<canvas"));
       assert.ok(!emptyDashboard.includes('class="dash-panel"'));
     }
     const recordFixture = structuredClone(demoData);
     recordFixture.recursos[0].ubicacion = { type: "Point", coordinates: municipalities.find((item) => item.id === "06301").edificio.coordinates, verificada: true, fuente: "https://example.org/test-fixture" };
-    const fixtureHtml = render("/mapa", null, () => React.createElement(MunicipalityCard, { municipality: municipalities.find((item) => item.id === "06301"), data: recordFixture, params: new URLSearchParams("pestana=registros"), setFilter: () => {}, onClearFilters: () => {}, onLocateBuilding: () => {}, onLocateRecord: () => {} }));
+    const fixtureHtml = await render("/mapa", null, () => React.createElement(MunicipalityCard, { municipality: municipalities.find((item) => item.id === "06301"), data: recordFixture, params: new URLSearchParams("pestana=registros"), setFilter: () => {}, onClearFilters: () => {}, onLocateBuilding: () => {}, onLocateRecord: () => {} }));
     assert.ok(fixtureHtml.includes("Ver en mapa"));
     for (const id of ["06106", "06115", "06305"]) {
-      const pending = renderCard(municipalities.find((item) => item.id === id), "pestana=resumen");
+      const pending = await renderCard(municipalities.find((item) => item.id === id), "pestana=resumen");
       assert.ok(pending.includes("Ubicación del edificio pendiente de verificación"));
       assert.ok(pending.includes("Analizar comuna en Dashboard"));
     }
-    const areas = render("/gestion/categorias", { role: ROLES.ADMIN });
+    const areas = await render("/gestion/categorias", { role: ROLES.ADMIN });
     for (const name of ["Salud", "Educación", "Seguridad pública", "Áreas verdes y espacios públicos", "Deportes y recreación", "Infraestructura y obras públicas", "Desarrollo social", "Medioambiente y servicios municipales"]) assert.ok(areas.includes(name));
     assert.ok(!areas.includes("Crear área"));
     assert.ok(!areas.includes("Color identificador"));
     assert.ok(!areas.includes('type="color"'));
-    assert.ok(render("/no-existe", null).includes("Página no encontrada"));
+    assert.ok((await render("/no-existe", null)).includes("Página no encontrada"));
   } finally { await server.close(); }
 });

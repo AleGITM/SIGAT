@@ -1,21 +1,22 @@
-
+import { lazy } from "react";
 import { Navigate, Routes, Route, useLocation } from "react-router-dom";
 import SiteLayout from "./components/SiteLayout";
-import Dashboard from "./pages/Dashboard";
-import Recursos from "./pages/Recursos";
 import Login from "./pages/Login";
 import ProtectedRoute from "./components/ProtectedRoute";
-import Zonas from "./pages/Zonas";
-import MapaTerritorial from "./pages/MapaTerritorial";
-import Reportes from "./pages/Reportes";
-import GestionRecursos from "./pages/gestion/GestionRecursos";
-import GestionProyectos from "./pages/gestion/GestionProyectos";
 import NotFound from "./pages/NotFound";
-import Areas from "./pages/gestion/Areas";
-import Usuarios from "./pages/gestion/Usuarios";
-import CatalogoDistritos from "./pages/gestion/CatalogoDistritos";
 import { PERMISSIONS as P } from "./config/permissions";
 import "./App.css";
+
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Recursos = lazy(() => import("./pages/Recursos"));
+const Zonas = lazy(() => import("./pages/Zonas"));
+const MapaTerritorial = lazy(() => import("./pages/MapaTerritorial"));
+const Reportes = lazy(() => import("./pages/Reportes"));
+const GestionRecursos = lazy(() => import("./pages/gestion/GestionRecursos"));
+const GestionProyectos = lazy(() => import("./pages/gestion/GestionProyectos"));
+const Areas = lazy(() => import("./pages/gestion/Areas"));
+const Usuarios = lazy(() => import("./pages/gestion/Usuarios"));
+const CatalogoDistritos = lazy(() => import("./pages/gestion/CatalogoDistritos"));
 
 function LegacyZonas() {
   const { search, hash } = useLocation();
