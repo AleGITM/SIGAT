@@ -1,47 +1,95 @@
-# Backend SIGAT
+# Backend de SIGAT
 
-Express y PostgreSQL/PostGIS. El servidor HTTP y el pool se crean en `server.js`; `app.js` se puede montar en pruebas con repositorios explícitos.
+API REST de SIGAT implementada en Node.js y Express. Expone las consultas de salud y del catálogo municipal, valida solicitudes y define los contratos y permisos de las operaciones de negocio pendientes de conexión.
 
-## Ejecutar en integración
+## Arquitectura
 
-1. Usa Node.js 24 LTS y npm. Desde `backend`, ejecuta `npm ci`.
-2. Sigue el [procedimiento de instalación de base de datos](../database/README.md#clúster-de-integración-desde-cero). Aplica V001–V009 en `sigat_integration` y configura la contraseña de `sigat_app`.
-3. Copia el ejemplo con `(umask 077; set -C; cat .env.example > .env)`. Si ya tienes un `.env`, edítalo directamente. Configura `DB_HOST` con el valor absoluto de `PGHOST` del clúster recién creado. Conserva `DB_PORT=55441`, `DB_NAME=sigat_integration` y `DB_USER=sigat_app`. Rellena `DB_PASSWORD` con la contraseña de ese rol y `JWT_SECRET` con un valor generado mediante `openssl rand -hex 32`. El archivo `.env` es privado.
-4. En la terminal de Express, asegúrate de que las variables `DB_*` y `JWT_SECRET` exportadas no sobrescriban los valores del archivo. Ejecuta `npm start` o `npm run dev`. El servidor escucha en `127.0.0.1:3000`. Si accedes desde otra máquina, configura `HOST` y `CORS_ORIGINS` para ese entorno y protege el acceso remoto con HTTPS.
-5. Comprueba `curl --fail http://127.0.0.1:3000/api/health/db` y `curl --fail http://127.0.0.1:3000/api/municipalidades`.
+- `server.js` carga la configuración, crea el servidor HTTP y el conjunto de conexiones PostgreSQL. `SIGINT` y `SIGTERM` inician el cierre ordenado del servidor y las conexiones.
+- `app.js` configura Express, CORS, el procesamiento de JSON y el tratamiento centralizado de errores. La aplicación puede recibir repositorios de prueba.
+- `routes/` declara las rutas y los controles de acceso. `controllers/` adapta las respuestas de autenticación y salud a HTTP.
+- `services/` contiene la lógica de autenticación. `middleware/` y `validators/` comprueban identidad, permisos, alcance municipal y formato de las solicitudes.
+- `repositories/` concentra el acceso a datos. Salud ejecuta una consulta de disponibilidad y el catálogo consulta la vista `sigat_api.municipalidades`. Los repositorios de usuarios y alcance de inversiones aún están pendientes de conexión.
 
-`npm test` ejecuta la suite HTTP con repositorios de prueba. Después de comprobar la identidad de la base y del socket, ejecuta `PGOPTIONS='-c default_transaction_read_only=on' SIGAT_TEST_POSTGRES=1 npm test` para incluir PostgreSQL/PostGIS. La prueba comprueba el nombre `sigat_integration`, el puerto `55441`, el socket privado y el usuario efectivo `sigat_app`. La suite SQL con escrituras se ejecuta por separado en una base `sigat_pruebas_*`.
+## Configuración y ejecución
+
+Se requieren Node.js 24 LTS y npm. Preparar PostgreSQL según la [guía de base de datos](../database/README.md#clúster-de-integración-desde-cero), aplicar V001–V009 en `sigat_integration` y establecer la contraseña de `sigat_app`.
+
+Ejecutar desde `backend/`. Crear `.env` con el segundo comando únicamente si el archivo aún no existe. Editar el archivo actual en caso contrario.
+
+```sh
+npm ci
+(umask 077; set -C; cat .env.example > .env)
+```
+
+Completar o ajustar `.env` según la siguiente configuración. Las variables ya exportadas en el entorno del proceso prevalecen sobre las del archivo.
+
+| Variables | Configuración |
+|---|---|
+| `HOST`, `PORT` | La configuración local escucha en `127.0.0.1:3000`. En acceso remoto, ajustar la interfaz de escucha y servir la API detrás de HTTPS. |
+| `CORS_ORIGINS` | Lista separada por comas de orígenes HTTP(S) exactos. El ejemplo incluye los orígenes locales del frontend en el puerto 5173. |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` | Para el clúster aislado, indicar la ruta absoluta del directorio del socket en `DB_HOST` y conservar `55441`, `sigat_integration` y `sigat_app`. |
+| `DB_PASSWORD` | Contraseña privada del rol `sigat_app` establecida en PostgreSQL. |
+| `DB_CONNECT_TIMEOUT_MS`, `DB_QUERY_TIMEOUT_MS` | Límites de espera de conexión y consulta. El ejemplo establece 3000 y 5000 ms. |
+| `JWT_SECRET`, `JWT_TTL_SECONDS` | Secreto de al menos 32 bytes y vigencia del token entre 60 y 86400 segundos. El ejemplo establece 3600 segundos. El secreto se puede generar con `openssl rand -hex 32`. |
+
+El archivo `.env` se mantiene fuera del control de versiones. Para iniciar el servidor, ejecutar `npm start` o `npm run dev` desde `backend/`. El segundo comando reinicia el proceso cuando cambia el código. Con el servidor en marcha, comprobar la conexión y el catálogo mediante estas solicitudes:
+
+```sh
+curl --fail http://127.0.0.1:3000/api/health/db
+curl --fail http://127.0.0.1:3000/api/municipalidades
+```
+
+## Pruebas
+
+`npm test` ejecuta la suite HTTP con repositorios de prueba. Para incluir las comprobaciones reales de PostgreSQL y PostGIS, verificar primero la identidad de la base y el socket y ejecutar desde `backend/`:
+
+```sh
+PGOPTIONS='-c default_transaction_read_only=on' SIGAT_TEST_POSTGRES=1 npm test
+```
+
+La prueba comprueba la base `sigat_integration`, el puerto `55441`, el uso del socket Unix y el usuario efectivo `sigat_app`. Las pruebas SQL con escrituras se ejecutan por separado en una base `sigat_pruebas_*`.
 
 ## Contratos REST
 
-El prefijo es `/api`. El formato de éxito de negocio es `{status:"OK",data:...}`. Las rutas de salud conservan `{status:"OK",message:...}`. Los errores usan `{status:"ERROR",code,message,details?}`. Los cuerpos se envían como `application/json`. Los contratos pendientes dan `501 NOT_IMPLEMENTED` tras aplicar sus guardas y validaciones. Las peticiones pueden recibir antes `400`, `401`, `403` o `415` según el error. Una ruta desconocida da `404`; un error interno no expone detalles del servidor.
+Todas las rutas tienen el prefijo `/api`. Los éxitos de negocio contienen `status: "OK"` y `data`. Las rutas de salud devuelven `status: "OK"` y `message`. Los errores contienen `status: "ERROR"`, `code`, `message` y, cuando corresponde, `details`. Un cuerpo de solicitud se envía con `Content-Type: application/json` cuando el contrato lo exige.
 
-| Módulo | Método y ruta | Datos, acceso y estado |
+| Módulo | Método y ruta | Acceso, datos y estado |
 |---|---|---|
-| Salud | GET `/health`, GET `/health/db` | Públicos y operativos. El segundo ejecuta `SELECT 1` y devuelve `503` si falla. |
-| Autenticación | POST `/auth/login`, GET `/auth/session`, POST `/auth/logout` | Login recibe `email,password` y su éxito devuelve `token,tokenType,expiresIn,user`. La sesión devuelve `id,name,email,role,comunaId,comunaNombre`. JWT y bcrypt se verifican con doble del repositorio. En ejecución normal, falta integrar usuarios en SQL. Logout requiere Bearer y la revocación queda pendiente. Quitar el token del cliente no revoca un token emitido. |
-| Usuarios | GET `/usuarios`, GET `/usuarios/:id` | Administrador. Filtros `buscar,rol`; identidad, nombre, correo, rol, comuna y estado. Persistencia pendiente. Alta, desactivación y cambios de rol aún sin ruta. |
-| Municipalidades | GET `/municipalidades`, GET `/municipalidades/:comunaId`, GET `/municipalidades/:comunaId/registros` | Públicos. Catálogo y ficha consultan `sigat_api.municipalidades`. El endpoint de registros por `area,anio,estado` sigue pendiente (501). |
-| Recursos | GET/POST `/recursos`, GET/PUT `/recursos/:id` | Lectura pública con `buscar,comuna,area,zona,anio,prioridad,estado`. Escritura de administrador o funcionario de la comuna. Añade `monto_asignado,zona_id` al cuerpo común. El servidor asignará el estado. Persistencia pendiente. |
-| Proyectos | GET/POST `/proyectos`, GET/PUT `/proyectos/:id` | Lectura pública con `buscar,comuna,area,anio,prioridad,estado`. Mismo alcance de escritura. Añade `presupuesto,estado` al cuerpo común. Persistencia pendiente. El frontend declara permiso de eliminación pero no ofrece esa operación. |
-| Áreas y subáreas | GET `/areas`, GET `/areas/:id/subareas`, PATCH `/areas/:id`, PATCH `/areas/:id/subareas/:subareaId` | Consulta pública. `/areas` acepta `buscar,estado` (true/false). PATCH recibe `activa` booleana y exige administrador. Catálogo y persistencia pendientes. |
-| Zonas | GET `/zonas/referencia`, GET `/zonas/distritos`, GET `/zonas/distritos/:codigo` | Públicos. Distritos filtrables por `buscar,tipo`; se esperan geometría, nombre, población, viviendas y superficie censal. Datos pendientes. Los polígonos temporales pertenecen a la sesión del frontend. |
-| Cancelaciones | GET `/cancelaciones`, POST `/recursos/:id/cancelaciones`, PATCH `/cancelaciones/:id` | Listado por `comuna,estado`, acotado a la comuna del funcionario. Solicitud con `justificacion`. Resolución de administrador con `aprobada` booleana y `resolucion`. Persistencia pendiente. |
-| Dashboard | GET `/dashboard`, POST `/dashboard/analisis-territorial` | Públicos. Filtros `region,comuna,area,anio,zona,indicador,vista`. El POST añade `geometry` con un GeoJSON Polygon WGS84 de hasta 5.000 vértices, dentro del encuadre regional. Se rechaza el miembro heredado `crs`; las coordenadas se interpretan en WGS84. Consultas y totales pendientes. |
-| Reportes | GET `/reportes` | Sesión y permiso de consulta. Filtros `comuna,area,anio,comparar`. Comparación por año, área, montos y presupuestos; variación nula cuando la base previa es cero. Consultas pendientes. Exportación sin ruta. |
+| Salud | `GET /health`, `GET /health/db` | Rutas públicas operativas. La comprobación de base de datos ejecuta `SELECT 1` y devuelve `503` si falla. |
+| Autenticación | `POST /auth/login`, `GET /auth/session`, `POST /auth/logout` | El inicio de sesión recibe `email` y `password` y devuelve `token`, `tokenType`, `expiresIn` y `user` con el repositorio de prueba. La sesión devuelve `id`, `name`, `email`, `role`, `comunaId` y `comunaNombre`. La sesión y el cierre requieren un token Bearer. La persistencia de usuarios y la revocación siguen pendientes. Eliminar un token del cliente no lo revoca. |
+| Usuarios | `GET /usuarios`, `GET /usuarios/:id` | Acceso de administrador. El listado admite `buscar` y `rol`. El contrato incluye identidad, nombre, correo, rol, comuna y estado. Persistencia pendiente. Alta, desactivación y cambios de rol aún carecen de ruta. |
+| Municipalidades | `GET /municipalidades`, `GET /municipalidades/:comunaId`, `GET /municipalidades/:comunaId/registros` | Rutas públicas. Catálogo y ficha operativos sobre `sigat_api.municipalidades`. Los registros por `area`, `anio` y `estado` siguen pendientes (`501`). |
+| Recursos | `GET /recursos`, `POST /recursos`, `GET /recursos/:id`, `PUT /recursos/:id` | Lectura pública con `buscar`, `comuna`, `area`, `zona`, `anio`, `prioridad` y `estado`. Escritura de administrador o funcionario de la comuna. El cuerpo añade `monto_asignado` y `zona_id`. El servidor asignará el estado. Persistencia pendiente. |
+| Proyectos | `GET /proyectos`, `POST /proyectos`, `GET /proyectos/:id`, `PUT /proyectos/:id` | Lectura pública con `buscar`, `comuna`, `area`, `anio`, `prioridad` y `estado`. Escritura de administrador o funcionario de la comuna. El cuerpo añade `presupuesto` y `estado`. Persistencia pendiente. El permiso de eliminación del frontend aún carece de una operación asociada. |
+| Áreas y subáreas | `GET /areas`, `GET /areas/:id/subareas`, `PATCH /areas/:id`, `PATCH /areas/:id/subareas/:subareaId` | Consultas públicas. `GET /areas` admite `buscar` y `estado` (`true` o `false`). Los cambios reciben `activa` como booleano y requieren rol de administrador. Catálogo y persistencia pendientes en HTTP. |
+| Zonas | `GET /zonas/referencia`, `GET /zonas/distritos`, `GET /zonas/distritos/:codigo` | Rutas públicas pendientes de conexión. La consulta distrital admite `buscar` y `tipo`. La respuesta prevista incluye geometría, nombre, población, viviendas y superficie censal. Los polígonos temporales pertenecen a la sesión del frontend. |
+| Cancelaciones | `GET /cancelaciones`, `POST /recursos/:id/cancelaciones`, `PATCH /cancelaciones/:id` | Sesión y permiso de cancelación. Listado con `comuna` y `estado`, acotado a la comuna del funcionario. La solicitud requiere `justificacion`. La resolución exige rol de administrador, `aprobada` booleana y `resolucion`. Persistencia pendiente. |
+| Panel de indicadores | `GET /dashboard`, `POST /dashboard/analisis-territorial` | Rutas públicas. Filtros `region`, `comuna`, `area`, `anio`, `zona`, `indicador` y `vista`. El análisis añade `geometry` como GeoJSON Polygon en WGS 84. Consultas y totales pendientes. |
+| Reportes | `GET /reportes` | Sesión y permiso de consulta. Filtros `comuna`, `area`, `anio` y `comparar`. Comparación por año, área, montos y presupuestos, con variación nula cuando la base previa es cero. Consultas pendientes. La exportación aún carece de ruta. |
 
-El cuerpo común de recursos y proyectos es `nombre,descripcion?,comunaId,categoria_id,subareaId,anio,prioridad`. PUT valida el cuerpo completo. CUT es una cadena de cinco dígitos. Los montos CLP son enteros seguros de JavaScript y no negativos. Las prioridades son Alta, Media y Baja. Los proyectos admiten En formulación, En ejecución, Finalizado y Suspendido. Los filtros del cliente se traducen explícitamente al contrato (por ejemplo `categoria` de la URL pública a `area` en la API).
+### Validación y estados HTTP
 
-## Integración SQL pendiente
-
-- Los repositorios de identidad deben entregar el rol y la comuna vigentes, el estado de cuenta y, solo para login, el hash bcrypt. El JWT HS256 transporta el identificador de usuario y se valida por firma, emisor, audiencia y expiración. La identidad vigente se carga para cada petición protegida. Los campos de identidad enviados por el cliente no conceden permisos.
-- Los repositorios de negocio deben comprobar existencia de comuna, zona y pertenencia de subárea al área. Las ocho áreas conservan sus nombres y colores; se preservan asignaciones históricas a catálogos inactivos. En futuras escrituras, comprobar el ámbito municipal también dentro de la transacción.
-- Cancelación requiere una única solicitud pendiente y bloquea la edición mientras esté pendiente. La aprobación y el cambio del recurso a Cancelado deben ser atómicos. Dashboard y reportes excluyen recursos cancelados. Los listados públicos pueden mostrar su estado.
-- Ubicación de registros en lectura como GeoJSON Point con coordenadas longitud/latitud, verificación y procedencia. Esos metadatos serán determinados por el servidor. Para análisis espacial, el validador actual comprueba la estructura y los límites del polígono. La validez topológica y la consulta con PostGIS se integrarán con el esquema. Los edificios municipales tienen ubicación y procedencia propias.
+- El cuerpo común de recursos y proyectos incluye `nombre`, `descripcion` opcional, `comunaId`, `categoria_id`, `subareaId`, `anio` y `prioridad`. `PUT` valida el cuerpo completo. Los campos desconocidos se rechazan.
+- Los CUT son cadenas de cinco dígitos. Los montos CLP se validan como enteros seguros de JavaScript no negativos. Los años admitidos van de 1900 a 2100. Las prioridades son "Alta", "Media" y "Baja". Los estados de proyecto admitidos son "En formulación", "En ejecución", "Finalizado" y "Suspendido". La traducción futura de filtros del cliente debe conservar el contrato, por ejemplo, `categoria` a `area`.
+- El validador de análisis admite hasta 5000 vértices dentro del encuadre regional y exige anillos cerrados con área no nula. El atributo heredado `crs` se rechaza. La validación topológica en PostGIS queda pendiente de conexión con la ruta.
+- Solicitudes inválidas devuelven `400`. Se utiliza `401` cuando falta una autenticación válida, `403` si el permiso, el ámbito municipal o el origen CORS no están autorizados, `404` para rutas o recursos inexistentes, `413` si se excede el límite del cuerpo y `415` para cuerpos o codificaciones no admitidos. Los fallos inesperados devuelven `500` sin exponer detalles internos.
+- Los contratos pendientes devuelven `501 NOT_IMPLEMENTED` después de aplicar los controles y validaciones correspondientes. Los errores de disponibilidad de base de datos contemplados por las rutas operativas se devuelven como `503 DATABASE_UNAVAILABLE`.
 
 ### Respuestas del catálogo municipal
 
-- `GET /api/municipalidades` devuelve `{status:"OK",data:[...]}` ordenado por CUT. Admite `buscar` por nombre, municipalidad, alias o CUT, sin distinguir mayúsculas ni tildes, y `provincia` por nombre. Una búsqueda sin coincidencias devuelve 200 y `data:[]`.
-- Cada entrada devuelve `id` como CUT de cinco dígitos, `nombre`, `municipalidad`, `aliases`, `provincia`, `provinciaId`, `regionId`, `edificio` y `fotografia`. Edificio y fotografía pueden ser nulos. Un edificio sin ubicación publicable conserva sus metadatos y `coordinates:null`. Las coordenadas son longitud y latitud. La ruta `fotografia.src` corresponde a un archivo publicado por el frontend.
-- `GET /api/municipalidades/:comunaId` devuelve `{status:"OK",data:{...}}` con los mismos campos y `direccion`, `telefono`, `correo` y `sitioWeb`. Cada contacto tiene `valor`, `fuente` y `ambito`, o es nulo si no hay un contacto de ese tipo.
-- Los filtros o CUT inválidos dan 400 (`VALIDATION_ERROR`), un CUT sin ficha da 404 (`MUNICIPALITY_NOT_FOUND`) y una conexión no disponible da 503 (`DATABASE_UNAVAILABLE`). Los errores siguen el formato general de la API.
+- `GET /api/municipalidades` devuelve `200` con un arreglo `data` ordenado por CUT. Admite `buscar` por nombre, municipalidad, alias o CUT sin distinguir mayúsculas ni tildes. `provincia` acepta "Cachapoal", "Cardenal Caro" o "Colchagua". Una búsqueda sin coincidencias devuelve `data: []`.
+- Cada entrada incluye `id` como CUT de cinco dígitos, `nombre`, `municipalidad`, `aliases`, `provincia`, `provinciaId`, `regionId`, `edificio` y `fotografia`. El edificio y la fotografía pueden ser nulos. Un edificio sin ubicación publicable conserva sus metadatos con `coordinates: null`. Las coordenadas se expresan en orden longitud y latitud. `fotografia.src` identifica el recurso publicado por el frontend.
+- `GET /api/municipalidades/:comunaId` devuelve `200` con un objeto `data` que incorpora `direccion`, `telefono`, `correo` y `sitioWeb`. Cada contacto contiene `valor`, `fuente` y `ambito`, o es nulo si falta ese tipo de contacto.
+- Los filtros o CUT inválidos producen `400 VALIDATION_ERROR`. Un CUT válido sin ficha produce `404 MUNICIPALITY_NOT_FOUND`. Los errores de conexión contemplados producen `503 DATABASE_UNAVAILABLE`.
+
+## Seguridad e integración pendiente
+
+Express limita los cuerpos JSON a 256 kB, deshabilita la cabecera `X-Powered-By` y controla el acceso entre orígenes mediante la lista CORS. El repositorio municipal utiliza consultas parametrizadas. El acceso a PostgreSQL se realiza con el rol de aplicación. [Roles y privilegios de base de datos](../database/README.md#roles-y-privilegios)
+
+El servicio de autenticación valida la contraseña con bcrypt y el JWT HS256 mediante firma, emisor, audiencia y expiración. Los JWT actuales identifican al usuario mediante el campo `sub`. El middleware consulta la identidad vigente y aplica permisos y alcance municipal en las rutas protegidas. La identidad indicada por el cliente no concede permisos. Esta lógica se verifica con un repositorio de prueba. Para habilitarla con PostgreSQL se debe conectar el repositorio de identidad y adaptar el servicio al contrato de sesiones de la base, incluida la revocación individual.
+
+La conexión de las operaciones de negocio debe validar la existencia de la comuna y de la zona y la pertenencia de la subárea. Las ocho áreas conservan sus nombres y colores y las asignaciones históricas a catálogos inactivos se preservan. Las escrituras deben comprobar el ámbito municipal en la transacción.
+
+Una solicitud de cancelación pendiente bloquea la edición del recurso. La aprobación y el cambio al estado "Cancelado" deben ser atómicos. Los indicadores y reportes excluyen los recursos cancelados. Los listados públicos pueden mostrar su estado.
+
+La ubicación de un registro se representa como GeoJSON Point con longitud, latitud, verificación y procedencia. Su resolución corresponde al servidor al integrar la operación de negocio. Los edificios municipales se publican con ubicación y procedencia propias. [Contratos SQL](../database/README.md#integración-con-la-api)
