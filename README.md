@@ -17,11 +17,10 @@ El frontend se encarga de la interfaz visual y de la interacción con los usuari
 | JavaScript | Lenguaje de programación |
 | HTML5 y CSS3 | Estructura y estilos |
 | React Router | Navegación entre páginas |
-| Axios | Comunicación con la API del backend |
+| Fetch | Consulta de la API municipal |
 | Leaflet y React-Leaflet | Mapas interactivos |
-| Leaflet-Geoman | Herramientas de edición geográfica (opcional, según avance del proyecto) |
+| Leaflet-Geoman | Dibujo de zonas temporales |
 | Chart.js y react-chartjs-2 | Gráficos estadísticos |
-| Motion | Animaciones |
 | Lucide React | Iconos |
 | ESLint | Análisis estático del código |
 
@@ -51,7 +50,7 @@ La base de datos se encarga del almacenamiento y consulta de la información del
 | PostGIS | Almacenamiento y consultas de información geográfica |
 | SQL | Consultas, estructuras y restricciones de datos |
 
-**Estado:** la instalación y conexión de PostgreSQL/PostGIS están pendientes de implementación.
+PostgreSQL y PostGIS sirven las consultas municipales de solo lectura desde la base aislada de integración.
 
 ## 2. Estructura del repositorio
 
@@ -141,7 +140,7 @@ npm ci
 
 ### Ramas del proyecto
 
-El repositorio tiene una rama estable y una rama de trabajo por área:
+El repositorio tiene una rama estable, una rama de trabajo por área y una rama de integración.
 
 | Rama | Responsable | Carpeta principal |
 |---|---|---|
@@ -149,6 +148,7 @@ El repositorio tiene una rama estable y una rama de trabajo por área:
 | `feature/frontend` | Integrante de frontend | `frontend/` |
 | `feature/backend` | Integrante de backend | `backend/` |
 | `feature/database` | Integrante de base de datos | `database/` |
+| `integration` | Equipo completo | Verificación conjunta de las tres capas |
 
 ### Por qué hay que cambiarse de rama
 
@@ -244,85 +244,10 @@ Sí versionar:
 - Scripts SQL
 - Documentación técnica
 
-## 7. Configurar el backend
+## 7. Ejecutar y comprobar la integración
 
-Dentro de `backend`, crear un archivo `.env` a partir de `.env.example`:
+1. [Base de datos](database/README.md) para preparar una base aislada, aplicar V001–V009 y ejecutar la suite SQL en una base temporal.
+2. [Backend](backend/README.md) para configurar la conexión con `sigat_integration`, iniciar Express y verificar la API.
+3. [Frontend](frontend/README.md) para iniciar Vite, comprobar el catálogo y las fichas y ejecutar pruebas, lint y build.
 
-```powershell
-Copy-Item .env.example .env
-```
-
-Configuración inicial:
-
-```dotenv
-PORT=3000
-```
-
-El archivo `.env` contiene configuración local y no debe subirse al repositorio. El archivo `.env.example` sí se comparte en GitHub.
-
-## 8. Ejecutar el proyecto
-
-Se necesitan dos terminales: una para el backend y otra para el frontend.
-
-### Terminal 1: backend
-
-Desde `SIGAT/backend`:
-
-```powershell
-npm run dev
-```
-
-Servidor local: http://localhost:3000
-
-Comprobar la API: http://localhost:3000/api/health
-
-Respuesta esperada:
-
-```json
-{
-  "status": "OK",
-  "message": "API de SIGAT funcionando correctamente"
-}
-```
-
-### Terminal 2: frontend
-
-Desde `SIGAT/frontend`:
-
-```powershell
-npm run dev
-```
-
-Abrir: http://localhost:5173/
-
-El frontend ejecutará la aplicación React mediante Vite.
-
-## 9. Verificación del proyecto
-
-### Frontend
-
-Dentro de `frontend`:
-
-```powershell
-npm run lint
-npm run build
-npm audit
-```
-
-### Backend
-
-Dentro de `backend`:
-
-```powershell
-npm audit
-```
-
-## 10. Estado de configuración
-
-- Frontend React + Vite: configurado y probado.
-- Backend Express: configurado y probado.
-- Dependencias npm: instaladas y registradas.
-- Ramas de colaboración: creadas (`feature/frontend`, `feature/backend` y `feature/database`).
-- PostgreSQL/PostGIS: pendiente de instalación y conexión.
-- Funcionalidades del sistema: pendientes de desarrollo.
-
+La primera etapa integra el catálogo y las fichas municipales de solo lectura. El acceso sigue siendo temporal. Los contratos y las operaciones pendientes se detallan en la [documentación del backend](backend/README.md#contratos-rest).

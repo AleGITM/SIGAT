@@ -1,5 +1,12 @@
 
 :root {
+  --sigat-ink: #17324d;
+  --sigat-muted: #526579;
+  --sigat-accent: #176b69;
+  --sigat-border: #e6edf3;
+  --motion-fast: 140ms;
+  --motion-enter: 180ms;
+  line-height: 1.5;
   font-family: Inter, system-ui, Arial, sans-serif;
   color: #17324d;
   background-color: #f5f7fa;
@@ -28,4 +35,25 @@ select {
 
 a {
   color: inherit;
+}
+
+html { scrollbar-gutter: stable; }
+button, a, input, select { -webkit-tap-highlight-color: transparent; }
+button, a { touch-action: manipulation; }
+button {
+  transition: background-color var(--motion-fast), border-color var(--motion-fast),
+    color var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast);
+}
+button:focus-visible, a:focus-visible {
+  outline: 2px solid #0d9488;
+  outline-offset: 3px;
+}
+button:not(:disabled):active { transform: translateY(1px); }
+button:disabled { opacity: .45; cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

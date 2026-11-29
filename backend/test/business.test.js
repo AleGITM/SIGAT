@@ -1,0 +1,98 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const jwt = require("jsonwebtoken");
+const { createApp } = require("../app");
+const { hashPassword, verifyPassword } = require("../services/auth.service");
+const { serve } = require("../test-support/http");
+
+const config = { origins: [], jwtSecret: "test-only-signing-key-at-least-32-bytes", jwtTtl: 120 };
+const record = { nombre: "Plaza", comunaId: "06301", categoria_id: 2, subareaId: "espacios-plazas", anio: 2026, prioridad: "Alta", monto_asignado: 0, zona_id: 1 };
+
+function json(method, body, token) {
+  return {
+    method,
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body),
+  };
+}
+
+async function expect(request, path, options, status, code) {
+  const response = await request(path, options);
+  const body = await response.json();
+  assert.equal(response.status, status, JSON.stringify(body));
+  if (code) assert.equal(body.code, code);
+  return body;
+}
+
+test("contratos públicos validan CUT, filtros y GeoJSON antes del 501", async (t) => {
+  const request = await serve(t, createApp({ config }));
+  await expect(request, "/api/municipalidades/06301/registros", {}, 501, "NOT_IMPLEMENTED");
+  await expect(request, "/api/municipalidades/6301", {}, 400, "VALIDATION_ERROR");
+  await expect(request, "/api/recursos/abc", {}, 400, "VALIDATION_ERROR");
+  await expect(request, "/api/recursos?comuna=06301&comuna=06101", {}, 400, "VALIDATION_ERROR");
+  const path = "/api/dashboard/analisis-territorial";
+  await expect(request, path, json("POST", { geometry: { type: "Polygon", coordinates: [[null, null, null, null]] } }), 400, "VALIDATION_ERROR");
+  const geometry = { type: "Polygon", coordinates: [[[-71, -34], [-71.1, -34], [-71.1, -34.1], [-71, -34]]] };
+  await expect(request, path, json("POST", { geometry }), 501);
+  await expect(request, path, json("POST", { geometry: { ...geometry, crs: { type: "name", properties: { name: "EPSG:3857" } } } }), 400);
+  await expect(request, "/api/auth/login", { method: "POST", body: "texto" }, 415, "UNSUPPORTED_BODY");
+  await expect(request, "/api/auth/login", json("POST", { email: "u@example.org", password: "x" }), 501);
+});
+
+test("bcrypt, identidad JWT, rol vigente y alcance municipal", async (t) => {
+  const password = "password de prueba";
+  const passwordHash = await hashPassword(password);
+  assert.equal(await verifyPassword(password, passwordHash), true);
+  assert.equal(await verifyPassword("incorrecta", passwordHash), false);
+  await assert.rejects(hashPassword("á".repeat(37)), { code: "INVALID_PASSWORD" });
+
+  let user = { id: 7, name: "Prueba", email: "u@example.org", role: "funcionario", comunaId: "06301", comunaNombre: "San Fernando", estado: "Activa", passwordHash };
+  const users = {
+    async findByEmail(email) { return email === user.email ? user : null; },
+    async findById(id) { return id === "7" ? user : null; },
+  };
+  const records = { async findScope(kind, id) {
+    assert.equal(kind, "recursos");
+    return { comunaId: id === "1" ? "06301" : "06101" };
+  } };
+  const request = await serve(t, createApp({ config, users, records }));
+  const login = { email: " U@EXAMPLE.ORG ", password };
+  await expect(request, "/api/auth/login", json("POST", { ...login, role: "administrador" }), 400, "VALIDATION_ERROR");
+  await expect(request, "/api/auth/login", json("POST", { ...login, password: "incorrecta" }), 401, "INVALID_CREDENTIALS");
+  for (const invalidHash of [undefined, "invalid-hash"]) {
+    user = { ...user, passwordHash: invalidHash };
+    await expect(request, "/api/auth/login", json("POST", login), 401, "INVALID_CREDENTIALS");
+  }
+  user = { ...user, passwordHash };
+  const { data } = await expect(request, "/api/auth/login", json("POST", login), 200);
+  const { token } = data;
+  assert.equal(data.user.role, "funcionario");
+  assert.equal(data.user.passwordHash, undefined);
+  assert.equal(jwt.decode(token).role, undefined);
+  const bearer = { headers: { Authorization: `Bearer ${token}` } };
+
+  await expect(request, "/api/reportes", {}, 401, "AUTH_REQUIRED");
+  await expect(request, "/api/reportes", { headers: { Authorization: "Bearer a.b.c" } }, 401, "INVALID_TOKEN");
+  const expired = jwt.sign({}, config.jwtSecret, { issuer: "sigat-api", audience: "sigat", subject: "7", expiresIn: -1 });
+  await expect(request, "/api/reportes", { headers: { Authorization: `Bearer ${expired}` } }, 401, "INVALID_TOKEN");
+  await expect(request, "/api/reportes", bearer, 501);
+  await expect(request, "/api/usuarios", bearer, 403);
+  await expect(request, "/api/cancelaciones", bearer, 501);
+  await expect(request, "/api/cancelaciones?comuna=06101", bearer, 403);
+  await expect(request, "/api/recursos", json("POST", { ...record, monto_asignado: 1.25 }, token), 400);
+  await expect(request, "/api/recursos", json("POST", { ...record, ubicacion: { verificada: true } }, token), 400);
+  await expect(request, "/api/recursos", json("POST", record, token), 501);
+  await expect(request, "/api/recursos", json("POST", { ...record, comunaId: "06101" }, token), 403);
+  await expect(request, "/api/recursos/1", json("PUT", { ...record, comunaId: "06101" }, token), 403);
+  await expect(request, "/api/recursos/2", json("PUT", record, token), 403);
+  await expect(request, "/api/recursos/1", json("PUT", record, token), 501);
+  await expect(request, "/api/recursos/2/cancelaciones", json("POST", { justificacion: "Duplicado" }, token), 403);
+  const review = json("PATCH", { aprobada: true, resolucion: "Duplicado confirmado" }, token);
+  await expect(request, "/api/cancelaciones/1", review, 403);
+  user = { ...user, role: "consultor" };
+  await expect(request, "/api/recursos", json("POST", record, token), 403);
+  user = { ...user, role: "administrador" };
+  await expect(request, "/api/cancelaciones/1", review, 501);
+  user = { ...user, estado: "Inactiva" };
+  await expect(request, "/api/auth/session", bearer, 401);
+});

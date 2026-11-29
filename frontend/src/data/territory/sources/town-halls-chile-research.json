@@ -1,0 +1,627 @@
+{
+  "batchcomplete": "",
+  "query": {
+    "categorymembers": [
+      {
+        "pageid": 88455566,
+        "ns": 14,
+        "title": "Category:Town halls in Santiago de Chile"
+      },
+      {
+        "pageid": 29970332,
+        "ns": 14,
+        "title": "Category:Casa de la Cultura Andrés Sabella"
+      },
+      {
+        "pageid": 137259062,
+        "ns": 14,
+        "title": "Category:Casona Aldunate del Solar"
+      },
+      {
+        "pageid": 110916860,
+        "ns": 14,
+        "title": "Category:Edificio Carozzi"
+      },
+      {
+        "pageid": 138698988,
+        "ns": 14,
+        "title": "Category:Edificio Consistorial de Limache"
+      },
+      {
+        "pageid": 145375834,
+        "ns": 14,
+        "title": "Category:Edificio Consistorial de Olmué"
+      },
+      {
+        "pageid": 137119175,
+        "ns": 14,
+        "title": "Category:Edificio Consistorial de San Felipe"
+      },
+      {
+        "pageid": 148280697,
+        "ns": 14,
+        "title": "Category:Edificio Consistorial de Talagante"
+      },
+      {
+        "pageid": 121198327,
+        "ns": 14,
+        "title": "Category:Edificio Consistorial de Tiltil"
+      },
+      {
+        "pageid": 145753752,
+        "ns": 14,
+        "title": "Category:Edificio Consistorial de Valparaíso"
+      },
+      {
+        "pageid": 87845937,
+        "ns": 14,
+        "title": "Category:Edificio Consistorial de Villa Alemana"
+      },
+      {
+        "pageid": 29542943,
+        "ns": 14,
+        "title": "Category:Edificio Los Portales"
+      },
+      {
+        "pageid": 144786403,
+        "ns": 14,
+        "title": "Category:Edificio Consistorial de Los Andes"
+      },
+      {
+        "pageid": 129461440,
+        "ns": 14,
+        "title": "Category:Municipalidad de Chépica"
+      },
+      {
+        "pageid": 168887421,
+        "ns": 14,
+        "title": "Category:Municipality of Litueche"
+      },
+      {
+        "pageid": 168884545,
+        "ns": 14,
+        "title": "Category:Municipality of Marchigüe"
+      },
+      {
+        "pageid": 168887065,
+        "ns": 14,
+        "title": "Category:Municipality of Navidad"
+      },
+      {
+        "pageid": 10570860,
+        "ns": 14,
+        "title": "Category:Municipality of Pichilemu"
+      },
+      {
+        "pageid": 185628930,
+        "ns": 14,
+        "title": "Category:Palacio Consistorial de Valdivia"
+      },
+      {
+        "pageid": 168932987,
+        "ns": 14,
+        "title": "Category:Edificio de la Municipalidad de Talca"
+      },
+      {
+        "pageid": 187061848,
+        "ns": 14,
+        "title": "Category:Edificio Consistorial de Traiguén"
+      },
+      {
+        "pageid": 80807625,
+        "ns": 6,
+        "title": "File:4municabrero.png"
+      },
+      {
+        "pageid": 8352996,
+        "ns": 6,
+        "title": "File:Actualizacioncomunal.JPG"
+      },
+      {
+        "pageid": 36294363,
+        "ns": 6,
+        "title": "File:Antofagasta - Municipio (5204153774).jpg"
+      },
+      {
+        "pageid": 53579289,
+        "ns": 6,
+        "title": "File:Boca de Rapel. - panoramio (3).jpg"
+      },
+      {
+        "pageid": 33724275,
+        "ns": 6,
+        "title": "File:Cartagena Municipalidad.jpg"
+      },
+      {
+        "pageid": 81709584,
+        "ns": 6,
+        "title": "File:Casa consistorial I. Municipalidad de Mulchén.jpg"
+      },
+      {
+        "pageid": 87829798,
+        "ns": 6,
+        "title": "File:Chile, Santo Domingo, Edificio consistorial (49018978657).jpg"
+      },
+      {
+        "pageid": 16563815,
+        "ns": 6,
+        "title": "File:Chillán - 2011 - Municipalidad de Chillán.jpg"
+      },
+      {
+        "pageid": 32382531,
+        "ns": 6,
+        "title": "File:Ciudad de Lautaro.JPG"
+      },
+      {
+        "pageid": 39231771,
+        "ns": 6,
+        "title": "File:Diego de Almagro, Municipalidad.jpg"
+      },
+      {
+        "pageid": 130798281,
+        "ns": 6,
+        "title": "File:Edif Consist Rengo 1.jpg"
+      },
+      {
+        "pageid": 130798283,
+        "ns": 6,
+        "title": "File:Edif Consist Rengo 3.jpg"
+      },
+      {
+        "pageid": 21635963,
+        "ns": 6,
+        "title": "File:Edificio Consistorial de Collipulli, detalle cuerpo central.JPG"
+      },
+      {
+        "pageid": 21635962,
+        "ns": 6,
+        "title": "File:Edificio Consistorial de Collipulli, plano general.JPG"
+      },
+      {
+        "pageid": 85677326,
+        "ns": 6,
+        "title": "File:Edificio Consistorial de Quillota 20200102 10.jpg"
+      },
+      {
+        "pageid": 69809552,
+        "ns": 6,
+        "title": "File:Edificio Consistorial de Vallenar.jpg"
+      },
+      {
+        "pageid": 185205204,
+        "ns": 6,
+        "title": "File:Edificio consistorial Municipalidad de Traiguén.jpg"
+      },
+      {
+        "pageid": 87845637,
+        "ns": 6,
+        "title": "File:Edificio Consistorial, Villa Alemana 20200301 11.jpg"
+      },
+      {
+        "pageid": 154449851,
+        "ns": 6,
+        "title": "File:Edificio de la Municipalidad de Rancagua, Rancagua 20241013 02.jpg"
+      },
+      {
+        "pageid": 154438250,
+        "ns": 6,
+        "title": "File:Edificio de la Municipalidad de Rancagua, Rancagua 20241013.jpg"
+      },
+      {
+        "pageid": 31545424,
+        "ns": 6,
+        "title": "File:Edificio Ilustre Municipalidad de Contulmo.JPG"
+      },
+      {
+        "pageid": 111637225,
+        "ns": 6,
+        "title": "File:Edificio Ilustre Municipalidad de Lumaco.jpg"
+      },
+      {
+        "pageid": 32367513,
+        "ns": 6,
+        "title": "File:Edificio Municipalidad de Coltauco.jpg"
+      },
+      {
+        "pageid": 77063770,
+        "ns": 6,
+        "title": "File:Edificio Municipalidad de Lautaro.jpg"
+      },
+      {
+        "pageid": 129691934,
+        "ns": 6,
+        "title": "File:Entrada Municipalidad de Llay-Llay 20211009.jpg"
+      },
+      {
+        "pageid": 50049223,
+        "ns": 6,
+        "title": "File:Explanada Nueva Municipalidad Constitución.jpg"
+      },
+      {
+        "pageid": 15279405,
+        "ns": 6,
+        "title": "File:I M Codegua 06.jpg"
+      },
+      {
+        "pageid": 6419443,
+        "ns": 6,
+        "title": "File:I M Coinco 03.jpg"
+      },
+      {
+        "pageid": 170842464,
+        "ns": 6,
+        "title": "File:IGLESIA.png"
+      },
+      {
+        "pageid": 47194535,
+        "ns": 6,
+        "title": "File:Ilustre Municipalidad de Cabo de Hornos.jpg"
+      },
+      {
+        "pageid": 2901023,
+        "ns": 6,
+        "title": "File:Ilustre municipalidad de Copiapo.JPG"
+      },
+      {
+        "pageid": 59701389,
+        "ns": 6,
+        "title": "File:Ilustre Municipalidad de Lebu.jpg"
+      },
+      {
+        "pageid": 59158779,
+        "ns": 6,
+        "title": "File:Ilustre Municipalidad de Los Sauces.jpg"
+      },
+      {
+        "pageid": 14195216,
+        "ns": 6,
+        "title": "File:Ilustre Municipalidad de Quintero.jpg"
+      },
+      {
+        "pageid": 38344311,
+        "ns": 6,
+        "title": "File:Ilustre Municipalidad de Quirihue.jpg"
+      },
+      {
+        "pageid": 364250,
+        "ns": 6,
+        "title": "File:IlustreMunicipalidadAntofagasta.png"
+      },
+      {
+        "pageid": 34578351,
+        "ns": 6,
+        "title": "File:La Serena (11594131775).jpg"
+      },
+      {
+        "pageid": 3029280,
+        "ns": 6,
+        "title": "File:Mercado de Valdivia.JPG"
+      },
+      {
+        "pageid": 34575029,
+        "ns": 6,
+        "title": "File:Molina, municipalidad (14381069009).jpg"
+      },
+      {
+        "pageid": 90162678,
+        "ns": 6,
+        "title": "File:Muni Lautaro (2).jpg"
+      },
+      {
+        "pageid": 90162677,
+        "ns": 6,
+        "title": "File:Muni Lautaro.jpg"
+      },
+      {
+        "pageid": 11983227,
+        "ns": 6,
+        "title": "File:Muni Machali DSCF0296.jpg"
+      },
+      {
+        "pageid": 52168177,
+        "ns": 6,
+        "title": "File:Municipalidad Calama.jpg"
+      },
+      {
+        "pageid": 6447758,
+        "ns": 6,
+        "title": "File:Municipalidad canela.jpg"
+      },
+      {
+        "pageid": 82920779,
+        "ns": 6,
+        "title": "File:Municipalidad Corral 20190919.jpg"
+      },
+      {
+        "pageid": 24566583,
+        "ns": 6,
+        "title": "File:Municipalidad curico.jpg"
+      },
+      {
+        "pageid": 112348107,
+        "ns": 6,
+        "title": "File:Municipalidad de Calle Larga, Calle Larga 20211009 05.jpg"
+      },
+      {
+        "pageid": 156770789,
+        "ns": 6,
+        "title": "File:Municipalidad de Cauquenes.jpg"
+      },
+      {
+        "pageid": 30944119,
+        "ns": 6,
+        "title": "File:Municipalidad de Chile Chico.JPG"
+      },
+      {
+        "pageid": 15279358,
+        "ns": 6,
+        "title": "File:Municipalidad de Codegua.jpg"
+      },
+      {
+        "pageid": 82753537,
+        "ns": 6,
+        "title": "File:Municipalidad de Coihueco 01.jpg"
+      },
+      {
+        "pageid": 82753546,
+        "ns": 6,
+        "title": "File:Municipalidad de Coihueco 02.jpg"
+      },
+      {
+        "pageid": 10490959,
+        "ns": 6,
+        "title": "File:Municipalidad de Colchane.JPG"
+      },
+      {
+        "pageid": 118216938,
+        "ns": 6,
+        "title": "File:Municipalidad de Concón 20211011 40.jpg"
+      },
+      {
+        "pageid": 28457444,
+        "ns": 6,
+        "title": "File:Municipalidad de Dalcahue - parte palafito.jpg"
+      },
+      {
+        "pageid": 45640540,
+        "ns": 6,
+        "title": "File:Municipalidad de Isla de Maipo, patio interior con fuente, Isla de Maipo, Santiago. Chile. - panoramio.jpg"
+      },
+      {
+        "pageid": 87885943,
+        "ns": 6,
+        "title": "File:Municipalidad de La Calera 20200302 48.jpg"
+      },
+      {
+        "pageid": 109269858,
+        "ns": 6,
+        "title": "File:Municipalidad de La Cruz 20210819 36.jpg"
+      },
+      {
+        "pageid": 28876218,
+        "ns": 6,
+        "title": "File:Municipalidad de Lampa.jpg"
+      },
+      {
+        "pageid": 77106751,
+        "ns": 6,
+        "title": "File:Municipalidad de Linares, 20190219 - 06.jpg"
+      },
+      {
+        "pageid": 90162679,
+        "ns": 6,
+        "title": "File:Municipalidad de Lonquimay.jpg"
+      },
+      {
+        "pageid": 49466360,
+        "ns": 6,
+        "title": "File:Municipalidad de Machalí - panoramio.jpg"
+      },
+      {
+        "pageid": 23788765,
+        "ns": 6,
+        "title": "File:Municipalidad de Molina.JPG"
+      },
+      {
+        "pageid": 129690583,
+        "ns": 6,
+        "title": "File:Municipalidad de Panquehue 20211009.jpg"
+      },
+      {
+        "pageid": 129336751,
+        "ns": 6,
+        "title": "File:Municipalidad de Puchuncaví 20220621.jpg"
+      },
+      {
+        "pageid": 23488954,
+        "ns": 6,
+        "title": "File:Municipalidad de Puerto Montt.jpg"
+      },
+      {
+        "pageid": 32154288,
+        "ns": 6,
+        "title": "File:Municipalidad de Puerto Natales.JPG"
+      },
+      {
+        "pageid": 46686726,
+        "ns": 6,
+        "title": "File:Municipalidad de Punitaqui.jpg"
+      },
+      {
+        "pageid": 116826061,
+        "ns": 6,
+        "title": "File:Municipalidad de Queilen.jpg"
+      },
+      {
+        "pageid": 3884207,
+        "ns": 6,
+        "title": "File:Municipalidad de Quinchao.JPG"
+      },
+      {
+        "pageid": 145412627,
+        "ns": 6,
+        "title": "File:Municipalidad de quinchao.jpg"
+      },
+      {
+        "pageid": 79724246,
+        "ns": 6,
+        "title": "File:Municipalidad de Rengo .jpg"
+      },
+      {
+        "pageid": 27454745,
+        "ns": 6,
+        "title": "File:Municipalidad de Retiro.jpg"
+      },
+      {
+        "pageid": 34572558,
+        "ns": 6,
+        "title": "File:Municipalidad de Salamanca.jpg"
+      },
+      {
+        "pageid": 129705750,
+        "ns": 6,
+        "title": "File:Municipalidad de San Esteban 20211009.jpg"
+      },
+      {
+        "pageid": 129693125,
+        "ns": 6,
+        "title": "File:Municipalidad de Santa María 20211009.jpg"
+      },
+      {
+        "pageid": 20149619,
+        "ns": 6,
+        "title": "File:Municipalidad de Vilcun.JPG"
+      },
+      {
+        "pageid": 13149640,
+        "ns": 6,
+        "title": "File:Municipalidad de Viña del Mar.jpg"
+      },
+      {
+        "pageid": 2793167,
+        "ns": 6,
+        "title": "File:Municipalidad El Quisco.JPG"
+      },
+      {
+        "pageid": 2535697,
+        "ns": 6,
+        "title": "File:Municipalidad Linares.jpg"
+      },
+      {
+        "pageid": 63669344,
+        "ns": 6,
+        "title": "File:Municipalidad Llay Llay \"2005\".jpg"
+      },
+      {
+        "pageid": 41076487,
+        "ns": 6,
+        "title": "File:Municipalidad Retiro.jpg"
+      },
+      {
+        "pageid": 84323098,
+        "ns": 6,
+        "title": "File:Municipalidad San Carlos.jpg"
+      },
+      {
+        "pageid": 6034146,
+        "ns": 6,
+        "title": "File:Municipalidad Santo Domingo.jpg"
+      },
+      {
+        "pageid": 32577738,
+        "ns": 6,
+        "title": "File:Municipalidad y Plaza Villa Alegre.jpg"
+      },
+      {
+        "pageid": 137558071,
+        "ns": 6,
+        "title": "File:Municipalidad, Algarrobo 20230314.jpg"
+      },
+      {
+        "pageid": 136379342,
+        "ns": 6,
+        "title": "File:Municipalidad, Buin 20230723.jpg"
+      },
+      {
+        "pageid": 138659290,
+        "ns": 6,
+        "title": "File:Municipalidad, Hijuelas 20231005.jpg"
+      },
+      {
+        "pageid": 138211318,
+        "ns": 6,
+        "title": "File:Municipalidad, Nogales 20230908.jpg"
+      },
+      {
+        "pageid": 136373276,
+        "ns": 6,
+        "title": "File:Municipalidad, Putaendo 20230511.jpg"
+      },
+      {
+        "pageid": 145384753,
+        "ns": 6,
+        "title": "File:Municipalidad, Quintero 20230916 01.jpg"
+      },
+      {
+        "pageid": 137615880,
+        "ns": 6,
+        "title": "File:Municipalidad, Rinconada 20230316.jpg"
+      },
+      {
+        "pageid": 139639187,
+        "ns": 6,
+        "title": "File:Municipalidad, Viña del Mar 20211011.jpg"
+      },
+      {
+        "pageid": 1569105,
+        "ns": 6,
+        "title": "File:MunicipalidadLimache.jpg"
+      },
+      {
+        "pageid": 13525866,
+        "ns": 6,
+        "title": "File:MunicipalidadPucón.JPG"
+      },
+      {
+        "pageid": 1569007,
+        "ns": 6,
+        "title": "File:MunicipalidadQuillota.jpg"
+      },
+      {
+        "pageid": 13373734,
+        "ns": 6,
+        "title": "File:Municipality of Cañete (Chile).jpg"
+      },
+      {
+        "pageid": 42862070,
+        "ns": 6,
+        "title": "File:Municipio de Salamanca.jpg"
+      },
+      {
+        "pageid": 4496396,
+        "ns": 6,
+        "title": "File:MunicipioSJose8.jpg"
+      },
+      {
+        "pageid": 9978809,
+        "ns": 6,
+        "title": "File:Pabellon Municipal Paine 10.JPG"
+      },
+      {
+        "pageid": 9978816,
+        "ns": 6,
+        "title": "File:Paine Major Office.jpg"
+      },
+      {
+        "pageid": 69786166,
+        "ns": 6,
+        "title": "File:Parroquia San Enrique e Ilustre Municipalidad de Purén.jpg"
+      },
+      {
+        "pageid": 24412098,
+        "ns": 6,
+        "title": "File:Plaza y municipalidad de Andacollo.JPG"
+      }
+    ]
+  }
+}
