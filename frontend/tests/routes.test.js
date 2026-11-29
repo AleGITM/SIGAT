@@ -131,6 +131,8 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     const selected = municipalities.find((item) => item.id === "06301");
     const records = await renderCard(selected, "pestana=registros&area=2&anio=2026&estado=Activo", demoData);
     assert.ok(records.includes("Mejoramiento de plaza"));
+    assert.ok(records.includes("Registros de demostración."));
+    assert.ok((await renderCard(selected, "pestana=resumen", demoData)).includes("Registros asociados · Demostración"));
     assert.ok(!records.includes("Equipamiento comunitario"));
     assert.ok((await renderCard(selected, "pestana=contacto")).includes("Carampangue"));
     for (const municipality of municipalities) {

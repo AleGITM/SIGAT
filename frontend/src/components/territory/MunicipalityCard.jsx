@@ -52,7 +52,7 @@ export default function MunicipalityCard({ municipality, data, params, setFilter
     <div className="municipality-tab-panel" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`} tabIndex={0}>
       {tab === "resumen" && <>
         <BuildingPhoto key={municipality.id} municipality={municipality} />
-        {summary.length > 0 && <section className="municipality-record-overview" aria-label="Resumen de registros asociados"><h3>Registros asociados</h3><dl className="municipality-summary">{summary.map((item) => <div key={item.kind}><dt>{item.count} {item.kind}</dt>{item.amount > 0 && <dd>{money.format(item.amount)}</dd>}</div>)}</dl></section>}
+        {summary.length > 0 && <section className="municipality-record-overview" aria-label="Resumen de registros de demostración"><h3>Registros asociados · Demostración</h3><dl className="municipality-summary">{summary.map((item) => <div key={item.kind}><dt>{item.count} {item.kind}</dt>{item.amount > 0 && <dd>{money.format(item.amount)}</dd>}</div>)}</dl></section>}
         <div className="municipality-main-actions">
           {getMunicipalBuildingPoint(municipality) ? <button className="ws-button" type="button" onClick={onLocateBuilding}><MapPin size={15} aria-hidden="true" />Ver edificio municipal</button> : <p className="municipality-brief-note">Ubicación del edificio pendiente de verificación.</p>}
           <Link className="ws-button ws-secondary" to={dashboardLink({ comuna: municipality.id, area: params.get("area"), anio: params.get("anio") })}><ChartNoAxesCombined size={16} aria-hidden="true" />Analizar comuna en Dashboard</Link>
@@ -60,6 +60,7 @@ export default function MunicipalityCard({ municipality, data, params, setFilter
       </>}
       {tab === "contacto" && <ul className="municipality-contact-list"><Contact title="Dirección" field={municipality.direccion} Icon={MapPin} /><Contact title="Teléfono institucional" field={municipality.telefono} type="phone" Icon={Phone} /><Contact title="Correo de contacto" field={municipality.correo} type="email" Icon={Mail} /><Contact title="Sitio web" field={municipality.sitioWeb} type="web" Icon={Globe} /></ul>}
       {tab === "registros" && allRecords.length > 0 && <section className="municipality-records">
+        <p className="ws-note">Registros de demostración. Los recursos y proyectos de esta ficha son ficticios.</p>
         <form className="municipality-record-filters" onSubmit={(event) => event.preventDefault()} aria-label="Filtrar registros municipales">
           <label>Área<select value={params.get("area") ?? ""} onChange={(event) => setFilter("area", event.target.value)}><option value="">Todas las áreas</option>{data.areas.map((area) => <option key={area.id} value={area.id}>{area.nombre}</option>)}</select></label>
           <label>Estado<select value={params.get("estado") ?? ""} onChange={(event) => setFilter("estado", event.target.value)}><option value="">Todos los estados</option>{states.map((state) => <option key={state}>{state}</option>)}</select></label>

@@ -62,6 +62,8 @@ export default function MapaTerritorial() {
               <option value="">Selecciona una de las 33 comunas</option>
               {municipalities.map((item) => <option key={item.id} value={item.id}>{item.nombre} · {item.id}</option>)}
             </select></label>
+            {catalog.status === "loading" && <p className="ws-summary" role="status">Cargando municipalidades…</p>}
+            {catalog.status === "error" && <p className="ws-error" role="alert">No se pudo cargar el catálogo municipal. <button type="button" className="ws-button ws-secondary" onClick={catalog.retry}>Reintentar catálogo</button></p>}
           </div>
           {selectedCut ? <>
             <button type="button" className="municipality-back" onClick={showRegion}>Volver al catálogo de comunas</button>
@@ -72,8 +74,6 @@ export default function MapaTerritorial() {
               : <p className="ws-empty" role="status">No se encontró la municipalidad solicitada.</p>)}
           </> : <>
             <form className="municipality-search" onSubmit={(event) => event.preventDefault()}><label>Buscar comuna o código<input type="search" value={params.get("buscar") ?? ""} onChange={(event) => setFilter("buscar", event.target.value)} placeholder="Nombre o código CUT" /></label><label>Provincia<select value={params.get("provincia") ?? ""} onChange={(event) => setFilter("provincia", event.target.value)}><option value="">Todas las provincias</option>{[...new Set(municipalities.map((item) => item.provincia))].map((province) => <option key={province}>{province}</option>)}</select></label><button className="ws-button ws-secondary" type="button" onClick={() => resetFilters()}>Limpiar búsqueda</button></form>
-            {catalog.status === "loading" && <p className="ws-summary" role="status">Cargando municipalidades…</p>}
-            {catalog.status === "error" && <p className="ws-error" role="alert">No se pudo cargar el catálogo municipal. <button type="button" className="ws-button ws-secondary" onClick={catalog.retry}>Reintentar catálogo</button></p>}
             {catalog.status === "ready" && <>
               <p className="ws-summary" role="status">{visible.length} de {municipalities.length} comunas</p>
               <ul className="municipality-catalog">{visible.map((item) => <li key={item.id}><button type="button" onClick={() => select(item.id)}><Building2 size={19} aria-hidden="true" /><span><strong>{item.nombre}</strong><small>{item.provincia} · {item.id}{!getMunicipalBuildingPoint(item) ? " · Punto pendiente" : ""}</small></span></button></li>)}</ul>
