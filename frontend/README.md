@@ -1,17 +1,28 @@
 # Frontend de SIGAT
 
-React y Vite para la consulta territorial y la gestión de demostración de la Región de O’Higgins.
+Aplicación React para la consulta territorial de las 33 comunas de la Región de O'Higgins y la gestión de demostración. Vite resuelve los módulos, proporciona el servidor de desarrollo y genera la compilación de producción. La interfaz utiliza JavaScript, JSX y CSS, con React Router para la navegación, Leaflet y React-Leaflet para los mapas, Leaflet-Geoman para el dibujo de zonas temporales, Chart.js y react-chartjs-2 para los gráficos y Lucide React para los iconos.
+
+## Organización
+
+| Ruta | Contenido |
+|---|---|
+| `src/App.jsx` y `src/pages/` | Definición de rutas y páginas públicas o de gestión. |
+| `src/components/` | Elementos de navegación, fichas, mapas, formularios y gráficos reutilizables. |
+| `src/context/` y `src/config/` | Contexto de sesión temporal y permisos de interfaz. |
+| `src/hooks/` y `src/services/` | Consulta municipal, estado de interfaz, filtros y servicios de demostración. |
+| `src/data/` y `public/territory/` | Catálogos, datos de demostración, cartografía y fotografías versionadas. |
+| `tests/` y `docs/` | Pruebas y documentación técnica. |
 
 ## Ejecutar y verificar
 
-Usa Node.js 24 LTS y npm. Desde `frontend`:
+Se requieren Node.js 24 LTS y npm. Ejecutar desde `frontend/`.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Abre `http://localhost:5173`. Para el catálogo y las fichas municipales, inicia también [el backend de integración](../backend/README.md#ejecutar-en-integración) en `127.0.0.1:3000`. Vite reenvía `/api` a Express en desarrollo y en la vista previa del build.
+La aplicación se sirve normalmente en `http://localhost:5173`. Para la consulta municipal, iniciar [Express](../backend/README.md#configuración-y-ejecución) en `127.0.0.1:3000`. El servicio municipal utiliza Fetch con rutas relativas bajo `/api`. Vite reenvía esas solicitudes a Express en desarrollo y en la vista previa de la compilación.
 
 ```sh
 npm test
@@ -20,34 +31,38 @@ npm run build
 npm run preview -- --host 127.0.0.1
 ```
 
-Con Express y la vista previa en ejecución, prueba en Chrome el fallo independiente del catálogo y los cambios rápidos de CUT. Desde `frontend`, indica la ruta del ejecutable de Chrome o Chromium de tu equipo:
+La prueba de navegador requiere Express y la vista previa de Vite en ejecución. `CHROME_BIN` contiene la ruta al ejecutable local de Chrome o Chromium. La prueba verifica la recuperación del catálogo cuando falla de forma independiente y el cambio rápido entre códigos CUT.
 
 ```sh
-CHROME_BIN=/ruta/al/ejecutable SIGAT_BROWSER_URL=http://127.0.0.1:4173 node --test tests/browser/municipalities.mjs
+CHROME_BIN="/ruta/al/ejecutable" SIGAT_BROWSER_URL=http://127.0.0.1:4173 node --test tests/browser/municipalities.mjs
 ```
 
-La vista previa sirve el build de producción. Si se publica como sitio estático, el servidor debe reenviar `/api` al backend y servir `index.html` para las rutas de React cuando no haya un archivo estático. Mantén disponible `zonas-preview.html` para los enlaces anteriores a las fichas distritales.
-
-La verificación de esta etapa pasó 30 pruebas de frontend, 8 de backend contra la base de integración y los ocho grupos SQL en un clúster temporal. Se comprobó en Chrome el acceso temporal, la navegación protegida, los mapas, las fichas y la recuperación de errores de carga y de conexión.
+La verificación de la primera etapa registró 30 pruebas de frontend, 8 pruebas de backend contra la base aislada y ocho grupos SQL en un clúster temporal. En Chrome se comprobaron el acceso temporal, la navegación protegida, los mapas, las fichas y la recuperación tras errores de carga y conexión.
 
 ## Carga por página
 
-El Dashboard, los mapas, recursos, zonas, reportes y gestión se descargan al abrir su ruta. En las rutas protegidas, los permisos se comprueban antes de cargar la página. Chart.js se usa en el Dashboard y los reportes. Leaflet y las herramientas de dibujo se cargan con el mapa que los necesita. El acceso temporal sigue disponible desde el arranque.
+React carga de forma diferida el panel de indicadores, los mapas, los recursos, las zonas, los reportes y las páginas de gestión. Los permisos se comprueban antes de cargar una página protegida. Chart.js se distribuye con las páginas de indicadores y reportes. Leaflet y las herramientas de dibujo se descargan con los mapas que las requieren. El inicio de sesión temporal está disponible desde la carga inicial.
 
-La navegación permanece disponible mientras se descarga una página. Si falla su carga, se puede recargar desde el aviso o abrir otra sección. Los avisos del catálogo y de la ficha municipal permiten reintentar sus propias consultas.
+La navegación permanece disponible mientras se carga una página. Un fallo de descarga permite recargar la página o abrir otra sección. El catálogo y la ficha municipal muestran sus propios estados de carga y error. El catálogo puede reintentarse desde una ficha abierta. Las peticiones anteriores de ficha se cancelan al cambiar de municipalidad.
 
 ### Comparación con `ef3e74c`
 
-El bloque compartido pasó de **649,47 kB a 233,03 kB** (200,40 → 73,77 kB en gzip). El archivo JavaScript más grande pasó de **649,47 kB a 291,00 kB** y corresponde ahora al mapa regional. Vite dejó de emitir la advertencia de 500 kB con el mismo límite.
+El bloque compartido se redujo de **649,47 kB a 233,03 kB** (200,40 a 73,77 kB en gzip). El mayor archivo JavaScript se redujo de **649,47 kB a 291,00 kB** y corresponde al mapa regional. La compilación dejó de emitir la advertencia de 500 kB de Vite con el mismo límite.
 
 | Ruta | Archivos JS | JS descargado, kB | JS en gzip, kB | Primer contenido, ms | Ruta lista, ms |
 |---|---:|---:|---:|---:|---:|
-| Dashboard | 3 → 11 | 662,36 → 544,08 | 202,93 → 170,97 | 316 → 200 | 307 → 487 |
+| Panel de indicadores | 3 → 11 | 662,36 → 544,08 | 202,93 → 170,97 | 316 → 200 | 307 → 487 |
 | Inicio de sesión | 3 → 4 | 662,36 → 284,18 | 202,93 → 91,55 | 304 → 200 | 299 → 197 |
 | Mapa territorial | 5 → 14 | 1105,58 → 816,30 | 324,02 → 232,85 | 648 → 436 | 953 → 832 |
 
-Medianas de siete aperturas por ruta y build en Chrome headless, con caché deshabilitada, latencia simulada de 40 ms, 10 Mbit/s y CPU ralentizada 2×. Los tamaños se midieron sobre los recursos JS solicitados y el gzip se calculó por archivo. «Ruta lista» corresponde al lienzo del gráfico del Dashboard, al formulario de acceso o a los 30 marcadores del mapa. Las teselas externas se excluyeron de la medición. El Dashboard muestra primero la estructura, aunque su gráfico termina más tarde por la descarga diferida.
+Se informan las medianas de siete aperturas por ruta y compilación en Chrome sin interfaz gráfica, con caché deshabilitada, latencia simulada de 40 ms, ancho de banda de 10 Mbit/s y CPU ralentizada 2×. Los tamaños corresponden a los recursos JavaScript solicitados. El tamaño en gzip se calculó por archivo. "Ruta lista" corresponde al lienzo del gráfico del panel, al formulario de acceso o a los 30 marcadores del mapa. Las teselas externas quedaron fuera de la medición. La carga diferida adelanta la aparición de la estructura del panel y retrasa la del gráfico completo.
 
-## Alcance de esta etapa
+## Alcance funcional
 
-El catálogo y las fichas consultan la API real. La búsqueda y el filtro de provincia se aplican a las 33 entradas cargadas. Los límites comunales y las fotos se sirven desde archivos versionados. Los registros de recursos y proyectos en la ficha, los reportes y la gestión usan datos de demostración. El login temporal muestra las cuentas ficticias y permite comprobar los permisos. Consulta [los contratos y el estado de la API](../backend/README.md#contratos-rest) para distinguir los endpoints operativos de los pendientes.
+- **Consulta integrada.** El catálogo y las fichas consultan la API REST. La búsqueda y el filtro de provincia se aplican a las 33 entradas cargadas. Los límites comunales y las fotografías se sirven desde archivos versionados. Sus fuentes y licencias se documentan en la [referencia territorial](src/data/territory/README.md).
+- **Demostración.** El inicio de sesión utiliza cuentas ficticias y permite comprobar los permisos de interfaz. Los recursos y proyectos de las fichas municipales, el panel de indicadores, los reportes y la gestión operan con datos de demostración. La ficha identifica estos registros de forma explícita.
+- **Pendiente.** La autenticación persistente y los demás servicios de negocio figuran en los [contratos REST](../backend/README.md#contratos-rest).
+
+## Despliegue
+
+La compilación se genera en `dist/` y se puede comprobar con la vista previa de Vite. En un despliegue estático, el servidor debe reenviar `/api` a Express y servir `index.html` para las rutas de React sin archivo asociado. El archivo `zonas-preview.html` conserva la compatibilidad con los enlaces anteriores a las fichas distritales.
