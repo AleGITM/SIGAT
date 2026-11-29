@@ -1,253 +1,88 @@
 # SIGAT
 
-Sistema web para gestionar, visualizar geográficamente y analizar la distribución de recursos públicos entre zonas de una comuna. Proyecto de titulación desarrollado por un equipo de tres integrantes.
+Sistema web de gestión y análisis territorial de recursos públicos para las 33 comunas de la Región de O'Higgins. Proyecto de titulación desarrollado por un equipo de tres integrantes.
 
-## 1. Tecnologías utilizadas
+## Arquitectura
 
-SIGAT se desarrolla mediante una arquitectura web dividida en tres componentes: frontend, backend y base de datos.
+| Capa | Responsabilidad | Tecnologías |
+|---|---|---|
+| [Frontend](frontend/README.md) | Consulta municipal, cartografía e interfaz de gestión | JavaScript, HTML, CSS, React, React Router, Vite, Fetch, Leaflet, React-Leaflet, Leaflet-Geoman, Chart.js, react-chartjs-2 y Lucide React. ESLint para el análisis estático. |
+| [Backend](backend/README.md) | API REST, validación de solicitudes, control de acceso y consultas al catálogo | Node.js, Express, `pg`, CORS, dotenv, jsonwebtoken y bcrypt. |
+| [Base de datos](database/README.md) | Persistencia relacional, integridad y consultas espaciales | PostgreSQL, PostGIS y SQL. |
 
-### Frontend: React + Vite + JavaScript
+El frontend consulta la API REST mediante Fetch. Express consulta las vistas autorizadas de `sigat_api` en PostgreSQL. La cartografía y las fotografías que muestra el frontend se distribuyen como recursos versionados. Las fuentes cartográficas y fotográficas se documentan junto con sus atribuciones. [Procedencia y licencias territoriales](frontend/src/data/territory/README.md)
 
-El frontend se encarga de la interfaz visual y de la interacción con los usuarios.
-
-| Tecnología | Función |
-|---|---|
-| React | Desarrollo de interfaces y componentes |
-| Vite | Servidor de desarrollo y compilación |
-| JavaScript | Lenguaje de programación |
-| HTML5 y CSS3 | Estructura y estilos |
-| React Router | Navegación entre páginas |
-| Fetch | Consulta de la API municipal |
-| Leaflet y React-Leaflet | Mapas interactivos |
-| Leaflet-Geoman | Dibujo de zonas temporales |
-| Chart.js y react-chartjs-2 | Gráficos estadísticos |
-| Lucide React | Iconos |
-| ESLint | Análisis estático del código |
-
-Las librerías se incorporan al proyecto a medida que se necesitan.
-
-### Backend: Node.js + Express.js
-
-El backend se encarga de procesar solicitudes HTTP, aplicar las reglas del sistema y comunicarse con la base de datos mediante una API REST.
-
-| Tecnología | Función |
-|---|---|
-| Node.js | Ejecución de JavaScript en el servidor |
-| Express.js | Desarrollo de la API REST |
-| pg | Conexión con PostgreSQL |
-| jsonwebtoken (JWT) | Autenticación mediante tokens |
-| bcrypt | Hash y verificación de contraseñas |
-| CORS | Configuración de solicitudes entre frontend y backend |
-| dotenv | Administración de variables de entorno |
-
-### Base de datos: PostgreSQL + PostGIS
-
-La base de datos se encarga del almacenamiento y consulta de la información del sistema.
-
-| Tecnología | Función |
-|---|---|
-| PostgreSQL | Base de datos relacional |
-| PostGIS | Almacenamiento y consultas de información geográfica |
-| SQL | Consultas, estructuras y restricciones de datos |
-
-PostgreSQL y PostGIS sirven las consultas municipales de solo lectura desde la base aislada de integración.
-
-## 2. Estructura del repositorio
+## Estructura del repositorio
 
 ```text
 SIGAT/
-├── frontend/          # React + Vite
-├── backend/           # Node.js + Express
+├── frontend/
+│   ├── src/
+│   ├── public/
+│   ├── tests/
+│   └── docs/
+├── backend/
+│   ├── app.js
 │   ├── server.js
 │   ├── .env.example
-│   ├── package.json
-│   └── package-lock.json
-├── database/          # Scripts SQL y documentación
-│   └── README.md
+│   ├── config/
+│   ├── routes/
+│   ├── controllers/
+│   ├── services/
+│   ├── repositories/
+│   ├── middleware/
+│   ├── validators/
+│   └── test/
+├── database/
+│   ├── migrations/
+│   ├── scripts/
+│   ├── datos/
+│   ├── fixtures/
+│   ├── tests/
+│   ├── historico/
+│   └── docs/
 ├── .gitignore
 └── README.md
 ```
 
-Frontend y backend administran sus dependencias de manera independiente.
+Frontend y backend mantienen archivos `package.json` y `package-lock.json` independientes. La configuración de ejemplo se versiona en `backend/.env.example`. Las credenciales, los archivos `.env`, las dependencias instaladas y las compilaciones se mantienen fuera del control de versiones.
 
-Nuevas carpetas (por ejemplo `docs/` o subcarpetas dentro de `src/`) se crean cuando se necesitan, no antes.
+## Requisitos y obtención del código
 
-## 3. Requisitos previos
+- Git y acceso autenticado al repositorio privado de GitHub.
+- Node.js 24 LTS y npm para frontend y backend.
+- PostgreSQL 18, PostGIS 3.7, Python 3, Bash, `gzip` y `openssl` para el procedimiento de base de datos.
+- Chrome o Chromium para las pruebas específicas de navegador.
 
-Cada integrante debe tener instalado:
-
-- Git
-- Node.js (versión compatible con Vite 8; se recomienda Node.js 22.12+ o una LTS más reciente)
-- npm (incluido con Node.js)
-- Visual Studio Code (recomendado)
-
-Comprobar las instalaciones desde PowerShell:
-
-```powershell
-node -v
-npm -v
-git --version
-```
-
-## 4. Clonar el repositorio
-
-**Importante:** el repositorio es privado. Cada integrante debe aceptar su invitación de GitHub y autenticarse para poder clonarlo.
-
-Abrir PowerShell y dirigirse a la carpeta donde se desea guardar SIGAT:
-
-```powershell
-cd "$HOME\Documents"
-```
-
-Clonar el repositorio:
-
-```powershell
+```sh
 git clone https://github.com/AleGITM/SIGAT.git
-```
-
-Entrar al proyecto:
-
-```powershell
 cd SIGAT
+(cd frontend && npm ci)
+(cd backend && npm ci)
 ```
 
-Al clonar, quedas parado en la rama `main`. **No trabajes ahí:** antes de tocar cualquier archivo, cámbiate a tu rama (ver sección 6).
+`npm ci` instala las versiones registradas en el archivo de bloqueo de cada capa.
 
-## 5. Instalar las dependencias
+## Ejecución y verificación
 
-### Frontend
+1. Preparar PostgreSQL y aplicar las migraciones V001–V009 según el [procedimiento de base de datos](database/README.md#instalar-y-verificar).
+2. Configurar la conexión, iniciar Express y consultar las rutas de salud según la [guía del backend](backend/README.md#configuración-y-ejecución).
+3. Iniciar Vite y ejecutar las pruebas, el análisis estático y la compilación según la [guía del frontend](frontend/README.md#ejecutar-y-verificar). Las pruebas SQL se ejecutan en una base separada.
 
-Desde la carpeta principal de SIGAT:
+## Estado funcional
 
-```powershell
-cd frontend
-npm ci
+- **Integrado.** Listado y fichas de las 33 municipalidades en solo lectura. La API consulta PostgreSQL para el catálogo, los contactos, las sedes y los metadatos de las fotografías.
+- **Demostración.** El inicio de sesión y los permisos de interfaz son simulados. El panel de indicadores, los reportes, la gestión y los registros asociados a las fichas municipales utilizan datos de demostración. Los mapas regional y distrital utilizan cartografía versionada.
+- **Pendiente.** Autenticación y sesión persistentes, registros municipales y conexión de las operaciones de negocio restantes. El estado de cada ruta se indica en los [contratos REST](backend/README.md#contratos-rest).
+
+## Flujo de trabajo
+
+`main` contiene la versión integrada del proyecto. `feature/frontend`, `feature/backend` y `feature/database` corresponden a las ramas del desarrollo inicial.
+
+Crear una rama `feature/<nombre>` desde `main` actualizada para cada funcionalidad. Registrar cambios relacionados en commits con mensajes descriptivos. Publicar la rama y abrir un Pull Request hacia `main` con el alcance y las verificaciones realizadas. La incorporación a `main` se realiza tras la revisión del Pull Request.
+
+```sh
+git switch main
+git pull --ff-only origin main
+git switch -c feature/nombre-funcionalidad
 ```
-
-### Backend
-
-Volver a la raíz y entrar al backend:
-
-```powershell
-cd ..
-cd backend
-npm ci
-```
-
-`npm ci` utiliza las versiones registradas en los archivos `package-lock.json` para mantener instalaciones reproducibles entre los integrantes.
-
-## 6. Trabajo colaborativo con Git y GitHub
-
-### Ramas del proyecto
-
-El repositorio tiene una rama estable, una rama de trabajo por área y una rama de integración.
-
-| Rama | Responsable | Carpeta principal |
-|---|---|---|
-| `main` | Equipo completo | Versión estable del proyecto |
-| `feature/frontend` | Integrante de frontend | `frontend/` |
-| `feature/backend` | Integrante de backend | `backend/` |
-| `feature/database` | Integrante de base de datos | `database/` |
-| `integration` | Equipo completo | Verificación conjunta de las tres capas |
-
-### Por qué hay que cambiarse de rama
-
-Una rama es una línea de trabajo independiente. Cada integrante necesita estar en la suya por estas razones:
-
-- **Protege `main`.** `main` es la versión que funciona y se entrega. Si alguien sube cambios a medio hacer directamente ahí, el proyecto puede dejar de arrancar para todos, incluso justo antes de una demo.
-- **Evita pisarse el trabajo.** Si tres personas suben a la misma rama al mismo tiempo, Git rechaza los cambios o se generan conflictos. Con una rama por persona, cada uno avanza sin depender de los demás.
-- **Permite revisar antes de unir.** Los cambios llegan a `main` mediante un pull request, y otro integrante los revisa. Así los tres entienden lo que entra al proyecto.
-- **Facilita deshacer errores.** Si algo sale mal en tu rama, `main` no se ve afectada.
-
-Al clonar el repositorio, Git te deja en `main`. Si no te cambias de rama y haces commits ahí, estás saltándote todo este flujo.
-
-### Cambiarse a tu rama (una sola vez por computador)
-
-Estando en la carpeta `SIGAT`, ejecuta el comando de tu área:
-
-```powershell
-git checkout feature/frontend
-```
-
-```powershell
-git checkout feature/backend
-```
-
-```powershell
-git checkout feature/database
-```
-
-Confirma en qué rama estás:
-
-```powershell
-git branch
-```
-
-La rama con asterisco (`*`) es la activa. Debe ser la tuya, no `main`.
-
-**Revisa tu rama cada vez que te sientes a trabajar.** El error más común es hacer commits en `main` sin darse cuenta.
-
-Si Git no te permite cambiar de rama porque tienes cambios sin guardar, haz primero `git add .` y `git commit`, y después cambia de rama.
-
-### Rutina diaria
-
-1. Verifica tu rama con `git branch`.
-2. Trabaja en tu carpeta (`frontend/`, `backend/` o `database/`).
-3. Guarda tu avance:
-
-```powershell
-git add .
-git commit -m "feat: descripcion corta de lo que hiciste"
-git push
-```
-
-La primera vez que subes una rama nueva, usa `git push -u origin nombre-de-tu-rama`.
-
-Mensajes de commit sugeridos, con prefijo: `feat:` (funcionalidad nueva), `fix:` (corrección), `docs:` (documentación), `chore:` (configuración o tareas menores).
-
-### Unir tu trabajo a `main`
-
-Cuando tengas algo que funcione:
-
-1. Sube tu rama con `git push`.
-2. En GitHub, abre un **pull request** desde tu rama hacia `main`.
-3. Otro integrante lo revisa y lo une.
-4. Nadie sube cambios directamente a `main`.
-
-Conviene unir seguido, cada pocos días. Si cada uno trabaja semanas sin unir, la integración se vuelve difícil.
-
-### Recibir lo que hicieron los demás
-
-Después de que se une un pull request, trae los cambios de `main` a tu rama. Estando en tu rama y sin cambios pendientes:
-
-```powershell
-git pull origin main
-```
-
-Si cambió el `package-lock.json` de una carpeta, ejecuta `npm ci` en ella para actualizar tus dependencias.
-
-### Qué subir y qué no
-
-No subir al repositorio:
-
-- `node_modules/`
-- `.env`
-- `dist/`
-- Credenciales o contraseñas privadas
-
-Sí versionar:
-
-- Código fuente
-- `package.json`
-- `package-lock.json`
-- `.env.example`
-- Scripts SQL
-- Documentación técnica
-
-## 7. Ejecutar y comprobar la integración
-
-1. [Base de datos](database/README.md) para preparar una base aislada, aplicar V001–V009 y ejecutar la suite SQL en una base temporal.
-2. [Backend](backend/README.md) para configurar la conexión con `sigat_integration`, iniciar Express y verificar la API.
-3. [Frontend](frontend/README.md) para iniciar Vite, comprobar el catálogo y las fichas y ejecutar pruebas, lint y build.
-
-La primera etapa integra el catálogo y las fichas municipales de solo lectura. El acceso sigue siendo temporal. Los contratos y las operaciones pendientes se detallan en la [documentación del backend](backend/README.md#contratos-rest).
