@@ -4,13 +4,13 @@ Express y PostgreSQL/PostGIS. El servidor HTTP y el pool se crean en `server.js`
 
 ## Ejecutar en integración
 
-1. Usa Node.js 24 LTS y npm. Desde `backend`, ejecuta `npm ci`. En el entorno SIGAT preparado, antepone al `PATH` el directorio `bin` de los lanzadores locales de Node.js y npm.
-2. Prepara una base aislada con PostgreSQL y PostGIS siguiendo [la guía de base de datos](../database/README.md#instalar-y-verificar). Aplica V001–V009 antes de iniciar Express.
-3. Copia `.env.example` a `.env`, usa `chmod 600 .env` en macOS o Linux y configura la conexión con `sigat_app`. En el entorno preparado, usa `DB_HOST` igual al directorio privado del socket, `DB_PORT=55441` y `DB_NAME=sigat_integration`. Genera `JWT_SECRET` con `openssl rand -hex 32` y conserva los secretos en `.env`.
-4. Ejecuta `npm start` o `npm run dev`. El enlace por defecto es `127.0.0.1:3000`. Si accedes desde otra máquina, configura `HOST` y `CORS_ORIGINS` para ese entorno y protege el acceso remoto con HTTPS.
+1. Usa Node.js 24 LTS y npm. Desde `backend`, ejecuta `npm ci`.
+2. Sigue el [procedimiento de instalación de base de datos](../database/README.md#clúster-de-integración-desde-cero). Aplica V001–V009 en `sigat_integration` y configura la contraseña de `sigat_app`.
+3. Copia el ejemplo con `(umask 077; set -C; cat .env.example > .env)`. Si ya tienes un `.env`, edítalo directamente. Configura `DB_HOST` con el valor absoluto de `PGHOST` del clúster recién creado. Conserva `DB_PORT=55441`, `DB_NAME=sigat_integration` y `DB_USER=sigat_app`. Rellena `DB_PASSWORD` con la contraseña de ese rol y `JWT_SECRET` con un valor generado mediante `openssl rand -hex 32`. El archivo `.env` es privado.
+4. En la terminal de Express, asegúrate de que las variables `DB_*` y `JWT_SECRET` exportadas no sobrescriban los valores del archivo. Ejecuta `npm start` o `npm run dev`. El servidor escucha en `127.0.0.1:3000`. Si accedes desde otra máquina, configura `HOST` y `CORS_ORIGINS` para ese entorno y protege el acceso remoto con HTTPS.
 5. Comprueba `curl --fail http://127.0.0.1:3000/api/health/db` y `curl --fail http://127.0.0.1:3000/api/municipalidades`.
 
-`npm test` ejecuta la suite HTTP con repositorios de prueba. `SIGAT_TEST_POSTGRES=1 npm test` activa además las consultas de solo lectura a PostgreSQL/PostGIS con la conexión de la aplicación. Comprueba primero la identidad de la base y del socket. La prueba real espera `sigat_integration` en el puerto `55441`.
+`npm test` ejecuta la suite HTTP con repositorios de prueba. Después de comprobar la identidad de la base y del socket, ejecuta `PGOPTIONS='-c default_transaction_read_only=on' SIGAT_TEST_POSTGRES=1 npm test` para incluir PostgreSQL/PostGIS. La prueba comprueba el nombre `sigat_integration`, el puerto `55441`, el socket privado y el usuario efectivo `sigat_app`. La suite SQL con escrituras se ejecuta por separado en una base `sigat_pruebas_*`.
 
 ## Contratos REST
 

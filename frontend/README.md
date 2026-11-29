@@ -20,6 +20,12 @@ npm run build
 npm run preview -- --host 127.0.0.1
 ```
 
+Con Express y la vista previa en ejecución, prueba en Chrome el fallo independiente del catálogo y los cambios rápidos de CUT. Desde `frontend`, indica la ruta del ejecutable de Chrome o Chromium de tu equipo:
+
+```sh
+CHROME_BIN=/ruta/al/ejecutable SIGAT_BROWSER_URL=http://127.0.0.1:4173 node --test tests/browser/municipalities.mjs
+```
+
 La vista previa sirve el build de producción. Si se publica como sitio estático, el servidor debe reenviar `/api` al backend y servir `index.html` para las rutas de React cuando no haya un archivo estático. Mantén disponible `zonas-preview.html` para los enlaces anteriores a las fichas distritales.
 
 La verificación de esta etapa pasó 30 pruebas de frontend, 8 de backend contra la base de integración y los ocho grupos SQL en un clúster temporal. Se comprobó en Chrome el acceso temporal, la navegación protegida, los mapas, las fichas y la recuperación de errores de carga y de conexión.

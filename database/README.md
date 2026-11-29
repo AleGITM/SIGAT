@@ -9,21 +9,55 @@ El esquema de PostgreSQL 18 y PostGIS 3.7 contiene 20 tablas operativas en `siga
 
 ## Instalar y verificar
 
-Se requieren Python 3, `gzip`, los clientes PostgreSQL y PostGIS disponible en el servidor. Los comandos se ejecutan desde la raíz del repositorio y la conexión administrativa usa la configuración habitual de libpq. Antes de ejecutar sobre una base existente, inspecciona sus objetos y crea un respaldo privado con `pg_dump -Fc`. Verifica el archivo con `pg_restore --list` y practica la restauración en una base separada.
+### Clúster de integración desde cero
 
-```sh
-createdb --template=template0 sigat_pruebas_local
-psql -X -w -d sigat_pruebas_local -f database/scripts/bootstrap.sql
-python3 database/scripts/migrar.py sigat_pruebas_local
-python3 database/scripts/migrar.py sigat_pruebas_local
-python3 database/tests/verificar.py sigat_pruebas_local
+Usa Bash en Linux, macOS o WSL con PostgreSQL 18 (incluidos sus binarios de servidor), PostGIS 3.7, Python 3, `gzip` y `openssl`. Ejecuta los comandos desde la raíz del repositorio, como usuario sin privilegios del sistema. El clúster se crea en un directorio nuevo, escucha solo en su propio socket Unix y no usa ningún servidor PostgreSQL existente.
+
+```bash
+set -euo pipefail
+umask 077
+unset PGSERVICE PGHOSTADDR PGUSER PGDATABASE PGPASSWORD PGOPTIONS PG_CLUSTER_CONF_ROOT PGCLUSTER
+SIGAT_TMP=$(mktemp -d /tmp/sigat.XXXXXX)
+export PGHOST="$SIGAT_TMP/socket" PGPORT=55441
+mkdir "$PGHOST"
+initdb -D "$SIGAT_TMP/pgdata" --auth-local=peer --auth-host=scram-sha-256 --no-locale -E UTF8
+printf '%s\n' 'local sigat_integration sigat_app scram-sha-256' 'local all all peer' > "$SIGAT_TMP/pgdata/pg_hba.conf"
+pg_ctl -D "$SIGAT_TMP/pgdata" -l "$SIGAT_TMP/postgresql.log" -o "-k $PGHOST -p $PGPORT -h ''" -w start
+
+createdb --template=template0 sigat_integration
+psql -X -w -v ON_ERROR_STOP=1 -d sigat_integration -c \
+  "SELECT current_database(), current_setting('port'), current_setting('unix_socket_directories'), inet_server_addr() IS NULL;"
+psql -X -w -v ON_ERROR_STOP=1 -d sigat_integration -f database/scripts/bootstrap.sql
+python3 database/scripts/migrar.py sigat_integration
+python3 database/scripts/migrar.py sigat_integration
+psql -X -d sigat_integration -c '\password sigat_app'
 ```
 
-El bootstrap se ejecuta como administrador de PostgreSQL sobre una base dedicada e instala PostGIS si corresponde. Ajusta los permisos de conexión y del esquema `public` en esa base. `sigat_owner` es el propietario sin login. `sigat_migrator` es un rol de administración sin login que puede asumir explícitamente al propietario. El administrador habilita a un operador existente con `psql -X -w -d sigat -v operador=nombre_del_operador -f database/scripts/habilitar_migrador.sql`. El script concede `CONNECT` directamente sobre la base elegida y permite asumir `sigat_owner` a través de `sigat_migrator` sin herencia automática. El operador ejecuta el runner con su propia conexión libpq. El runner asume `sigat_owner`, aplica una transacción por versión y comprueba orden y SHA-256 bajo un bloqueo de despliegue. Una segunda pasada reconoce todas las versiones ya aplicadas. Agrega nuevas versiones consecutivas para cambios posteriores.
+La consulta de identidad debe mostrar `sigat_integration`, el puerto `55441`, el socket que acabas de crear y `t` para la conexión por socket. `\password` solicita una contraseña privada. Usa esa misma contraseña y el valor de `PGHOST` al [configurar Express](../backend/README.md#ejecutar-en-integración). Guarda el valor de `SIGAT_TMP` para recuperar o parar el clúster desde otra terminal.
+
+### Pruebas SQL en una base separada
+
+Usa la misma terminal, con `SIGAT_TMP`, `PGHOST` y `PGPORT` del clúster que acabas de crear. Ejecuta cada vez en una base nueva. El prefijo `sigat_pruebas_` activa la protección del runner de pruebas y los fixtures solo se escriben en esa base temporal.
+
+```bash
+test "${PGHOST:?}" = "${SIGAT_TMP:?}/socket"
+test "${PGPORT:?}" = 55441
+SIGAT_SQL_TEST_DB="sigat_pruebas_$(date +%Y%m%d%H%M%S)"
+createdb --template=template0 "$SIGAT_SQL_TEST_DB"
+psql -X -w -v ON_ERROR_STOP=1 -d "$SIGAT_SQL_TEST_DB" -f database/scripts/bootstrap.sql
+python3 database/scripts/migrar.py "$SIGAT_SQL_TEST_DB"
+python3 database/tests/verificar.py "$SIGAT_SQL_TEST_DB"
+```
+
+Cuando termines de probar Express y la base, detén únicamente el clúster temporal con `pg_ctl -D "${SIGAT_TMP:?}/pgdata" -m fast -w stop`.
+
+### Administración y migraciones
+
+El bootstrap se ejecuta como administrador de PostgreSQL sobre una base dedicada e instala PostGIS si corresponde. Ajusta los permisos de conexión y del esquema `public` en esa base. `sigat_owner` es el propietario sin login. `sigat_migrator` es un rol de administración sin login que puede asumir explícitamente al propietario. El administrador habilita a un operador existente con `psql -X -w -d sigat_integration -v operador=nombre_del_operador -f database/scripts/habilitar_migrador.sql`. El script concede `CONNECT` directamente sobre la base elegida y permite asumir `sigat_owner` a través de `sigat_migrator` sin herencia automática. El operador ejecuta el runner con su propia conexión libpq. El runner asume `sigat_owner`, aplica una transacción por versión y comprueba orden y SHA-256 bajo un bloqueo de despliegue. Una segunda pasada reconoce todas las versiones ya aplicadas. Agrega nuevas versiones consecutivas para cambios posteriores.
 
 `sigat_app` conecta por SCRAM y recibe `USAGE` en `sigat_api`, lectura sobre vistas públicas y ejecución de funciones expresamente concedidas. El runtime usa consultas parametrizadas. Los secretos del backend pertenecen a `backend/.env`, que está excluido de Git. Sincroniza la contraseña del rol con `DB_PASSWORD` mediante un canal privado. Si hay un proceso activo que ya cargó las variables, reinícialo con la nueva configuración. Tras rotar `JWT_SECRET`, los usuarios con tokens anteriores deben volver a iniciar sesión.
 
-Para actualizar una instancia desde V006, respalda la base y vuelve a ejecutar el bootstrap como administrador para provisionar `sigat_auth`. Después ejecuta el runner. V007 vuelve a comprobar la integridad y el manifiesto histórico sin reemplazar las seis versiones originales. Corrige cualquier inconsistencia informada con evidencia validada antes de reintentar. Los fixtures se cargan únicamente mediante la suite sobre una base recién migrada cuyo nombre empieza por `sigat_pruebas_`. La suite usa conexiones independientes y comprueba esperas de bloqueo, así que conserva datos de prueba en su base aislada.
+Antes de actualizar una base existente, inspecciona sus objetos, crea un respaldo privado con `pg_dump -Fc` y verifica una restauración en otra base. Para actualizar desde V006, vuelve a ejecutar el bootstrap como administrador para provisionar `sigat_auth`. Después ejecuta el runner. V007 vuelve a comprobar la integridad y el manifiesto histórico sin reemplazar las seis versiones originales. Corrige cualquier inconsistencia informada con evidencia validada antes de reintentar. Los fixtures se cargan únicamente mediante la suite sobre una base recién migrada cuyo nombre empieza por `sigat_pruebas_`. La suite usa conexiones independientes y comprueba esperas de bloqueo, así que conserva datos de prueba en su base aislada.
 
 ## Datos y cobertura
 

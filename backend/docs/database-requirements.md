@@ -1,6 +1,6 @@
-# Requisitos de base de datos de SIGAT
+# Antecedente histórico del esquema de SIGAT
 
-Referencia para revisar el esquema con el encargado de base de datos. Los nombres de tablas nuevas y los tipos propuestos son orientativos. Los campos y comportamientos de la API se derivan del código revisado.
+Esta revisión documenta las brechas del [SQL original](../../database/historico/SIGAT_BASE_DE_DATOS.sql) y refleja los commits indicados en la tabla. Para desarrollar o instalar SIGAT, consulta el [modelo vigente](../../database/docs/modelo-entidad-relacion.md), las [migraciones V001–V009](../../database/docs/diseno-y-migraciones.md#migraciones-implementadas) y los [contratos REST actuales](../README.md#contratos-rest).
 
 | Fuente | Versión revisada |
 |---|---|
