@@ -1,17 +1,17 @@
 # Base de datos de SIGAT
 
-El esquema de PostgreSQL 18 y PostGIS 3.7 contiene 20 tablas operativas en `sigat`. El backend accede por vistas y funciones de `sigat_api`. El historial de migraciones se conserva en `sigat_migraciones.historial`.
+PostgreSQL 18 y PostGIS 3.7 sustentan el modelo relacional y espacial de las 33 comunas de la Región de O'Higgins. El esquema `sigat` contiene 20 tablas operativas de territorio, fuentes, identidad, inversiones y auditoría. El esquema `sigat_api` expone vistas y funciones con privilegios explícitos. El historial de migraciones se conserva en `sigat_migraciones.historial`.
 
-- [Modelo entidad-relación](docs/modelo-entidad-relacion.md) con cardinalidades y CUT.
-- [Diccionario de datos](docs/diccionario-de-datos.md) con tipos y restricciones.
-- [Diseño y migraciones](docs/diseno-y-migraciones.md) con los contratos de integración.
-- [SQL histórico](historico/SIGAT_BASE_DE_DATOS.sql) preservado byte por byte.
+- [Modelo entidad-relación](docs/modelo-entidad-relacion.md), cardinalidades y códigos CUT.
+- [Diccionario de datos](docs/diccionario-de-datos.md), tipos, relaciones y restricciones.
+- [Diseño y migraciones](docs/diseno-y-migraciones.md), decisiones de implementación y contratos.
+- [SQL histórico](historico/SIGAT_BASE_DE_DATOS.sql), conservado íntegramente como antecedente.
 
 ## Instalar y verificar
 
 ### Clúster de integración desde cero
 
-Usa Bash en Linux, macOS o WSL con PostgreSQL 18 (incluidos sus binarios de servidor), PostGIS 3.7, Python 3, `gzip` y `openssl`. Ejecuta los comandos desde la raíz del repositorio, como usuario sin privilegios del sistema. El clúster se crea en un directorio nuevo, escucha solo en su propio socket Unix y no usa ningún servidor PostgreSQL existente.
+Se requieren Bash en Linux, macOS o WSL, los binarios de servidor y cliente de PostgreSQL 18, PostGIS 3.7, Python 3, `gzip` y `openssl`. Ejecutar desde la raíz del repositorio con una cuenta sin privilegios de superusuario del sistema. El procedimiento crea un clúster en un directorio nuevo y habilita escucha únicamente en su socket Unix privado.
 
 ```bash
 set -euo pipefail
@@ -33,11 +33,11 @@ python3 database/scripts/migrar.py sigat_integration
 psql -X -d sigat_integration -c '\password sigat_app'
 ```
 
-La consulta de identidad debe mostrar `sigat_integration`, el puerto `55441`, el socket que acabas de crear y `t` para la conexión por socket. `\password` solicita una contraseña privada. Usa esa misma contraseña y el valor de `PGHOST` al [configurar Express](../backend/README.md#ejecutar-en-integración). Guarda el valor de `SIGAT_TMP` para recuperar o parar el clúster desde otra terminal.
+La consulta de identidad debe devolver `sigat_integration`, el puerto `55441`, el directorio indicado por `PGHOST` y `t` para la conexión por socket. La orden `\password` establece de forma interactiva la contraseña de `sigat_app`. El directorio del socket y la contraseña se utilizan en la [configuración de Express](../backend/README.md#configuración-y-ejecución). Conservar el valor de `SIGAT_TMP` para administrar el clúster desde otra terminal.
 
 ### Pruebas SQL en una base separada
 
-Usa la misma terminal, con `SIGAT_TMP`, `PGHOST` y `PGPORT` del clúster que acabas de crear. Ejecuta cada vez en una base nueva. El prefijo `sigat_pruebas_` activa la protección del runner de pruebas y los fixtures solo se escriben en esa base temporal.
+Ejecutar en la misma terminal, con `SIGAT_TMP`, `PGHOST` y `PGPORT` del clúster anterior. Cada ejecución requiere una base recién migrada. La suite exige el prefijo `sigat_pruebas_` para cargar los datos de prueba y conserva esos datos en dicha base. Las comprobaciones usan conexiones independientes para verificar, entre otros aspectos, las esperas por bloqueos.
 
 ```bash
 test "${PGHOST:?}" = "${SIGAT_TMP:?}/socket"
@@ -49,28 +49,53 @@ python3 database/scripts/migrar.py "$SIGAT_SQL_TEST_DB"
 python3 database/tests/verificar.py "$SIGAT_SQL_TEST_DB"
 ```
 
-Cuando termines de probar Express y la base, detén únicamente el clúster temporal con `pg_ctl -D "${SIGAT_TMP:?}/pgdata" -m fast -w stop`.
+El procedimiento ejecuta los ocho grupos de pruebas de `database/tests/verificar.py`. Para detener el clúster temporal después de completar las comprobaciones, ejecutar `pg_ctl -D "${SIGAT_TMP:?}/pgdata" -m fast -w stop`.
 
-### Administración y migraciones
+### Roles y privilegios
 
-El bootstrap se ejecuta como administrador de PostgreSQL sobre una base dedicada e instala PostGIS si corresponde. Ajusta los permisos de conexión y del esquema `public` en esa base. `sigat_owner` es el propietario sin login. `sigat_migrator` es un rol de administración sin login que puede asumir explícitamente al propietario. El administrador habilita a un operador existente con `psql -X -w -d sigat_integration -v operador=nombre_del_operador -f database/scripts/habilitar_migrador.sql`. El script concede `CONNECT` directamente sobre la base elegida y permite asumir `sigat_owner` a través de `sigat_migrator` sin herencia automática. El operador ejecuta el runner con su propia conexión libpq. El runner asume `sigat_owner`, aplica una transacción por versión y comprueba orden y SHA-256 bajo un bloqueo de despliegue. Una segunda pasada reconoce todas las versiones ya aplicadas. Agrega nuevas versiones consecutivas para cambios posteriores.
+La inicialización (`bootstrap.sql`) requiere un administrador de PostgreSQL y una base dedicada. Instala PostGIS si corresponde y configura los permisos de conexión y del esquema `public` en esa base.
 
-`sigat_app` conecta por SCRAM y recibe `USAGE` en `sigat_api`, lectura sobre vistas públicas y ejecución de funciones expresamente concedidas. El runtime usa consultas parametrizadas. Los secretos del backend pertenecen a `backend/.env`, que está excluido de Git. Sincroniza la contraseña del rol con `DB_PASSWORD` mediante un canal privado. Si hay un proceso activo que ya cargó las variables, reinícialo con la nueva configuración. Tras rotar `JWT_SECRET`, los usuarios con tokens anteriores deben volver a iniciar sesión.
+| Rol | Responsabilidad |
+|---|---|
+| `sigat_owner` | Propietario de los objetos, sin inicio de sesión. |
+| `sigat_migrator` | Rol sin inicio de sesión que permite asumir explícitamente `sigat_owner`, sin herencia automática. |
+| `sigat_app` | Rol de aplicación autenticado mediante SCRAM. Recibe `USAGE` en `sigat_api`, lectura de vistas autorizadas y ejecución de funciones concedidas expresamente. |
+| `sigat_auth` | Rol sin inicio de sesión reservado para las funciones de consulta de identidad y emisión de sesiones. |
 
-Antes de actualizar una base existente, inspecciona sus objetos, crea un respaldo privado con `pg_dump -Fc` y verifica una restauración en otra base. Para actualizar desde V006, vuelve a ejecutar el bootstrap como administrador para provisionar `sigat_auth`. Después ejecuta el runner. V007 vuelve a comprobar la integridad y el manifiesto histórico sin reemplazar las seis versiones originales. Corrige cualquier inconsistencia informada con evidencia validada antes de reintentar. Los fixtures se cargan únicamente mediante la suite sobre una base recién migrada cuyo nombre empieza por `sigat_pruebas_`. La suite usa conexiones independientes y comprueba esperas de bloqueo, así que conserva datos de prueba en su base aislada.
+Para habilitar un operador existente, ejecutar como administrador el siguiente comando sobre la base aislada, con la conexión al clúster configurada:
+
+```sh
+psql -X -w -d sigat_integration -v operador=nombre_del_operador -f database/scripts/habilitar_migrador.sql
+```
+
+La habilitación concede `CONNECT` explícito sobre la base elegida y permite al operador asumir `sigat_owner` a través de `sigat_migrator`. El operador ejecuta las migraciones mediante su propia conexión libpq.
+
+La aplicación utiliza consultas parametrizadas. La contraseña de `sigat_app` y el secreto de Express se almacenan en `backend/.env`, excluido de Git. La contraseña del rol debe coincidir con `DB_PASSWORD` y se gestiona por un canal privado. Los cambios de configuración requieren reiniciar el proceso de Express que los haya cargado. La rotación de `JWT_SECRET` invalida los tokens emitidos con el secreto anterior.
+
+### Migraciones, respaldo y recuperación
+
+El ejecutor de migraciones asume `sigat_owner`, aplica una transacción por versión y verifica el orden y las huellas SHA-256 bajo un bloqueo por base. Una segunda ejecución reconoce las versiones aplicadas. Los cambios posteriores se agregan como nuevas versiones consecutivas.
+
+Antes de modificar una base existente, inspeccionar sus objetos, generar un respaldo privado con `pg_dump -Fc`, consultar el inventario con `pg_restore --list` y comprobar su restauración en una base separada.
+
+Para actualizar desde V006, volver a ejecutar `bootstrap.sql` como administrador a fin de provisionar `sigat_auth` y ejecutar después las migraciones. V007 verifica nuevamente la integridad y el manifiesto histórico y conserva las seis versiones previas. Si se detectan inconsistencias, corregir los datos a partir de evidencia validada antes de reintentar.
 
 ## Datos y cobertura
 
-La carga inicial incluye 33 comunas, municipalidades y límites comunales, 132 contactos, 33 registros de sedes con 30 ubicaciones publicables, 9 fotografías atribuidas, y 13 distritos INE del Censo 2017 de San Fernando. Los catálogos de aplicación mantienen los ocho IDs de áreas y las 16 subáreas de `1494058`.
+La carga inicial incluye 33 comunas, municipalidades y límites comunales, 132 contactos, 33 registros de sedes con 30 ubicaciones publicables, nueve fotografías atribuidas y 13 distritos del Censo 2017 del INE en San Fernando. Los catálogos conservan los ocho identificadores de área y las 16 subáreas de `1494058`. La carga inicial deja vacías las tablas de usuarios operativos, sesiones, zonas e inversiones.
 
-La migración V006 lee el archivo comprimido de [datos](datos/) y registra su procedencia. El runner comprueba el SHA-256 del artefacto. Para reconstruirlo desde el commit de frontend fijado en el script, ejecuta `python3 database/scripts/preparar_territorio.py`. Las tres sedes con discrepancias conservan sus referencias históricas. Una zona geográfica debe estar cubierta por el límite oficial vigente de su comuna. Se admite el borde común. Si el insumo atraviesa límites, debe dividirse en polígonos comunales validados antes de la carga. La base rechaza el polígono cruzado y no lo recorta. Las zonas genéricas siguen siendo compartidas y carecen de geometría. El catálogo operativo requiere fuentes aprobadas antes de dar de alta recursos. Las semillas dejan vacíos usuarios operativos, sesiones, zonas e inversiones.
+La migración V006 importa el [archivo territorial comprimido](datos/territorio.csv.gz) y registra su procedencia. El ejecutor valida el SHA-256 del archivo. Para reconstruirlo desde el commit de frontend fijado por el script, ejecutar `python3 database/scripts/preparar_territorio.py` desde la raíz. Los límites comunales corresponden a SMA/DPA 2023, las sedes a SUBDERE y los contactos a CPLT/SINIM, según la documentación de procedencia. Las fotografías conservan su autoría y licencia por archivo. Las tres sedes con discrepancias mantienen sus referencias históricas. [Fuentes y atribuciones](../frontend/src/data/territory/README.md)
+
+### Integridad territorial
+
+Las zonas genéricas son compartidas y carecen de geometría. El polígono de una zona geográfica debe quedar cubierto por el límite oficial vigente de su comuna. El borde común es admisible. Cuando un insumo cruza límites, dividirlo en polígonos comunales y validarlos antes de la carga. La base rechaza los polígonos que cruzan límites sin recortarlos. El catálogo operativo requiere fuentes aprobadas antes de dar de alta recursos.
 
 ## Integración con la API
 
-El catálogo y la ficha municipal ya consultan `sigat_api.municipalidades` en solo lectura con `sigat_app`. Los [contratos y pendientes HTTP](../backend/README.md#contratos-rest) se mantienen en la documentación del backend. Para probarlos usa `sigat_integration`. Ejecuta los ocho grupos de `database/tests/verificar.py` en una base temporal recién migrada, como en el procedimiento anterior.
+El catálogo y la ficha municipal consultan `sigat_api.municipalidades` en solo lectura con `sigat_app`. Las pruebas de conectividad HTTP se realizan sobre `sigat_integration`. El estado de las rutas se detalla en los [contratos REST](../backend/README.md#contratos-rest).
 
-- El repositorio de inversiones debe enviar la versión al editar. Los DTO SQL devuelven `version`. Se propone exponerla como ETag y recibirla en `If-Match`. La base distingue versión faltante (`SG428`), versión obsoleta (`SG412`) y conflicto de cancelación (`SG409`).
-- Un login dedicado de autenticación hereda `sigat_auth` con `INHERIT TRUE, SET FALSE`. Solo su conexión ejecuta `identidad_login` y `crear_sesion`. Express verifica bcrypt y pasa el UUID `revisionCredencial` a `crear_sesion`. El hash se usa solo para esa comprobación. La función devuelve `jti`, `iat` y `exp` para firmar el JWT.
-- La conexión `sigat_app` ejecuta `sesion_vigente(jti, sub)` y `revocar_sesion(jti, sub)`. La integración HTTP debe transmitir ambos claims desde el JWT verificado y conectar logout con la revocación individual. Falta configurar el login dedicado en el despliegue de Express.
-- Los montos unitarios son enteros seguros. `sigat_api.resumen` y `sigat_api.reporte_anual` devuelven montos agregados como cadenas decimales exactas. El resumen admite GeoJSON Polygon para computar solo ubicaciones verificadas.
-- La base aplica integridad, autorización de mutaciones, versiones, transiciones y auditoría. Express mantiene la validación HTTP, JWT, bcrypt, el enrutamiento y la traducción de errores. La integración HTTP debe llamar a las operaciones de `sigat_api` en vez de repetir sus transacciones.
+- **Control de versiones.** El repositorio de inversiones debe enviar la versión al editar. Las respuestas SQL incluyen `version`. Para HTTP se propone exponerla como ETag y recibirla en `If-Match`. La base distingue versión faltante (`SG428`), versión obsoleta (`SG412`) y conflicto de cancelación (`SG409`).
+- **Emisión de sesiones.** La cuenta dedicada de autenticación hereda `sigat_auth` con `INHERIT TRUE, SET FALSE`. Su conexión ejecuta `identidad_login` y `crear_sesion`. El contrato de integración prevé que Express verifique el hash con bcrypt y transmita el UUID `revisionCredencial` a `crear_sesion`. El hash se utiliza únicamente en la comprobación de la contraseña. La función devuelve `jti`, `iat` y `exp` para firmar el JWT.
+- **Validación y revocación.** `sigat_app` ejecuta `sesion_vigente(jti, sub)` y `revocar_sesion(jti, sub)`. La integración HTTP debe transmitir ambos campos del JWT verificado y conectar el cierre de sesión con la revocación individual. Queda pendiente configurar la cuenta dedicada de autenticación en Express.
+- **Montos y resúmenes.** Los montos unitarios son enteros seguros. `sigat_api.resumen` y `sigat_api.reporte_anual` devuelven montos agregados como cadenas decimales exactas. El resumen admite GeoJSON Polygon y computa únicamente ubicaciones verificadas cuando se aplica ese filtro.
+- **Responsabilidades.** La base aplica integridad, autorización de escrituras, control de versiones, transiciones y auditoría. Express se encarga de la validación HTTP, JWT, bcrypt, el enrutamiento y la traducción de errores. La conexión HTTP debe delegar las transacciones a las operaciones de `sigat_api`.
