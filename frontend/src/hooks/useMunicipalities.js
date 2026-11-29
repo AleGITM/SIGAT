@@ -1,23 +1,31 @@
 import { useEffect, useState } from "react";
 import { readMunicipalities } from "../services/municipalities.js";
 
+function startQuery(cut) {
+  return { query: { cut }, status: cut === null ? "idle" : "loading" };
+}
+
 export default function useMunicipalities(cut) {
-  const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState(null);
+  const [state, setState] = useState(() => startQuery(cut));
+  const { query, status, data } = state;
+
+  // Volver al mismo CUT después de otra selección inicia una consulta distinta.
+  if (query.cut !== cut) setState(startQuery(cut));
 
   useEffect(() => {
-    if (cut === null) return;
+    if (query.cut === null) return;
 
     const controller = new AbortController();
-    readMunicipalities(cut, controller.signal).then((data) => {
-      if (!controller.signal.aborted) setResult({ cut, attempt, status: "ready", data });
-    }).catch(() => {
-      if (!controller.signal.aborted) setResult({ cut, attempt, status: "error" });
-    });
+    const finish = (result) => {
+      if (controller.signal.aborted) return;
+      setState((current) => current.query === query ? { query, ...result } : current);
+    };
+    readMunicipalities(query.cut, controller.signal).then(
+      (data) => finish({ status: "ready", data }),
+      () => finish({ status: "error" }),
+    );
     return () => controller.abort();
-  }, [cut, attempt]);
+  }, [query]);
 
-  if (cut === null) return { status: "idle" };
-  const current = result?.cut === cut && result?.attempt === attempt ? result : { status: "loading" };
-  return { ...current, retry: () => setAttempt((value) => value + 1) };
+  return { status, data, retry: () => setState(startQuery(cut)) };
 }
