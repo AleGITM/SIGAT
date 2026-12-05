@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CircleMarker, GeoJSON, MapContainer, Marker, TileLayer, Tooltip, useMap } from "react-leaflet";
 import L from "leaflet";
 import { getMunicipalBuildingPoint, getRecordPoint, communes, regionBounds } from "../../data/territory";
@@ -45,16 +45,17 @@ function municipalityIcon(municipality) {
 
 function Boundaries({ data, selectedId, onSelect, interactive }) {
   const ref = useRef(null);
+  const selectCommune = useEffectEvent(onSelect);
   useEffect(() => {
     if (!interactive) return;
     const disposers = [];
     ref.current.eachLayer((layer) => {
-      const select = () => onSelect(layer.feature.properties.codigo);
+      const select = () => selectCommune(layer.feature.properties.codigo);
       layer.on("click", select);
       disposers.push(() => layer.off("click", select));
     });
     return () => disposers.forEach((dispose) => dispose());
-  }, [data, interactive, onSelect]);
+  }, [data, interactive]);
   return <GeoJSON ref={ref} data={data} pmIgnore snapIgnore
     style={(feature) => ({ color: feature.properties.codigo === selectedId ? "#176b69" : "#718da2", weight: feature.properties.codigo === selectedId ? 2.5 : 1, fillColor: "#176b69", fillOpacity: feature.properties.codigo === selectedId ? 0.15 : 0.035 })}
     onEachFeature={(feature, layer) => { layer.options.pmIgnore = true; layer.options.snapIgnore = true; layer.bindTooltip(feature.properties.nombre, { sticky: true }); }} />;

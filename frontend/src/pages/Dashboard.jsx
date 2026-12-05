@@ -26,7 +26,7 @@ export default function Dashboard() {
   filters.area = params.get("area") ?? params.get("categoria") ?? "";
   const regionalRecords = territorialRecords(data);
   const territorial = filters.comuna ? regionalRecords.filter((item) => item.comunaId === filters.comuna) : regionalRecords;
-  const analysis = buildDashboardAnalysis(data, filters, zones);
+  const analysis = buildDashboardAnalysis(data, filters, zones, regionalRecords);
   const unlocated = analysis.zone ? territorial.filter((item) => !getRecordPoint(item)).length : 0;
   const chart = ["barras", "distribucion", "linea"].includes(params.get("grafico")) ? params.get("grafico") : "barras";
   const graph = chart === "linea" && analysis.grouping !== "anual" ? "barras" : chart;

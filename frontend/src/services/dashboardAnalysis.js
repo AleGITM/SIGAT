@@ -1,10 +1,10 @@
 import { municipalities } from "../data/territory.js";
 import { recordsInGeometry, territorialRecords } from "./territorialAnalysis.js";
 
-export function buildDashboardAnalysis(data, filters = {}, zones = []) {
+export function buildDashboardAnalysis(data, filters = {}, zones = [], regionalRecords = territorialRecords(data)) {
   const zone = filters.analisis ? zones.find((item) => item.id === filters.analisis) : null;
   const missingZone = Boolean(filters.analisis && !zone);
-  let records = missingZone || (filters.region && filters.region !== "06") ? [] : territorialRecords(data);
+  let records = missingZone || (filters.region && filters.region !== "06") ? [] : regionalRecords;
   if (zone) records = recordsInGeometry(records, zone.geometry);
   records = records.filter((record) => (!filters.comuna || record.comunaId === filters.comuna)
     && (!filters.area || String(record.categoria_id) === String(filters.area))
