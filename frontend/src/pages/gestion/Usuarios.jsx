@@ -3,7 +3,7 @@ import { PERMISSIONS, ROLE_LABELS, hasPermission } from "../../config/permission
 import useDemoData from "../../hooks/useDemoData";
 import useRouteFilters from "../../hooks/useRouteFilters";
 import { normalizeText } from "../../utils/normalizeText";
-import { Badge, DataTable, Dialog, Filters, ModuleHeader } from "../../components/workspace/Workspace";
+import { Badge, DataTable, FilteredEmpty, Dialog, Filters, ModuleHeader } from "../../components/workspace/Workspace";
 import { municipalityName } from "../../data/territory";
 
 const permissionLabels = {
@@ -21,7 +21,7 @@ export default function Usuarios() {
   return <section className="sigat-workspace">
     <ModuleHeader eyebrow="Administración" title="Usuarios y permisos" description="Consulta las cuentas de ejemplo y los permisos derivados de cada rol, sin cambiar las reglas de autorización." />
     <Filters {...{ params, setFilter, clearFilters }} searchLabel="Buscar nombre o correo" fields={[{ name: "rol", label: "Rol", options: Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label })) }]} />
-    <DataTable rows={rows} caption="Usuarios y roles asignados" columns={[
+    <DataTable rows={rows} empty={<FilteredEmpty onClear={clearFilters} />} caption="Usuarios y roles asignados" columns={[
       { label: "Usuario", render: (user) => <><strong>{user.nombre}</strong><small>{user.email}</small></> },
       { label: "Rol", render: (user) => ROLE_LABELS[user.role] },
       { label: "Municipalidad", render: (user) => municipalityName(user.comunaId) },

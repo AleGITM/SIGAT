@@ -45,15 +45,15 @@ export default function FichaDistrito({ distrito, tituloRef, onBack, backLabel }
         </Suspense>
       </section>
     </div>
-    <section className="zt-panel zt-demo-resources">
+    {distrito.recursos.length > 0 && <section className="zt-panel zt-demo-resources">
       <div className="zt-resource-heading">
         <div><h3>Recursos asociados · Demostración</h3><p>{demostracion.advertencia}</p></div>
-        <strong>{money.format(distrito.monto)}</strong>
+        {distrito.monto > 0 && <strong>{money.format(distrito.monto)}</strong>}
       </div>
-      {distrito.recursos.length ? <ul>{distrito.recursos.map((recurso) => <li key={recurso.id}>
+      <ul>{distrito.recursos.map((recurso) => <li key={recurso.id}>
         <div><strong>{recurso.nombre}</strong><small>{recurso.categoria} · {recurso.anio} · {recurso.id}</small></div>
-        <span>{money.format(recurso.monto)}</span>
-      </li>)}</ul> : <p className="zt-no-resources">Sin recursos de ejemplo asociados. Esto no indica ausencia de inversión pública real.</p>}
-    </section>
+        {recurso.monto > 0 && <span>{money.format(recurso.monto)}</span>}
+      </li>)}</ul>
+    </section>}
   </div>;
 }

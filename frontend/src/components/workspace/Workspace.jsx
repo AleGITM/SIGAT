@@ -4,11 +4,17 @@ import DialogBase from "./DialogBase";
 import "./Workspace.css";
 
 export function ModuleHeader({ eyebrow, title, description, children }) {
-  return <header className="ws-heading"><div>{eyebrow && <p className="ws-eyebrow">{eyebrow}</p>}<h1>{title}</h1><p>{description}</p></div><div className="ws-heading-actions">{children}</div></header>;
+  return <header className="ws-heading"><div>{eyebrow && <p className="ws-eyebrow">{eyebrow}</p>}<h1>{title}</h1>{description && <p>{description}</p>}</div>{children && <div className="ws-heading-actions">{children}</div>}</header>;
 }
 
+const badgeTones = {
+  Alta: "critical", Media: "warning", Baja: "neutral",
+  Pendiente: "warning", Suspendido: "warning", "En formulación": "neutral",
+  Cancelado: "critical", Rechazada: "critical", Inactiva: "muted",
+};
+
 export function Badge({ value }) {
-  const tone = ["Alta", "Pendiente", "Suspendido"].includes(value) ? "warning" : ["Cancelado", "Rechazada", "Inactiva"].includes(value) ? "muted" : "positive";
+  const tone = badgeTones[value] ?? "positive";
   return <span className={`ws-badge ws-badge-${tone}`}>{value}</span>;
 }
 
@@ -19,10 +25,10 @@ export function AreaLabel({ areas, id }) {
 
 export function Filters({ params, setFilter, clearFilters, fields, searchLabel = "Buscar por nombre", children }) {
   return <form className="ws-filters" onSubmit={(event) => event.preventDefault()} aria-label="Filtros del listado">
-    <label className="ws-search">{searchLabel}<input type="search" placeholder="Escribe para buscar…" value={params.get("buscar") ?? ""} onChange={(event) => setFilter("buscar", event.target.value)} /></label>
+    <label className="ws-search">{searchLabel}<input type="search" value={params.get("buscar") ?? ""} onChange={(event) => setFilter("buscar", event.target.value)} /></label>
     {fields.map(({ name, label, options }) => <label key={name}>{label}<select value={params.get(name) ?? ""} onChange={(event) => setFilter(name, event.target.value)}><option value="">Todas las opciones</option>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>)}
     {children}
-    <button type="button" className="ws-button ws-secondary" onClick={clearFilters}>Limpiar</button>
+    <button type="button" className="ws-button ws-secondary" onClick={clearFilters}>Limpiar filtros</button>
   </form>;
 }
 
@@ -32,10 +38,9 @@ export function FilteredEmpty({ onClear }) {
 
 export function DataTable({ columns, rows, caption, empty = null }) {
   if (!rows.length) return empty;
-
   return <div className="ws-table-scroll" role="region" aria-label={caption} tabIndex={0}>
-    <table className="ws-table"><caption className="sr-only">{caption}</caption><thead><tr>{columns.map((column) => <th scope="col" key={column.label}>{column.label}</th>)}</tr></thead><tbody>
-      {rows.map((row) => <tr key={row.key ?? row.id}>{columns.map((column) => <td key={column.label} data-label={column.label}>{column.render(row)}</td>)}</tr>)}
+    <table className="ws-table" role="table"><caption className="sr-only">{caption}</caption><thead role="rowgroup"><tr role="row">{columns.map((column) => <th role="columnheader" scope="col" key={column.label}>{column.label}</th>)}</tr></thead><tbody role="rowgroup">
+      {rows.map((row) => <tr role="row" key={row.key ?? row.id}>{columns.map((column) => <td role="cell" key={column.label} data-label={column.label}><div>{column.render(row)}</div></td>)}</tr>)}
     </tbody></table>
   </div>;
 }

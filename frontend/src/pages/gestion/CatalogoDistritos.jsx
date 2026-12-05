@@ -3,7 +3,7 @@ import { districts, districtTypes } from "../../data/districts";
 import useRouteFilters from "../../hooks/useRouteFilters";
 import { surface } from "../../utils/format";
 import { normalizeText } from "../../utils/normalizeText";
-import { DataTable, Filters, ModuleHeader } from "../../components/workspace/Workspace";
+import { DataTable, FilteredEmpty, Filters, ModuleHeader } from "../../components/workspace/Workspace";
 
 export default function CatalogoDistritos() {
   const { pathname, search } = useLocation();
@@ -12,7 +12,7 @@ export default function CatalogoDistritos() {
   return <section className="sigat-workspace">
     <ModuleHeader eyebrow="Administración" title="Administrar zonas" description="Revisa el catálogo territorial de San Fernando y consulta la ficha de cada distrito." />
     <Filters {...{ params, setFilter, clearFilters }} searchLabel="Buscar nombre o código" fields={[{ name: "tipo", label: "Tipo de distrito", options: Object.entries(districtTypes).map(([value, label]) => ({ value, label })) }]} />
-    <DataTable rows={rows} caption="Catálogo de distritos censales" columns={[
+    <DataTable rows={rows} empty={<FilteredEmpty onClear={clearFilters} />} caption="Catálogo de distritos censales" columns={[
       { label: "Distrito", render: (zone) => <strong>{zone.nombre}</strong> },
       { label: "Código", render: (zone) => zone.codigo },
       { label: "Comuna", render: () => "San Fernando" },

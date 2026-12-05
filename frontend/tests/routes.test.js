@@ -113,7 +113,10 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     assert.equal(((await render("/zonas?tipo=RURAL", null)).match(/class="zt-card"/g) ?? []).length, (await server.ssrLoadModule("/src/data/districts.js")).districts.filter((zone) => zone.tipo === "RURAL").length);
     const district = await render("/zonas?distrito=630107", null, Zonas);
     assert.ok(district.includes("Ficha territorial"));
-    assert.ok(district.includes("Recursos asociados · Demostración"));
+    assert.ok(!district.includes("Recursos asociados · Demostración"));
+    assert.ok(!district.includes("$0"));
+    const districtWithRecords = await render("/zonas?distrito=630101", null, Zonas);
+    assert.ok(districtWithRecords.includes("Recursos asociados · Demostración"));
     assert.ok(!Object.hasOwn((await server.ssrLoadModule("/src/data/districts.js")).districts[0], "recursos"));
     const region = await render("/mapa", null);
     assert.ok(region.includes('href="/zonas"'));
@@ -170,9 +173,15 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
       assert.ok(!emptyDashboard.includes("<canvas"));
       assert.ok(!emptyDashboard.includes('class="dash-panel"'));
     }
+    const reportsWithoutMatches = await render("/reportes?comuna=06102", { role: ROLES.CONSULTOR });
+    assert.ok(reportsWithoutMatches.includes("No hay coincidencias"));
+    for (const fragment of ["$0", "<canvas", "report-indicators", "Detalle anual", "Trimestral"]) assert.ok(!reportsWithoutMatches.includes(fragment), fragment);
     const managementWithoutMatches = await render("/gestion/recursos?buscar=sin-coincidencias", { role: ROLES.ADMIN });
     assert.ok(managementWithoutMatches.includes("No hay coincidencias"));
     assert.ok(managementWithoutMatches.includes("Solicitudes de cancelación"));
+    const queryWithoutMatches = await render("/recursos?buscar=sin-coincidencias", null);
+    assert.ok(queryWithoutMatches.includes("Limpiar filtros"));
+    assert.ok(!queryWithoutMatches.includes("$0"));
     const municipalWithoutMatches = await renderCard(selected, "pestana=registros&anio=1900", demoData);
     assert.ok(municipalWithoutMatches.includes("No hay registros que coincidan"));
     assert.ok(municipalWithoutMatches.includes("Limpiar filtros"));

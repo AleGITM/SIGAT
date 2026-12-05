@@ -3,7 +3,7 @@ import { useAuth } from "../../context/useAuth";
 import useDemoData, { demoActions } from "../../hooks/useDemoData";
 import useRouteFilters from "../../hooks/useRouteFilters";
 import { normalizeText } from "../../utils/normalizeText";
-import { AreaLabel, Badge, DataTable, Dialog, Filters, ModuleHeader } from "../../components/workspace/Workspace";
+import { AreaLabel, Badge, DataTable, FilteredEmpty, Dialog, Filters, ModuleHeader } from "../../components/workspace/Workspace";
 
 export default function Areas() {
   const data = useDemoData();
@@ -19,7 +19,7 @@ export default function Areas() {
     <p className="ws-note">Las subáreas son un catálogo controlado y provisional, pendiente de validar con los datasets. Desactivar un área para nuevas asignaciones conserva sus referencias históricas.</p>
     {message && <p className="ws-feedback" role="status">{message}</p>}
     <Filters {...{ params, setFilter, clearFilters }} searchLabel="Buscar área o subárea" fields={[{ name: "estado", label: "Estado", options: [{ value: "true", label: "Activas" }, { value: "false", label: "Inactivas" }] }]} />
-    <DataTable rows={rows} caption="Catálogo de ocho áreas y sus subáreas" columns={[
+    <DataTable rows={rows} empty={<FilteredEmpty onClear={clearFilters} />} caption="Catálogo de ocho áreas y sus subáreas" columns={[
       { label: "Área", render: (area) => <AreaLabel areas={data.areas} id={area.id} /> },
       { label: "Subáreas provisionales", render: (area) => <ul className="ws-subareas-list">{area.subareas.map((sub) => <li key={sub.id}>{sub.nombre}{!sub.activa && " · Inactiva"}</li>)}</ul> },
       { label: "Estado", render: (area) => <Badge value={area.activa ? "Activa" : "Inactiva"} /> },

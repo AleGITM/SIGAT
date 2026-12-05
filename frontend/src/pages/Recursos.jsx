@@ -6,13 +6,15 @@ import useRouteFilters from "../hooks/useRouteFilters";
 import { communes, communeName } from "../data/territory";
 import { normalizeText } from "../utils/normalizeText";
 import { money } from "../utils/format";
-import { AreaLabel, Badge, DataTable, Dialog, Filters, ModuleHeader } from "../components/workspace/Workspace";
+import { AreaLabel, Badge, DataTable, Dialog, FilteredEmpty, Filters, ModuleHeader } from "../components/workspace/Workspace";
 
 export default function Recursos() {
   const data = useDemoData();
   const { params, setFilter, resetFilters } = useRouteFilters("consulta-recursos");
   const [selected, setSelected] = useState(null);
-  const kind = params.get("vista") === "proyectos" ? "proyectos" : "recursos";
+  const availableKinds = ["recursos", "proyectos"].filter((type) => data[type].length > 0);
+  const requestedKind = params.get("vista") === "proyectos" ? "proyectos" : "recursos";
+  const kind = data[requestedKind].length ? requestedKind : availableKinds[0] ?? requestedKind;
   const isResource = kind === "recursos";
   const clearFilters = () => resetFilters({ vista: kind });
   const rows = data[kind].filter((item) => normalizeText(item.nombre).includes(normalizeText(params.get("buscar")))
@@ -27,14 +29,14 @@ export default function Recursos() {
     ...(isResource ? [{ name: "zona", label: "Zona", options: data.zonas.map((item) => ({ value: item.id, label: item.nombre })) }] : []),
   ];
   return <section className="sigat-workspace">
-    <ModuleHeader eyebrow="Consulta territorial" title="Recursos y proyectos" description="Explora asignaciones y proyectos por comuna, área y zona. Consulta el detalle sin perder los filtros del listado." />
-    <nav className="ws-tabs" aria-label="Tipo de consulta">
+    <ModuleHeader eyebrow="Consulta territorial" title="Recursos y proyectos" />
+    {availableKinds.length > 1 && <nav className="ws-tabs" aria-label="Tipo de consulta">
       <Link to={tabUrl("recursos")} aria-current={isResource ? "page" : undefined}>Recursos</Link>
       <Link to={tabUrl("proyectos")} aria-current={!isResource ? "page" : undefined}>Proyectos</Link>
-    </nav>
-    <Filters {...{ params, setFilter, clearFilters, fields }} searchLabel={isResource ? "Buscar recurso" : "Buscar proyecto"} />
-    <p className="ws-summary" role="status">{rows.length} {kind} encontrados · {isResource ? "Monto asignado" : "Presupuesto"}: <strong>{money.format(total)}</strong></p>
-    <DataTable caption={isResource ? "Recursos territoriales" : "Proyectos municipales"} rows={rows} columns={[
+    </nav>}
+    {availableKinds.length > 0 && <Filters {...{ params, setFilter, clearFilters, fields }} searchLabel={isResource ? "Buscar recurso" : "Buscar proyecto"} />}
+    {rows.length > 0 && <p className="ws-summary" role="status">{rows.length} {kind}{total > 0 && <> · {isResource ? "Monto asignado" : "Presupuesto"} <strong>{money.format(total)}</strong></>}</p>}
+    <DataTable caption={isResource ? "Recursos territoriales" : "Proyectos municipales"} rows={rows} empty={availableKinds.length > 0 && <FilteredEmpty onClear={clearFilters} />} columns={[
       { label: isResource ? "Recurso" : "Proyecto", render: (item) => <strong>{item.nombre}</strong> },
       { label: "Comuna", render: (item) => communeName(item.comunaId) },
       { label: "Área", render: (item) => <AreaLabel areas={data.areas} id={item.categoria_id} /> },
