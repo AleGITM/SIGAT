@@ -158,3 +158,80 @@ test("A → B → A descarta el error anterior y cancela la consulta de B", { ti
   await browser.waitForText("COMUNA 06101");
   assert.ok(!await browser.evaluate('document.body.innerText.includes("COMUNA 06106")'));
 });
+
+async function mapPosition(browser) {
+  return browser.evaluate(`(() => {
+    const map = document.querySelector(".regional-leaflet-map");
+    const markers = ["Municipalidad de Rancagua", "Municipalidad de San Fernando"].map(
+      (name) => map?.querySelector('.municipal-marker[title="' + name + '"]')
+    );
+    if (markers.some((marker) => !marker)) return null;
+    const { x, y } = map.getBoundingClientRect();
+    return markers.flatMap((marker) => {
+      const position = marker.getBoundingClientRect();
+      return [Math.round(position.x - x), Math.round(position.y - y)];
+    });
+  })()`);
+}
+
+async function changeMapPosition(browser) {
+  const initial = await waitFor(() => mapPosition(browser), "No se cargaron los marcadores");
+  await browser.evaluate('document.querySelector(".leaflet-control-zoom-in").click()');
+  const zoomed = await waitFor(async () => {
+    const position = await mapPosition(browser);
+    return position && position[2] - position[0] !== initial[2] - initial[0] && position;
+  }, "El zoom no cambió");
+  const { x, y } = await browser.evaluate(`(() => {
+    const map = document.querySelector(".regional-leaflet-map");
+    map.scrollIntoView({ block: "center" });
+    const bounds = map.getBoundingClientRect();
+    return { x: Math.round(bounds.left + bounds.width / 2), y: Math.round(bounds.top + bounds.height / 2) };
+  })()`);
+  await browser.send("Input.dispatchMouseEvent", { type: "mousePressed", button: "left", x, y, clickCount: 1 });
+  for (const distance of [15, 30, 45, 60]) {
+    await browser.send("Input.dispatchMouseEvent", { type: "mouseMoved", buttons: 1, x: x + distance, y });
+  }
+  await browser.send("Input.dispatchMouseEvent", { type: "mouseReleased", button: "left", x: x + 60, y, clickCount: 1 });
+  return waitFor(async () => {
+    const position = await mapPosition(browser);
+    const settled = await browser.evaluate('!document.querySelector(".leaflet-pan-anim")');
+    return settled && position && position[0] !== zoomed[0] && position;
+  }, "El mapa no se desplazó");
+}
+
+async function assertMapPosition(browser, expected) {
+  await waitFor(async () => {
+    const position = await mapPosition(browser);
+    return position?.every((value, index) => Math.abs(value - expected[index]) <= 2);
+  }, "No se restauraron el centro y el zoom anteriores");
+}
+
+test("Atrás y Adelante conservan el encuadre ajustado después de elegir comuna", { timeout: 45_000 }, async (t) => {
+  const browser = await openChrome(t);
+  await browser.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await browser.send("Page.navigate", { url: new URL("/mapa", origin).href });
+  await browser.waitForText("33 de 33 comunas");
+  await browser.select("06101");
+  await browser.waitForText("COMUNA 06101");
+  const position = await changeMapPosition(browser);
+  await browser.evaluate("history.back()");
+  await browser.waitForText("33 de 33 comunas");
+  await browser.evaluate("history.forward()");
+  await browser.waitForText("COMUNA 06101");
+  await assertMapPosition(browser, position);
+});
+
+test("Volver al mapa desde el Dashboard abierto por el menú restaura la ficha y el encuadre", { timeout: 45_000 }, async (t) => {
+  const browser = await openChrome(t);
+  await browser.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  const path = "/mapa?municipio=06101&pestana=contacto";
+  await browser.send("Page.navigate", { url: new URL(path, origin).href });
+  await browser.waitForText("COMUNA 06101");
+  const position = await changeMapPosition(browser);
+  await browser.evaluate('document.querySelector(".site-nav a[href=\'/\']").click()');
+  await browser.waitForText("Volver al mapa");
+  await browser.evaluate('Array.from(document.links).find((link) => link.textContent === "Volver al mapa").click()');
+  await browser.waitForText("Mapa territorial");
+  assert.equal(await browser.evaluate("location.pathname + location.search"), path);
+  await assertMapPosition(browser, position);
+});

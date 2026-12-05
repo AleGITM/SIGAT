@@ -170,6 +170,9 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
       assert.ok(!emptyDashboard.includes("<canvas"));
       assert.ok(!emptyDashboard.includes('class="dash-panel"'));
     }
+    const municipalWithoutMatches = await renderCard(selected, "pestana=registros&anio=1900", demoData);
+    assert.ok(municipalWithoutMatches.includes("No hay registros que coincidan"));
+    assert.ok(municipalWithoutMatches.includes("Limpiar filtros"));
     const recordFixture = structuredClone(demoData);
     recordFixture.recursos[0].ubicacion = { type: "Point", coordinates: municipalities.find((item) => item.id === "06301").edificio.coordinates, verificada: true, fuente: "https://example.org/test-fixture" };
     const fixtureHtml = await render("/mapa", null, () => React.createElement(MunicipalityCard, { municipality: municipalities.find((item) => item.id === "06301"), data: recordFixture, params: new URLSearchParams("pestana=registros"), setFilter: () => {}, onClearFilters: () => {}, onLocateBuilding: () => {}, onLocateRecord: () => {} }));
