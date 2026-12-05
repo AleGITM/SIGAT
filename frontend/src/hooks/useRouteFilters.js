@@ -1,25 +1,26 @@
-import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useEffect } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
+import { resolveRouteFilters, updateRouteFilters } from "../utils/routeFilters";
 
-function readSaved(key) {
-  try { return JSON.parse(sessionStorage.getItem(`sigat.filters.${key}`) ?? "{}"); }
-  catch { return {}; }
-}
+const emptyDefaults = {};
 
-// La URL prevalece; solo se recuerdan filtros, nunca credenciales ni registros.
-export default function useRouteFilters(key, defaults = {}) {
-  const [saved] = useState(() => ({ ...defaults, ...readSaved(key) }));
-  const [params, setParams] = useSearchParams(saved);
+export default function useRouteFilters(key, defaults = emptyDefaults) {
+  const { search, state } = useLocation();
+  const [, setSearchParams] = useSearchParams();
+  const params = resolveRouteFilters(search, defaults);
+  const serialized = params.toString();
+  const rememberFilters = state?.rememberFilters !== false;
+
   useEffect(() => {
-    try { sessionStorage.setItem(`sigat.filters.${key}`, JSON.stringify(Object.fromEntries(params))); }
-    catch { /* La navegación sigue funcionando sin almacenamiento disponible. */ }
-  }, [key, params]);
-  const setFilter = (name, value) => setParams((current) => {
-    const next = new URLSearchParams(current);
-    if (value) next.set(name, value); else next.delete(name);
-    return next;
-  }, { replace: true });
-  const resetFilters = (values = defaults) => setParams(values, { replace: true });
-  const clearFilters = () => resetFilters();
-  return { params, setFilter, clearFilters, resetFilters };
+    if (!rememberFilters) return;
+    try { sessionStorage.setItem(`sigat.route.${key}`, serialized); }
+    catch { /* La URL sigue disponible sin almacenamiento de sesión. */ }
+  }, [key, serialized, rememberFilters]);
+
+  const resetFilters = (values = defaults, { replace = true, state: nextState = state } = {}) => {
+    setSearchParams(values, { replace, state: nextState, preventScrollReset: true });
+  };
+  const setFilters = (changes, options) => resetFilters(updateRouteFilters(params, changes), options);
+  const setFilter = (name, value, options) => setFilters({ [name]: value }, options);
+  return { params, setFilter, setFilters, clearFilters: () => resetFilters(), resetFilters };
 }

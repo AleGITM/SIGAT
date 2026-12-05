@@ -1,17 +1,16 @@
 
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter } from "react-router-dom";
+import { createBrowserRouter, RouterProvider, ScrollRestoration } from "react-router-dom";
 import App from "./App";
 import AuthProvider from "./context/AuthContext.jsx";
 import "./index.css";
 
+const router = createBrowserRouter([{
+  path: "*",
+  element: <AuthProvider><App /><ScrollRestoration /></AuthProvider>,
+}]);
+
 ReactDOM.createRoot(document.getElementById("root")).render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-      <App />
-      </AuthProvider>
-    </BrowserRouter>
-  </React.StrictMode>
+  <React.StrictMode><RouterProvider router={router} /></React.StrictMode>,
 );

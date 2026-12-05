@@ -7,12 +7,12 @@ import { money, number, surface } from "../../utils/format";
 
 const ZonaMapa = lazy(() => import("./ZonaMapa"));
 
-export default function FichaDistrito({ distrito, tituloRef, onBack }) {
+export default function FichaDistrito({ distrito, tituloRef, onBack, backLabel }) {
   const fuenteNombres = territorio.fuentes.find((fuente) => fuente.id === "nombres");
 
   return <div className="zt-detail">
     <button type="button" className="zt-button zt-secondary" onClick={onBack}>
-      <ArrowLeft size={16} aria-hidden="true" />Volver a los resultados
+      <ArrowLeft size={16} aria-hidden="true" />{backLabel}
     </button>
     <div className="zt-detail-heading">
       <div>

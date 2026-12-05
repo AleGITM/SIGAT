@@ -1,6 +1,6 @@
 import ChartPanel from "../components/charts/ChartPanel";
 import useReducedMotion from "../hooks/useReducedMotion";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Bar, Doughnut, Line } from "react-chartjs-2";
 import useDemoData from "../hooks/useDemoData";
 import useAnalysisZones from "../hooks/useAnalysisZones";
@@ -18,6 +18,8 @@ export default function Dashboard() {
   const data = useDemoData();
   const { zones } = useAnalysisZones();
   const { params, setFilter, resetFilters } = useRouteFilters("dashboard");
+  const { state } = useLocation();
+  const navigate = useNavigate();
   const reduced = useReducedMotion();
   const filters = Object.fromEntries(params);
   filters.area = params.get("area") ?? params.get("categoria") ?? "";
@@ -35,10 +37,15 @@ export default function Dashboard() {
   };
   const changeArea = (value) => { const next = new URLSearchParams(params); next.delete("categoria"); if (value) next.set("area", value); else next.delete("area"); resetFilters(next); };
   const clear = () => { const next = new URLSearchParams(params); ["area", "categoria", "anio", "zona", "indicador", "vista", "grafico"].forEach((key) => next.delete(key)); resetFilters(next); };
-  const back = analysis.zone ? `/mapa?modo=analizar&zona=${analysis.zone.id}` : filters.comuna ? `/mapa?municipio=${encodeURIComponent(filters.comuna)}` : "/mapa";
+  const back = state?.mapOrigin ?? (analysis.zone ? `/mapa?modo=analizar&zona=${analysis.zone.id}` : filters.comuna ? `/mapa?municipio=${encodeURIComponent(filters.comuna)}` : "/mapa");
+  const returnToMap = (event) => {
+    if (!state?.mapOrigin || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    navigate(-1);
+  };
   const resourceZones = new Set(analysis.resourceRecords.map((item) => item.zona_id).filter(Boolean)).size;
   return <section className="sigat-dashboard sigat-workspace" aria-label="Análisis territorial">
-    <ModuleHeader eyebrow="Panorama territorial" title="Dashboard" description="Analiza los registros disponibles por territorio, área y período."><Link className="ws-button ws-secondary" to={back}>Volver al mapa</Link></ModuleHeader>
+    <ModuleHeader eyebrow="Panorama territorial" title="Dashboard" description="Analiza los registros disponibles por territorio, área y período."><Link className="ws-button ws-secondary" to={back} onClick={returnToMap}>Volver al mapa</Link></ModuleHeader>
     {analysis.zone && <div className="dash-territorial-context"><strong>{analysis.zone.nombre}</strong><span>Solo registros con ubicación verificada dentro del polígono</span><button className="ws-button ws-secondary" type="button" onClick={() => setFilter("analisis", "")}>Quitar zona del análisis</button></div>}
     <form className="ws-filters dashboard-filters" onSubmit={(event) => event.preventDefault()} aria-label="Filtros del Dashboard">
       <label>Territorio<select name="comuna" value={filters.comuna ?? ""} onChange={(event) => setFilter("comuna", event.target.value)}><option value="">Región de O’Higgins</option>{municipalities.map((item) => <option key={item.id} value={item.id}>{item.nombre} · {item.id}</option>)}</select></label>
