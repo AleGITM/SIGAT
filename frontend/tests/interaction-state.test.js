@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { hasDraftChanges } from "../src/utils/formDraft.js";
 import { resolveRouteFilters, savedRoute, updateRouteFilters } from "../src/utils/routeFilters.js";
 
 test("la URL explícita se interpreta completa y sin rellenar filtros omitidos", () => {
@@ -16,4 +17,11 @@ test("limpiar filtros de análisis conserva el territorio y las pestañas", () =
   assert.equal(reset.toString(), "municipio=06301&pestana=registros");
   assert.equal(context.get("area"), "4");
   assert.equal(updateRouteFilters(reset, { area: 0 }).get("area"), "0");
+});
+
+test("un formulario restaurado a sus valores iniciales se considera intacto", () => {
+  const initial = { nombre: "Plaza", categoria_id: 4, anio: 2026, descripcion: null };
+  assert.equal(hasDraftChanges(initial, { ...initial, anio: "2026", descripcion: "" }), false);
+  assert.equal(hasDraftChanges(initial, { ...initial, categoria_id: "5" }), true);
+  assert.equal(hasDraftChanges(initial, { ...initial, nombre: "" }), true);
 });

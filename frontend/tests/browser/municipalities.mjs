@@ -235,3 +235,50 @@ test("Volver al mapa desde el Dashboard abierto por el menú restaura la ficha y
   assert.equal(await browser.evaluate("location.pathname + location.search"), path);
   await assertMapPosition(browser, position);
 });
+
+test("el funcionario solo edita su comuna desde el detalle y su borrador se protege al salir", { timeout: 45_000 }, async (t) => {
+  const browser = await openChrome(t);
+  const path = "/gestion/recursos";
+  await browser.send("Page.navigate", { url: new URL(path, origin).href });
+  await browser.waitForText("Credenciales ficticias de prueba");
+  await browser.evaluate(`(() => {
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+    for (const [selector, value] of Object.entries({
+      "#login-email": "funcionario@sigat.example",
+      "#login-password": "DemoFuncionario2026!",
+    })) {
+      const input = document.querySelector(selector);
+      setValue.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  })()`);
+  await browser.evaluate('document.querySelector("button.login-submit").click()');
+  await browser.waitForText("Gestión de recursos");
+
+  await browser.evaluate('document.querySelector(\'[aria-label="Detalle de Conectividad de barrio"]\').click()');
+  await browser.waitForText("Detalle del registro");
+  assert.ok(!await browser.evaluate('document.querySelector("dialog").innerText.includes("Editar registro")'));
+  await browser.evaluate('Array.from(document.querySelectorAll("dialog button")).find((button) => button.textContent === "Cerrar detalle").click()');
+
+  await browser.evaluate('document.querySelector(\'[aria-label="Detalle de Mejoramiento de plaza"]\').click()');
+  await browser.waitForText("Editar registro");
+  await browser.evaluate('Array.from(document.querySelectorAll("dialog button")).find((button) => button.textContent === "Editar registro").click()');
+  await browser.waitForText("Editar recurso");
+  assert.ok(await browser.evaluate('document.querySelector("dialog select").disabled'));
+  const nameInput = "document.querySelector('dialog input[maxlength]')";
+  const originalName = await browser.evaluate(`${nameInput}.value`);
+  const changeName = async (text) => {
+    await browser.evaluate(`${nameInput}.focus(); ${nameInput}.select();`);
+    await browser.send("Input.insertText", { text });
+    assert.equal(await browser.evaluate(`${nameInput}.value`), text);
+  };
+  const closeForm = () => browser.evaluate('Array.from(document.querySelectorAll("dialog button")).find((button) => button.textContent === "Volver").click()');
+  await changeName("Borrador de prueba");
+  await closeForm();
+  await browser.waitForText("¿Descartar los cambios sin guardar?");
+  await browser.evaluate('Array.from(document.querySelectorAll("dialog button")).find((button) => button.textContent === "Seguir editando").click()');
+  assert.equal(await browser.evaluate(`${nameInput}.value`), "Borrador de prueba");
+  await changeName(originalName);
+  await closeForm();
+  await waitFor(() => browser.evaluate('!document.querySelector("dialog[open]")'), "El formulario intacto no se cerró");
+});

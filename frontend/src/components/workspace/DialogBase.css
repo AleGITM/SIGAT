@@ -72,3 +72,7 @@
     transform: translateY(0);
   }
 }
+
+.recurso-modal[data-size="wide"] {
+  max-width: 760px;
+}

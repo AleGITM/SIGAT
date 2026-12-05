@@ -26,18 +26,23 @@ export function Filters({ params, setFilter, clearFilters, fields, searchLabel =
   </form>;
 }
 
-export function DataTable({ columns, rows, caption, empty = "No hay registros con estos filtros." }) {
+export function FilteredEmpty({ onClear }) {
+  return <p className="ws-empty" role="status">No hay coincidencias. <button className="ws-text-button" type="button" onClick={onClear}>Limpiar filtros</button></p>;
+}
+
+export function DataTable({ columns, rows, caption, empty = null }) {
+  if (!rows.length) return empty;
+
   return <div className="ws-table-scroll" role="region" aria-label={caption} tabIndex={0}>
     <table className="ws-table"><caption className="sr-only">{caption}</caption><thead><tr>{columns.map((column) => <th scope="col" key={column.label}>{column.label}</th>)}</tr></thead><tbody>
       {rows.map((row) => <tr key={row.key ?? row.id}>{columns.map((column) => <td key={column.label} data-label={column.label}>{column.render(row)}</td>)}</tr>)}
     </tbody></table>
-    {!rows.length && <p className="ws-empty" role="status">{empty}</p>}
   </div>;
 }
 
-export function Dialog({ title, onClose, children }) {
+export function Dialog({ title, onClose, size, children }) {
   const titleId = useId();
-  return <DialogBase onClose={onClose} titleId={titleId}>
+  return <DialogBase onClose={onClose} titleId={titleId} size={size}>
     <div className="sigat-workspace ws-dialog-content">
       <div className="recurso-modal-header"><h2 id={titleId}>{title}</h2><button type="button" onClick={onClose} aria-label="Cerrar ventana"><X size={20} aria-hidden="true" /></button></div>
       {children}

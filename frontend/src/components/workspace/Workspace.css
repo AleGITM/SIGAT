@@ -82,3 +82,37 @@
   .ws-details { grid-template-columns: 1fr; gap: 5px; }
   .ws-details dd { margin-bottom: 10px; }
 }
+
+.ws-text-button {
+  border: 0;
+  padding: 4px;
+  background: transparent;
+  color: var(--sigat-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ws-form-group {
+  display: grid;
+  grid-template-columns: inherit;
+  gap: 12px;
+  margin: 0;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--sigat-border);
+  border-radius: 8px;
+}
+
+.ws-form-group legend { padding-inline: 6px; font-weight: 600; font-size: 13px; }
+.ws-form > .ws-form-footer {
+  position: sticky;
+  z-index: 1;
+  bottom: -1px;
+  background: white;
+  padding-block: 12px;
+}
+
+.ws-cancellations { margin-block: 0 16px; }
+.ws-cancellations summary { cursor: pointer; font-weight: 600; padding-block: 10px; }

@@ -170,6 +170,9 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
       assert.ok(!emptyDashboard.includes("<canvas"));
       assert.ok(!emptyDashboard.includes('class="dash-panel"'));
     }
+    const managementWithoutMatches = await render("/gestion/recursos?buscar=sin-coincidencias", { role: ROLES.ADMIN });
+    assert.ok(managementWithoutMatches.includes("No hay coincidencias"));
+    assert.ok(managementWithoutMatches.includes("Solicitudes de cancelación"));
     const municipalWithoutMatches = await renderCard(selected, "pestana=registros&anio=1900", demoData);
     assert.ok(municipalWithoutMatches.includes("No hay registros que coincidan"));
     assert.ok(municipalWithoutMatches.includes("Limpiar filtros"));

@@ -1,8 +1,15 @@
 import { useEffect, useRef } from "react";
 import "./DialogBase.css";
 
-export default function DialogBase({ children, onClose, titleId }) {
+function isBackdrop(event) {
+  if (event.target !== event.currentTarget) return false;
+  const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
+  return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
+}
+
+export default function DialogBase({ children, onClose, titleId, size }) {
   const dialogRef = useRef(null);
+  const pressedBackdrop = useRef(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -14,7 +21,7 @@ export default function DialogBase({ children, onClose, titleId }) {
     return () => {
       dialog.close();
       document.body.style.overflow = previousOverflow;
-      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
     };
   }, []);
 
@@ -22,13 +29,13 @@ export default function DialogBase({ children, onClose, titleId }) {
     <dialog
       ref={dialogRef}
       className="recurso-modal"
+      data-size={size}
       aria-labelledby={titleId}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onPointerDown={(event) => { pressedBackdrop.current = isBackdrop(event); }}
       onClick={(event) => {
-        if (event.target !== event.currentTarget) return;
-        const bounds = event.currentTarget.getBoundingClientRect();
-        if (event.clientX < bounds.left || event.clientX > bounds.right ||
-            event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
+        if (pressedBackdrop.current && isBackdrop(event)) onClose();
+        pressedBackdrop.current = false;
       }}
     >
       {children}
