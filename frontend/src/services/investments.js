@@ -7,7 +7,7 @@ function fields(kind, draft) {
     anio: Number(draft.anio),
     ...(kind === "recursos"
       ? { zona_id: Number(draft.zona_id), monto_asignado: Number(draft.monto_asignado) }
-      : { estado: draft.estado, presupuesto: Number(draft.presupuesto) }),
+      : { estado: draft.estado, presupuesto: Number(draft.presupuesto), fechaInicio: draft.fechaInicio || null, fechaTermino: draft.fechaTermino || null }),
   };
 }
 

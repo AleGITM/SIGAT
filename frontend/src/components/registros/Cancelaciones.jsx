@@ -4,15 +4,24 @@ import FormDialog from "../workspace/FormDialog";
 
 export default function CancellationDialog({ record, onClose, onSubmit }) {
   const [reason, setReason] = useState("");
+  const [invalid, setInvalid] = useState(false);
   const { busy, error, submit } = useSubmission();
 
   return <FormDialog title="Solicitar cancelación" dirty={reason !== ""} onClose={onClose}>{(dismiss) => (
     <form className="ws-form" aria-busy={busy} onSubmit={(event) => {
       event.preventDefault();
-      submit(() => onSubmit(reason));
+      if (!reason.trim()) {
+        setInvalid(true);
+        event.currentTarget.elements.justificacion.focus();
+        return;
+      }
+      submit(() => onSubmit(reason.trim()));
     }}>
       <p className="ws-note ws-full"><strong>{record.nombre}</strong> conservará sus datos y su estado hasta que administración apruebe la solicitud.</p>
-      <label className="ws-full">Justificación de la cancelación<textarea required maxLength={4000} disabled={busy} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
+      <label className="ws-full">Justificación de la cancelación *<textarea name="justificacion" required maxLength={4000}
+        disabled={busy} value={reason} aria-invalid={invalid} aria-describedby={invalid ? "cancel-reason-error" : undefined}
+        onChange={(event) => { setReason(event.target.value); setInvalid(false); }} />
+        {invalid && <small id="cancel-reason-error" className="ws-error">Justifica la cancelación.</small>}</label>
       {error && <p role="alert" className="ws-error ws-full">{error}</p>}
       <div className="ws-form-footer ws-full"><button type="button" className="ws-button ws-secondary" onClick={dismiss} disabled={busy}>Volver</button><button className="ws-button" type="submit" disabled={busy}>{busy ? "Enviando…" : "Enviar solicitud"}</button></div>
     </form>

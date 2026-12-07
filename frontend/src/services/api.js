@@ -8,7 +8,7 @@ export async function api(path, { method = "GET", body, signal } = {}) {
   });
   const result = await response.json().catch(() => null);
   if (!response.ok || result?.status !== "OK") {
-    throw Object.assign(new Error(result?.message ?? "No se pudo obtener una respuesta válida de SIGAT."), { status: response.status });
+    throw Object.assign(new Error(result?.message ?? "No se pudo obtener una respuesta válida de SIGAT."), { status: response.status, code: result?.code, details: result?.details });
   }
   return result.data;
 }

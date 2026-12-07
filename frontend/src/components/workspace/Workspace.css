@@ -126,3 +126,11 @@
   .ws-table td:first-child { min-width: 0; }
   .ws-table td:last-child .ws-actions { justify-content: flex-start; }
 }
+
+.ws-record-details h3 {
+  margin-block: 1rem 0.5rem;
+}
+
+.ws-pagination {
+  margin-block-start: 1rem;
+}

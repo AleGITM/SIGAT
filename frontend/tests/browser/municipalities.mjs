@@ -295,28 +295,29 @@ test("el funcionario solo edita su comuna desde el detalle y su borrador se prot
   await waitFor(() => browser.evaluate('!document.querySelector("dialog[open]")'), "El formulario intacto no se cerró");
 });
 
+const navigate = (browser, path) => browser.send("Page.navigate", { url: new URL(path, origin).href });
+const clickText = (browser, selector, text) => browser.evaluate(
+  `Array.from(document.querySelectorAll(${JSON.stringify(selector)})).find((item) => item.textContent.trim() === ${JSON.stringify(text)}).click()`,
+);
+const setField = (browser, selector, text) => browser.evaluate(`(() => {
+  const field = document.querySelector(${JSON.stringify(selector)});
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value").set.call(field, ${JSON.stringify(text)});
+  field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
+})()`);
+async function logIn(browser, account, next) {
+  await navigate(browser, `/login?next=${encodeURIComponent(next)}`);
+  await browser.waitForText("Ingresa con tu cuenta de SIGAT.");
+  await setField(browser, "#login-email", `${account}@fixtures.invalid`);
+  await setField(browser, "#login-password", environment.password);
+  await clickText(browser, "button.login-submit", "Iniciar sesión");
+}
+
 test("las solicitudes, el historial y la lectura se conservan entre sesiones del navegador", { timeout: 60_000 }, async (t) => {
   const staff = await openChrome(t);
   const admin = await openChrome(t);
   const resource = records.workflow;
   const revised = "Flujo de solicitudes aprobado";
   const submitLabel = "Enviar solicitud";
-  const navigate = (browser, path) => browser.send("Page.navigate", { url: new URL(path, origin).href });
-  const clickText = (browser, selector, text) => browser.evaluate(
-    `Array.from(document.querySelectorAll(${JSON.stringify(selector)})).find((item) => item.textContent.trim() === ${JSON.stringify(text)}).click()`,
-  );
-  const setField = (browser, selector, text) => browser.evaluate(`(() => {
-    const field = document.querySelector(${JSON.stringify(selector)});
-    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value").set.call(field, ${JSON.stringify(text)});
-    field.dispatchEvent(new Event("input", { bubbles: true }));
-  })()`);
-  async function logIn(browser, account, next) {
-    await navigate(browser, `/login?next=${encodeURIComponent(next)}`);
-    await browser.waitForText("Ingresa con tu cuenta de SIGAT.");
-    await setField(browser, "#login-email", `${account}@fixtures.invalid`);
-    await setField(browser, "#login-password", environment.password);
-    await clickText(browser, "button.login-submit", "Iniciar sesión");
-  }
 
   await logIn(staff, "funcionario", "/gestion/recursos");
   await staff.waitForText(resource);
@@ -354,4 +355,42 @@ test("las solicitudes, el historial y la lectura se conservan entre sesiones del
   await staff.waitForText("Valor aplicado");
   await staff.waitForText(revised);
   assert.ok(await staff.evaluate('document.querySelector(\'[aria-label="Notificaciones no leídas: 0"]\') !== null'));
+});
+
+test("el formulario registra un proyecto con fechas y la consulta conserva sus filtros", { timeout: 60_000 }, async (t) => {
+  const browser = await openChrome(t);
+  const name = "Proyecto de prueba con fechas";
+  await logIn(browser, "funcionario", "/gestion/proyectos");
+  await browser.waitForText("Gestión de proyectos");
+  await waitFor(() => browser.evaluate('Array.from(document.querySelectorAll("button")).some((button) => button.textContent === "Registrar proyecto" && !button.disabled)'), "El alta no quedó disponible");
+  await clickText(browser, "button", "Registrar proyecto");
+  await setField(browser, 'dialog [name="nombre"]', name);
+  await setField(browser, 'dialog [name="descripcion"]', "Calendario peatonal de verificación");
+  await setField(browser, 'dialog [name="categoria_id"]', "2");
+  await setField(browser, 'dialog [name="subareaId"]', "espacios-plazas");
+  await setField(browser, 'dialog [name="anio"]', "2026");
+  await setField(browser, 'dialog [name="presupuesto"]', "-1");
+  await setField(browser, 'dialog [name="fechaInicio"]', "2026-08-01");
+  await setField(browser, 'dialog [name="fechaTermino"]', "2026-07-01");
+  await clickText(browser, "dialog button", "Guardar registro");
+  await browser.waitForText("Ingresa un monto entero");
+  await browser.waitForText("Debe ser igual o posterior a la fecha de inicio.");
+  assert.equal(await browser.evaluate('document.querySelector(\'dialog [name="nombre"]\').value'), name);
+  await setField(browser, 'dialog [name="presupuesto"]', "250000");
+  await setField(browser, 'dialog [name="fechaTermino"]', "2026-09-01");
+  await clickText(browser, "dialog button", "Guardar registro");
+  await browser.waitForText("Confirma el alta");
+  await clickText(browser, "dialog button", "Confirmar alta");
+  await browser.waitForText("Registro guardado.");
+  await navigate(browser, "/recursos?vista=proyectos&buscar=peatonal&categoria=2&subarea=espacios-plazas&orden=fecha");
+  await browser.waitForText(name);
+  await browser.evaluate(`document.querySelector(${JSON.stringify(`[aria-label="Ver detalle de ${name}"]`)}).click()`);
+  await browser.waitForText("Fecha de término");
+  assert.ok(await browser.evaluate('document.querySelector("dialog").innerText.includes("01-09-26") || document.querySelector("dialog").innerText.includes("01-09-2026") || /1[-/]0?9[-/](?:20)?26/.test(document.querySelector("dialog").innerText)'));
+  await clickText(browser, "dialog button", "Cerrar detalle");
+  await clickText(browser, "button", "Quitar subárea");
+  assert.equal(await browser.evaluate('new URLSearchParams(location.search).has("subarea")'), false);
+  assert.equal(await browser.evaluate('new URLSearchParams(location.search).get("buscar")'), "peatonal");
+  await navigate(browser, "/?indicador=presupuesto&anio=2026");
+  await browser.waitForText("$250.000");
 });

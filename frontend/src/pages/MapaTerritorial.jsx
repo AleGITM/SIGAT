@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Building2, Maximize2 } from "lucide-react";
 import { getMunicipalBuildingPoint, getRecordPoint } from "../data/territory";
@@ -47,10 +47,18 @@ export default function MapaTerritorial() {
   const requestedZoneId = params.get("zona");
   const selectedZone = resolveAnalysisZone(zones, requestedZoneId);
   const scope = mode === "analizar" ? "analizar" : selectedCut ?? "region";
-  const activeTarget = target?.scope === scope ? target : null;
+  const linkedKind = params.get("tipoRegistro");
+  const linkedId = params.get("registro");
+  const linked = mode === "explorar" && selectedCut && ["recursos", "proyectos"].includes(linkedKind)
+    ? data[linkedKind].find((record) => record.comunaId === selectedCut && String(record.id) === linkedId) : null;
+  const linkedTarget = useMemo(() => {
+    const point = linked && getRecordPoint(linked);
+    return point ? { scope, point, record: { ...linked, kind: linkedKind }, type: "point" } : null;
+  }, [linked, linkedKind, scope]);
+  const activeTarget = target?.scope === scope ? target : linkedTarget;
   const records = territorialRecords(data, { includeCancelled: mode === "explorar" });
   const visible = municipalities.filter((item) => normalizeText(`${item.nombre} ${item.municipalidad} ${item.id} ${(item.aliases ?? []).join(" ")}`).includes(normalizeText(params.get("buscar"))) && (!params.get("provincia") || item.provincia === params.get("provincia")));
-  const municipalityFilters = { pestana: null, area: null, estado: null, anio: null };
+  const municipalityFilters = { pestana: null, area: null, estado: null, anio: null, tipoRegistro: null, registro: null };
   const select = (id) => {
     if ((id || null) === selectedCut) return;
     setTarget(id ? { scope: id, type: "municipality" } : null);

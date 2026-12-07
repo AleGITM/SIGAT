@@ -1,5 +1,5 @@
 import { communeName } from "../../data/territory";
-import { money } from "../../utils/format";
+import { calendarDate, money } from "../../utils/format";
 
 const date = new Intl.DateTimeFormat("es-CL", {
   dateStyle: "short", timeStyle: "short", timeZone: "America/Santiago",
@@ -9,6 +9,7 @@ export const requestDate = (value) => date.format(new Date(value));
 
 export function requestValue(name, value, { areas, zonas }) {
   if (value == null || value === "") return "Sin valor";
+  if (name === "fechaInicio" || name === "fechaTermino") return calendarDate(value);
   if (name === "comunaId") return communeName(value);
   if (name === "categoria_id") return areas.find((item) => item.id === value)?.nombre ?? value;
   if (name === "subareaId") return areas.flatMap((item) => item.subareas).find((item) => item.id === value)?.nombre ?? value;

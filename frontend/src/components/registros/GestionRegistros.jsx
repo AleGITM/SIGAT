@@ -35,9 +35,12 @@ export default function GestionRegistros({ kind }) {
     }}
     onModify={(item, draft, reason) => request(item, "modificacion", reason, draft)}
     editBlockReason={blocked}
-    renderStatus={(item) => latest.has(item.id) && <small>Solicitud: {latest.get(item.id).estado}</small>}
-    renderActions={(item) => canAccessRecord(user, changePermission(kind, "cancelacion"), item) && (
-      <button type="button" className="ws-button ws-danger" disabled={Boolean(blocked(item))} onClick={() => setSelected(item)}
+    renderStatus={(item) => {
+      const entry = latest.get(item.id);
+      return entry && <small><Link to={`/gestion/solicitudes?detalle=${entry.id}`}>Solicitud {entry.estado.toLowerCase()}</Link></small>;
+    }}
+    renderActions={(item, onOpen) => canAccessRecord(user, changePermission(kind, "cancelacion"), item) && (
+      <button type="button" className="ws-button ws-danger" disabled={Boolean(blocked(item))} onClick={() => { onOpen?.(); setSelected(item); }}
         aria-haspopup="dialog" aria-label={`Solicitar cancelación de ${item.nombre}`}>Solicitar cancelación</button>
     )}
   >
