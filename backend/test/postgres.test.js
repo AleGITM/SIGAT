@@ -12,7 +12,7 @@ test("Express consulta PostGIS y las fichas municipales con el rol de aplicació
   const config = loadConfig();
   assert.equal(config.database.database, "sigat_integration");
   assert.equal(config.database.user, "sigat_app");
-  assert.equal(config.database.port, 55441);
+  assert.ok(config.database.port > 1024);
   assert.ok(path.isAbsolute(config.database.host), "Se requiere el directorio del socket privado");
 
   const pool = createPool(config.database);
@@ -25,7 +25,7 @@ test("Express consulta PostGIS y las fichas municipales con el rol de aplicació
     database: "sigat_integration",
     login: "sigat_app",
     role: "sigat_app",
-    port: 55441,
+    port: config.database.port,
     socket: true,
   });
 

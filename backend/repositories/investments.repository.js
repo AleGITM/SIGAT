@@ -1,0 +1,56 @@
+const { HttpError } = require("../middleware/http");
+
+const errors = {
+  "28000": [401, "SESSION_EXPIRED", "La sesión no está vigente"],
+  "42501": [403, "FORBIDDEN", "No tienes permiso para esta operación"],
+  P0002: [404, "NOT_FOUND", "El registro solicitado no está disponible"],
+  SG409: [409, "REQUEST_CONFLICT", "El registro está cancelado o ya tiene una solicitud pendiente o resuelta"],
+  SG412: [409, "STALE_RECORD", "El registro cambió. Revisa su estado antes de continuar"],
+  "23505": [409, "DUPLICATE_REQUEST", "Ya existe una operación sobre este registro"],
+  "23503": [422, "INVALID_REFERENCE", "Revisa la comuna, el área, la subárea o la zona seleccionada"],
+  "23514": [422, "INVALID_RECORD", "Los valores no cumplen las reglas del registro"],
+  "23502": [422, "MISSING_VALUE", "Faltan valores obligatorios"],
+  "22023": [422, "INVALID_PROPOSAL", "Revisa los valores de la propuesta"],
+  "22P02": [422, "INVALID_VALUE", "Revisa el formato de los valores"],
+};
+
+function mapError(error) {
+  if (errors[error.code]) return new HttpError(...errors[error.code]);
+  if (error.code?.startsWith("08") || ["ECONNREFUSED", "ENOENT", "57P01"].includes(error.code)) {
+    return new HttpError(503, "DATABASE_UNAVAILABLE", "La base de datos no está disponible");
+  }
+  return error;
+}
+
+function createInvestmentsRepository(pool) {
+  if (!pool) return null;
+  const query = async (sql, args = []) => {
+    try { return (await pool.query(sql, args)).rows; }
+    catch (error) { throw mapError(error); }
+  };
+  const call = async (sql, args) => (await query(sql, args))[0].data;
+  return {
+    readPortfolio: () => call(`SELECT jsonb_build_object(
+      'recursos', coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY r.id) FROM sigat_api.recursos r),'[]'),
+      'proyectos', coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY p.id) FROM sigat_api.proyectos p),'[]'),
+      'areas', coalesce((SELECT jsonb_agg(to_jsonb(a)||jsonb_build_object(
+        'subareas',coalesce((SELECT jsonb_agg(to_jsonb(s) ORDER BY s.orden) FROM sigat_api.subareas s
+          WHERE s.area_id=a.id),'[]')) ORDER BY a.orden) FROM sigat_api.areas a),'[]'),
+      'zonas', coalesce((SELECT jsonb_agg(to_jsonb(z) ORDER BY z.id) FROM sigat_api.zonas_referencia z),'[]')
+    ) AS data`),
+    create: (session, kind, input) => call(
+      "SELECT sigat_api.guardar_inversion($1,$2,NULL,NULL,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) AS data",
+      [session,kind,input.nombre,input.descripcion ?? "",input.comunaId,input.categoria_id,input.subareaId,input.anio,
+        input.prioridad,input.monto_asignado ?? input.presupuesto,input.zona_id ?? null,input.estado ?? null]),
+    readRequests: async (session) => (await query("SELECT * FROM sigat_api.leer_solicitudes_inversion($1) AS data", [session])).map((row) => row.data),
+    createRequest: (session, input) => call("SELECT sigat_api.crear_solicitud_inversion($1,$2,$3,$4,$5,$6,$7) AS data",
+      [session,input.kind,input.registroId,input.tipo,input.version,input.justificacion,input.campos ?? null]),
+    resolve: (session,id,input) => query("SELECT sigat_api.resolver_solicitud_inversion($1,$2,$3,$4)", [session,id,input.aprobada,input.resolucion]),
+    prioritize: (session,id,priority) => query("SELECT sigat_api.priorizar_solicitud($1,$2,$3)", [session,id,priority]),
+    markRead: (session,id) => query("SELECT sigat_api.marcar_solicitud_leida($1,$2)", [session,id]),
+    setAreaActive: (session,id,active) => query("SELECT sigat_api.cambiar_catalogo($1,$2,NULL,$3)", [session,id,active]),
+    readUsers: (session) => query('SELECT id, name AS nombre,email,role,"comunaId",estado FROM sigat_api.listar_usuarios($1)', [session]),
+  };
+}
+
+module.exports = { createInvestmentsRepository, mapError };

@@ -6,8 +6,12 @@ const forbidden = () => new HttpError(403, "FORBIDDEN", "No tienes permiso para 
 function authenticate(auth) {
   return async (req, res, next) => {
     const match = /^Bearer ([^\s]+)$/i.exec(req.get("Authorization") ?? "");
-    if (!match) throw new HttpError(401, "AUTH_REQUIRED", "Se requiere un token Bearer");
-    req.user = await auth.getIdentity(auth.verifyToken(match[1]));
+    const cookie = /(?:^|; *)sigat_session=([A-Za-z0-9._-]+)(?:;|$)/.exec(req.get("Cookie") ?? "");
+    const token = match?.[1] ?? cookie?.[1];
+    if (!token) throw new HttpError(401, "AUTH_REQUIRED", "Se requiere una sesión");
+    const claims = auth.verifyToken(token);
+    req.user = await auth.getIdentity(claims);
+    req.sessionId = claims.jti;
     next();
   };
 }

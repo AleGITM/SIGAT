@@ -1,0 +1,140 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { once } = require("node:events");
+const { createApp } = require("../app");
+const { loadConfig } = require("../config/env");
+const { createPool } = require("../config/database");
+
+test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", {
+  skip: process.env.SIGAT_REQUESTS_POSTGRES !== "1",
+}, async (t) => {
+  const config = loadConfig();
+  assert.match(config.database.database, /^sigat_pruebas_[a-z0-9_]+$/);
+  assert.ok(path.isAbsolute(config.database.host), "Se requiere un socket PostgreSQL local");
+  assert.equal(config.database.user, "sigat_app");
+  assert.match(config.identity.user, /^sigat_pruebas_[a-z0-9_]+$/);
+  assert.ok(process.env.SIGAT_FIXTURE_PASSWORD);
+
+  let server, pool, authPool, base;
+  async function stop() {
+    if (server?.listening) await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    await Promise.all([pool?.end(), authPool?.end()]);
+    server = pool = authPool = null;
+  }
+  t.after(stop);
+  async function start() {
+    pool = createPool(config.database);
+    authPool = createPool({ ...config.database, ...config.identity });
+    const { rows: [identity] } = await pool.query("SELECT current_database() AS db, inet_server_addr() IS NULL AS socket");
+    assert.deepEqual(identity, { db: config.database.database, socket: true });
+    server = createApp({ config, pool, authPool }).listen(0, "127.0.0.1");
+    await once(server, "listening");
+    base = `http://127.0.0.1:${server.address().port}/api`;
+  }
+  await start();
+  async function call(endpoint, { cookie, method = "GET", body, status = 200 } = {}) {
+    const response = await fetch(base + endpoint, {
+      method,
+      headers: { ...(cookie && { cookie }), ...(body && { "Content-Type": "application/json" }) },
+      ...(body && { body: JSON.stringify(body) }),
+    });
+    const result = await response.json();
+    if (status !== null) assert.equal(response.status, status, `${method} ${endpoint}: ${JSON.stringify(result)}`);
+    return { data: result.data, response, code: result.code };
+  }
+  async function login(account) {
+    const { response } = await call("/auth/login", { method: "POST", body: {
+      email: `${account}@fixtures.invalid`, password: process.env.SIGAT_FIXTURE_PASSWORD,
+    } });
+    const cookie = response.headers.get("set-cookie");
+    assert.match(cookie, /HttpOnly/);
+    return cookie.split(";")[0];
+  }
+  const admin = await login("admin");
+  const staff = await login("funcionario");
+  const reader = await login("consultor");
+  const fields = { nombre: "Recurso para solicitudes", descripcion: "", comunaId: "06301", categoria_id: 1,
+    subareaId: "infra-equipamiento", anio: 2026, prioridad: "Media", monto_asignado: 150000, zona_id: 1 };
+  const create = async (kind, body, cookie = staff) => (await call(`/${kind}`, { cookie, method: "POST", body, status: 201 })).data;
+  const resource = await create("recursos", fields);
+  const elsewhere = await create("recursos", { ...fields, comunaId: "06101" }, admin);
+  const submitRequest = (kind, record, campos, options = {}) => call("/solicitudes", {
+    cookie: staff, method: "POST", status: 201, ...options,
+    body: { tipo: campos ? "modificacion" : "cancelacion", kind, registroId: record.id, version: record.version,
+      justificacion: "Prueba del flujo persistente", ...(campos && { campos }) },
+  });
+  const submit = async (...args) => (await submitRequest(...args)).data;
+  const requests = async (cookie) => (await call("/solicitudes", { cookie })).data;
+  const row = async (kind, id) => (await call("/inversiones")).data[kind].find((item) => item.id === id);
+  const review = (id, aprobada, cookie = admin, status = 200) => call(`/solicitudes/${id}/resolucion`, {
+    cookie, method: "PATCH", body: { aprobada, resolucion: "Resultado de verificación" }, status,
+  });
+  await call("/solicitudes", { status: 401 });
+  await call("/solicitudes", { cookie: reader, status: 403 });
+  await submit("recursos", elsewhere, { ...fields, comunaId: "06101" }, { status: 403 });
+  await submit("recursos", resource, { ...fields, comunaId: "06101" }, { status: 403 });
+  await submit("recursos", resource, fields, { status: 422 });
+  await submit("recursos", resource, { ...fields, subareaId: "incorrecta" }, { status: 422 });
+  const edited = { ...fields, monto_asignado: 350000, ubicacion: {
+    tipo: "propuesta", latitud: -34.58, longitud: -70.99, fuente: "https://fixtures.invalid/punto",
+  } };
+  const submissions = await Promise.all([submitRequest("recursos", resource, edited, { status: null }),
+    submitRequest("recursos", resource, edited, { status: null })]);
+  assert.deepEqual(submissions.map(({ response }) => response.status).sort(), [201, 409]);
+  const { id } = submissions.find(({ response }) => response.status === 201).data;
+  await submit("recursos", resource, edited, { status: 409 });
+  assert.equal((await row("recursos", resource.id)).monto_asignado, 150000);
+  let pending = (await requests(admin)).find((item) => item.id === id);
+  assert.equal(pending.estado, "Pendiente");
+  assert.equal(pending.prioridadSugerida, "Alta");
+  await call(`/solicitudes/${id}/prioridad`, { cookie: admin, method: "PATCH", body: { prioridad: "Baja" } });
+  await review(id, true, staff, 403);
+  const resolutions = await Promise.all([review(id, true, admin, null), review(id, true, admin, null)]);
+  assert.deepEqual(resolutions.map(({ response }) => response.status).sort(), [200, 409]);
+  assert.equal((await row("recursos", resource.id)).monto_asignado, 350000);
+  await submit("recursos", resource, { ...fields, monto_asignado: 450000 }, { status: 409 });
+  const applied = (await requests(staff)).find((item) => item.id === id);
+  assert.equal(applied.estado, "Aprobada");
+  assert.equal(applied.prioridad, "Baja");
+  assert.equal(applied.leidaEn, null);
+  assert.equal(applied.original.monto_asignado, 150000);
+  assert.equal(applied.aplicado.monto_asignado, 350000);
+  assert.equal(applied.aplicado.ubicacion.verificada, false);
+  await call(`/solicitudes/${id}/lectura`, { cookie: admin, method: "PATCH", status: 404 });
+  await call(`/solicitudes/${id}/lectura`, { cookie: staff, method: "PATCH" });
+  const readAt = (await requests(staff)).find((item) => item.id === id).leidaEn;
+  assert.ok(readAt);
+  await call("/auth/logout", { cookie: staff, method: "POST" });
+  await call("/auth/session", { cookie: staff, status: 401 });
+
+  await stop();
+  await start();
+  assert.equal((await call("/auth/session", { cookie: admin })).data.role, "administrador");
+  const newStaff = await login("funcionario");
+  const persisted = (await requests(newStaff)).find((item) => item.id === id);
+  assert.equal(persisted.leidaEn, readAt);
+  assert.deepEqual(persisted.aplicado, applied.aplicado);
+
+  const { monto_asignado, zona_id, ...common } = fields;
+  const projectFields = { ...common, presupuesto: monto_asignado, estado: "En ejecución" };
+  const project = await create("proyectos", projectFields, newStaff);
+  const { id: projectEdit } = await submit("proyectos", project, { ...projectFields, presupuesto: 800000 }, { cookie: newStaff });
+  await review(projectEdit, true);
+  const editedProject = await row("proyectos", project.id);
+  assert.equal(editedProject.presupuesto, 800000);
+  const { id: rejected } = await submit("proyectos", editedProject, null, { cookie: newStaff });
+  await review(rejected, false);
+  assert.equal((await row("proyectos", project.id)).estado, "En ejecución");
+  assert.equal((await requests(newStaff)).find((item) => item.id === rejected).estado, "Rechazada");
+  const { id: cancellation } = await submit("proyectos", editedProject, null, { cookie: newStaff });
+  await review(cancellation, true);
+  assert.equal((await row("proyectos", project.id)).estado, "Cancelado");
+  const { id: legacyLinked } = await submit("recursos", await row("recursos", resource.id), null, { cookie: newStaff });
+  await review(legacyLinked, true);
+  assert.equal((await row("recursos", resource.id)).estado, "Cancelado");
+  const { data: users } = await call("/usuarios", { cookie: admin });
+  assert.ok(users.some((user) => user.role === "consultor"));
+  await call("/usuarios", { cookie: newStaff, status: 403 });
+  await assert.rejects(pool.query("DELETE FROM sigat.solicitudes_inversion"), { code: "42501" });
+});

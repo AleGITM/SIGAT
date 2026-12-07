@@ -29,6 +29,8 @@ function loadConfig(env = process.env) {
     host: env.HOST || "127.0.0.1",
     origins,
     jwtSecret,
+    secureCookies: env.SIGAT_SECURE_COOKIES === "true" || env.NODE_ENV === "production",
+    identity: env.DB_AUTH_USER && env.DB_AUTH_PASSWORD ? { user: env.DB_AUTH_USER, password: env.DB_AUTH_PASSWORD } : null,
     jwtTtl: integer("JWT_TTL_SECONDS", 3600, 60, 86400),
     database: {
       host: required("DB_HOST"),

@@ -36,7 +36,7 @@ test("contratos públicos validan CUT, filtros y GeoJSON antes del 501", async (
   await expect(request, path, json("POST", { geometry }), 501);
   await expect(request, path, json("POST", { geometry: { ...geometry, crs: { type: "name", properties: { name: "EPSG:3857" } } } }), 400);
   await expect(request, "/api/auth/login", { method: "POST", body: "texto" }, 415, "UNSUPPORTED_BODY");
-  await expect(request, "/api/auth/login", json("POST", { email: "u@example.org", password: "x" }), 501);
+  await expect(request, "/api/auth/login", json("POST", { email: "u@example.org", password: "x" }), 503);
 });
 
 test("bcrypt, identidad JWT, rol vigente y alcance municipal", async (t) => {

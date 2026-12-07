@@ -27,14 +27,18 @@ const dummyHash = "$2b$12$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy"
 
 function createAuthService({ users, config }) {
   return {
+    secureCookies: config.secureCookies,
     async login({ email, password }) {
       const user = await users.findByEmail(email.trim().toLowerCase());
       const hash = user?.passwordHash;
       const hasHash = typeof hash === "string" && bcryptHash.test(hash);
       const matches = await verifyPassword(password, hasHash ? hash : dummyHash);
       if (!activeUser(user) || !hasHash || !matches) throw invalidCredentials();
-      const token = jwt.sign({}, config.jwtSecret, {
-        algorithm: "HS256", issuer, audience, subject: String(user.id), expiresIn: config.jwtTtl,
+      const session = users.createSession
+        ? await users.createSession(user.id,user.revisionCredencial,config.jwtTtl) : null;
+      const token = jwt.sign(session ? { iat:Number(session.iat),exp:Number(session.exp) } : {}, config.jwtSecret, {
+        algorithm: "HS256", issuer, audience, subject: String(user.id),
+        ...(session ? { jwtid:session.jti } : { expiresIn:config.jwtTtl }),
       });
       return { token, tokenType: "Bearer", expiresIn: config.jwtTtl, user: publicUser(user) };
     },
@@ -42,16 +46,18 @@ function createAuthService({ users, config }) {
       try {
         const claims = jwt.verify(token, config.jwtSecret, { algorithms: ["HS256"], issuer, audience });
         if (typeof claims.sub !== "string" || !claims.sub || typeof claims.exp !== "number") throw invalidCredentials();
-        return claims.sub;
+        if (users.createSession && !/^[0-9a-f-]{36}$/i.test(claims.jti ?? "")) throw invalidCredentials();
+        return claims;
       } catch {
         throw new HttpError(401, "INVALID_TOKEN", "Token inválido o expirado");
       }
     },
-    async getIdentity(id) {
-      const user = await users.findById(id);
-      if (!activeUser(user) || String(user.id) !== id) throw invalidCredentials();
+    async getIdentity({ sub, jti }) {
+      const user = await users.findById(sub,jti);
+      if (!activeUser(user) || String(user.id) !== sub) throw invalidCredentials();
       return publicUser(user);
     },
+    async logout(id, session) { await users.revokeSession?.(id,session); },
   };
 }
 

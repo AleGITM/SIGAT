@@ -5,7 +5,8 @@ const { createApp } = require("./app");
 async function start() {
   const config = loadConfig();
   const pool = createPool(config.database);
-  const app = createApp({ config, pool });
+  const authPool = config.identity ? createPool({ ...config.database, ...config.identity }) : null;
+  const app = createApp({ config, pool, authPool });
   const server = app.listen(config.port, config.host);
   let stopping = false;
 
@@ -26,7 +27,7 @@ async function start() {
       process.exitCode = 1;
     } finally {
       try {
-        await pool.end();
+        await Promise.all([pool.end(), authPool?.end()]);
       } catch (error) {
         console.error("Error al cerrar PostgreSQL:", error.code || error.name);
         process.exitCode = 1;

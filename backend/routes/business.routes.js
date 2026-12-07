@@ -26,7 +26,7 @@ function businessRoutes({ auth, records }) {
   const sessions = authController(auth);
   router.post("/auth/login", validate({ body: v.login }), sessions.login);
   router.get("/auth/session", identify, validate(), sessions.session);
-  add("post", "/auth/logout", "revocación de sesión", {}, [identify]);
+  router.post("/auth/logout", identify, validate(), sessions.logout);
 
   const userGuard = [identify, permission(P.MANAGE_USERS)];
   add("get", "/usuarios", "usuarios", { query: v.usersQuery }, userGuard);
