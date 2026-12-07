@@ -76,8 +76,8 @@ export default function TemporaryZones({ zones, selectedId, onError, onSelect, o
       const entry = [...layers].find(([, item]) => item.layer === layer);
       if (!entry) return;
       const [id, item] = entry;
-      item.dispose();
-      removeZone(id);
+      if (removeZone(id)) item.dispose();
+      else if (!map.hasLayer(layer)) { group.removeLayer(layer); group.addLayer(layer); }
     };
 
     registry.current = { layers, add };

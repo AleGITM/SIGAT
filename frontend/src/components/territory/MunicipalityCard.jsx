@@ -36,7 +36,7 @@ export default function MunicipalityCard({ municipality, data, records, params, 
   const tab = tabs.some((item) => item.value === params.get("pestana")) ? params.get("pestana") : "resumen";
   const years = [...new Set(allRecords.map((item) => String(item.anio)).concat(params.get("anio") || []))].sort((a, b) => Number(b) - Number(a));
   const states = [...new Set(allRecords.map((item) => item.estado).concat(params.get("estado") || []))].sort();
-  const summary = summarizeRecords(rows);
+  const summary = summarizeRecords(rows.filter((record) => record.estado !== "Cancelado"));
   const activate = (value) => setFilter("pestana", value);
   return <article className="municipality-card" aria-labelledby={`${id}-title`}>
     <header className="municipality-identity"><span className="municipality-identity-icon"><Building2 size={20} aria-hidden="true" /></span><div><p className="municipality-code">COMUNA {municipality.id} · {municipality.provincia}</p><h2 id={`${id}-title`}>{municipality.municipalidad}</h2><p>{municipality.nombre}</p></div></header>
@@ -51,7 +51,7 @@ export default function MunicipalityCard({ municipality, data, records, params, 
     <div className="municipality-tab-panel" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`} tabIndex={0}>
       {tab === "resumen" && <>
         <BuildingPhoto key={municipality.id} municipality={municipality} />
-        {summary.length > 0 && <section className="municipality-record-overview" aria-label="Resumen de registros de demostración"><h3>Registros asociados · Demostración</h3><dl className="municipality-summary">{summary.map((item) => <div key={item.kind}><dt>{item.count} {item.kind}</dt>{item.amount > 0 && <dd>{money.format(item.amount)}</dd>}</div>)}</dl></section>}
+        {summary.length > 0 && <section className="municipality-record-overview" aria-label="Resumen de registros de demostración"><h3>Registros asociados · Demostración</h3><p className="ws-note">Resumen de registros vigentes. El listado conserva los cancelados.</p><dl className="municipality-summary">{summary.map((item) => <div key={item.kind}><dt>{item.count} {item.kind}</dt>{item.amount > 0 && <dd>{money.format(item.amount)}</dd>}</div>)}</dl></section>}
         <div className="municipality-main-actions">
           {getMunicipalBuildingPoint(municipality) ? <button className="ws-button" type="button" onClick={onLocateBuilding}><MapPin size={15} aria-hidden="true" />Ver edificio municipal</button> : <p className="municipality-brief-note">Ubicación del edificio pendiente de verificación.</p>}
           <MapDashboardLink filters={{ comuna: municipality.id, area: params.get("area"), anio: params.get("anio") }}>Analizar comuna en Dashboard</MapDashboardLink>

@@ -5,7 +5,7 @@ import { Bar, Doughnut, Line } from "react-chartjs-2";
 import useDemoData from "../hooks/useDemoData";
 import useAnalysisZones from "../hooks/useAnalysisZones";
 import useRouteFilters from "../hooks/useRouteFilters";
-import { municipalities, communeName, getRecordPoint } from "../data/territory";
+import { municipalities, communeName } from "../data/territory";
 import { territorialRecords } from "../services/territorialAnalysis";
 import { buildDashboardAnalysis } from "../services/dashboardAnalysis";
 import { money } from "../utils/format";
@@ -27,7 +27,7 @@ export default function Dashboard() {
   const regionalRecords = territorialRecords(data);
   const territorial = filters.comuna ? regionalRecords.filter((item) => item.comunaId === filters.comuna) : regionalRecords;
   const analysis = buildDashboardAnalysis(data, filters, zones, regionalRecords);
-  const unlocated = analysis.zone ? territorial.filter((item) => !getRecordPoint(item)).length : 0;
+  const { unlocated } = analysis;
   const chart = ["barras", "distribucion", "linea"].includes(params.get("grafico")) ? params.get("grafico") : "barras";
   const graph = chart === "linea" && analysis.grouping !== "anual" ? "barras" : chart;
   const years = [...new Set([...data.recursos, ...data.proyectos].map((item) => item.anio))].sort((a, b) => b - a);
@@ -57,7 +57,7 @@ export default function Dashboard() {
       <label>Área<select name="area" value={filters.area} onChange={(event) => changeArea(event.target.value)}><option value="">Todas las áreas</option>{data.areas.map((area) => <option key={area.id} value={area.id}>{area.nombre}</option>)}</select></label>
       <label>Año<select name="anio" value={filters.anio ?? ""} onChange={(event) => setFilter("anio", event.target.value)}><option value="">Todos los años</option>{years.map((year) => <option key={year}>{year}</option>)}</select></label>
       <label>Indicador<select value={analysis.indicator} onChange={(event) => setFilter("indicador", event.target.value)}>{Object.entries(indicatorTitles).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-      <label>Agrupar por<select value={analysis.grouping} onChange={(event) => setFilter("vista", event.target.value)}><option value="area">Área</option><option value="comuna">Comuna</option><option value="anual">Evolución anual</option><option value="zona">Zona de referencia local</option></select></label>
+      <label>Agrupar por<select value={analysis.grouping} onChange={(event) => setFilter("vista", event.target.value)}><option value="area">Área</option><option value="comuna">Comuna</option><option value="anual">Evolución anual</option>{analysis.groupings.includes("zona") && <option value="zona">Zona de referencia local</option>}</select></label>
       <label>Gráfico<select value={graph} onChange={(event) => setFilter("grafico", event.target.value)}><option value="barras">Barras</option><option value="distribucion">Distribución</option><option value="linea" disabled={analysis.grouping !== "anual"}>Línea temporal</option></select></label>
       <label>Zona local<select value={filters.zona ?? ""} onChange={(event) => setFilter("zona", event.target.value)}><option value="">Todas las zonas</option>{data.zonas.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></label>
       <button type="button" className="ws-button ws-secondary" onClick={clear}>Limpiar filtros</button>

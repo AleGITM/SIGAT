@@ -22,3 +22,10 @@ export function summarizeRecords(records) {
     return entries.length ? [{ kind, count: entries.length, amount: entries.reduce((sum, record) => sum + record.monto, 0) }] : [];
   });
 }
+
+export function filterTerritorialRecords(records, filters) {
+  return records.filter((record) => (!filters.comuna || record.comunaId === filters.comuna)
+    && (!filters.area || String(record.categoria_id) === String(filters.area))
+    && (!filters.anio || String(record.anio) === String(filters.anio))
+    && (!filters.zona || String(record.zona_id) === String(filters.zona)));
+}

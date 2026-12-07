@@ -1,18 +1,17 @@
-import { municipalities } from "../data/territory.js";
-import { recordsInGeometry, territorialRecords } from "./territorialAnalysis.js";
+import { getRecordPoint, municipalities } from "../data/territory.js";
+import { filterTerritorialRecords, recordsInGeometry, territorialRecords } from "./territorialAnalysis.js";
 
 export function buildDashboardAnalysis(data, filters = {}, zones = [], regionalRecords = territorialRecords(data)) {
   const zone = filters.analisis ? zones.find((item) => item.id === filters.analisis) : null;
   const missingZone = Boolean(filters.analisis && !zone);
-  let records = missingZone || (filters.region && filters.region !== "06") ? [] : regionalRecords;
-  if (zone) records = recordsInGeometry(records, zone.geometry);
-  records = records.filter((record) => (!filters.comuna || record.comunaId === filters.comuna)
-    && (!filters.area || String(record.categoria_id) === String(filters.area))
-    && (!filters.anio || String(record.anio) === String(filters.anio))
-    && (!filters.zona || String(record.zona_id) === String(filters.zona)));
+  const eligible = missingZone || (filters.region && filters.region !== "06")
+    ? [] : filterTerritorialRecords(regionalRecords, filters);
+  const records = zone ? recordsInGeometry(eligible, zone.geometry) : eligible;
+  const unlocated = zone ? eligible.filter((item) => !getRecordPoint(item)).length : 0;
   const indicator = ["monto", "presupuesto", "registros"].includes(filters.indicador) ? filters.indicador : "monto";
   const entries = records.filter((record) => indicator === "registros" || record.kind === (indicator === "monto" ? "recursos" : "proyectos"));
-  const grouping = ["area", "comuna", "anual", "zona"].includes(filters.vista) ? filters.vista : "area";
+  const groupings = ["area", "comuna", "anual", ...(entries.some((item) => data.zonas.some((zone) => zone.id === item.zona_id)) ? ["zona"] : [])];
+  const grouping = groupings.includes(filters.vista) ? filters.vista : "area";
   const groups = new Map();
   for (const record of entries) {
     const id = grouping === "comuna" ? record.comunaId : grouping === "anual" ? String(record.anio) : grouping === "zona" ? record.zona_id : record.categoria_id;
@@ -30,5 +29,5 @@ export function buildDashboardAnalysis(data, filters = {}, zones = [], regionalR
   const projects = records.filter((item) => item.kind === "proyectos");
   const totalResource = resourceRecords.reduce((sum, item) => sum + item.monto, 0);
   const totalProject = projects.reduce((sum, item) => sum + item.monto, 0);
-  return { records, entries, indicator, grouping, groups: chartGroups, missingZone, zone, resourceRecords, projects, totalResource, totalProject };
+  return { records, entries, indicator, grouping, groupings, unlocated, groups: chartGroups, missingZone, zone, resourceRecords, projects, totalResource, totalProject };
 }

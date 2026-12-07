@@ -4,7 +4,7 @@ import { Building2, Maximize2 } from "lucide-react";
 import { getMunicipalBuildingPoint, getRecordPoint } from "../data/territory";
 import useMunicipalities from "../hooks/useMunicipalities";
 import useRouteFilters from "../hooks/useRouteFilters";
-import { analysisStore } from "../services/analysisStore";
+import { analysisStore, resolveAnalysisZone } from "../services/analysisStore";
 import useAnalysisZones from "../hooks/useAnalysisZones";
 import { territorialRecords } from "../services/territorialAnalysis";
 import useDemoData from "../hooks/useDemoData";
@@ -42,7 +42,8 @@ export default function MapaTerritorial() {
   const municipalities = catalog.data ?? emptyCatalog;
   const selected = detail.data;
   const catalogSelection = municipalities.find((item) => item.id === selectedCut);
-  const selectedZone = zones.find((zone) => zone.id === params.get("zona")) ?? zones.at(-1);
+  const requestedZoneId = params.get("zona");
+  const selectedZone = resolveAnalysisZone(zones, requestedZoneId);
   const scope = mode === "analizar" ? "analizar" : selectedCut ?? "region";
   const activeTarget = target?.scope === scope ? target : null;
   const records = territorialRecords(data, { includeCancelled: mode === "explorar" });
@@ -80,9 +81,14 @@ export default function MapaTerritorial() {
   };
   const selectZone = (id) => setFilter("zona", id);
   const removeZone = (id) => {
-    analysisStore.remove(id);
-    if (params.get("zona") === id || selectedZone?.id === id) {
-      selectZone(analysisStore.getSnapshot().zones.at(-1)?.id);
+    try {
+      analysisStore.remove(id);
+      setAnalysisError("");
+      if (requestedZoneId === id) selectZone(analysisStore.getSnapshot().zones.at(-1)?.id);
+      return true;
+    } catch (error) {
+      setAnalysisError(error.message);
+      return false;
     }
   };
   const clearRecordFilters = () => setFilters({ area: null, estado: null, anio: null });
@@ -99,7 +105,7 @@ export default function MapaTerritorial() {
         {analysisError && <p className="map-status" role="alert">{analysisError}</p>}
       </div>
       <aside className="territorial-browser" aria-label="Catálogo y ficha de municipalidades">
-        {mode === "analizar" ? <AnalysisPanel data={data} records={records} zones={zones} zone={selectedZone} onSelect={selectZone} onRemove={removeZone} onLocateRecord={(record) => locate(getRecordPoint(record), record)} /> : <>
+        {mode === "analizar" ? <AnalysisPanel data={data} records={records} zones={zones} zone={selectedZone} missingZone={Boolean(requestedZoneId && !selectedZone)} onSelect={selectZone} onRemove={removeZone} onLocateRecord={(record) => locate(getRecordPoint(record), record)} /> : <>
           <div className="municipality-picker">
             <label>Municipalidad<select ref={pickerRef} value={catalogSelection?.id ?? ""} disabled={catalog.status !== "ready"} onChange={(event) => event.target.value ? select(event.target.value) : returnToCatalog()}>
               <option value="">Selecciona una de las 33 comunas</option>

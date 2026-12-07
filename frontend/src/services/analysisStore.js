@@ -2,10 +2,16 @@ import { regionBounds } from "../data/territory.js";
 import { validateTemporaryPolygon } from "../utils/geometry.js";
 
 const storageKey = "sigat.temporary-territories.v1";
+const storageLimit = 500000;
+
+export function resolveAnalysisZone(zones, id) {
+  return id ? zones.find((zone) => zone.id === id) : zones.at(-1);
+}
+
 function restore() {
   try {
     const raw = sessionStorage.getItem(storageKey);
-    if (!raw || raw.length > 500000) return { zones: [], nextId: 1 };
+    if (!raw) return { zones: [], nextId: 1 };
     const state = JSON.parse(raw);
     if (!Array.isArray(state.zones) || state.zones.length > 20 || new Set(state.zones.map((zone) => zone.id)).size !== state.zones.length || !state.zones.every((zone) => /^zona-\d+$/.test(zone.id) && Number.isSafeInteger(Number(zone.id.slice(5))) && validateTemporaryPolygon(zone.geometry, regionBounds))) return { zones: [], nextId: 1 };
     const nextId = Number.isSafeInteger(state.nextId) && state.nextId > 0 ? state.nextId : 1;
@@ -16,7 +22,7 @@ function restore() {
 export function createAnalysisStore(initial = { zones: [], nextId: 1 }, persist = () => {}) {
   let state = structuredClone(initial);
   const listeners = new Set();
-  const publish = (next) => { state = next; persist(state); listeners.forEach((listener) => listener()); };
+  const publish = (next) => { persist(next, state); state = next; listeners.forEach((listener) => listener()); };
   return {
     getSnapshot: () => state,
     subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener); },
@@ -40,6 +46,11 @@ export function createAnalysisStore(initial = { zones: [], nextId: 1 }, persist 
   };
 }
 
-export const analysisStore = createAnalysisStore(restore(), (state) => {
-  try { sessionStorage.setItem(storageKey, JSON.stringify(state)); } catch { /* Las zonas siguen disponibles en memoria. */ }
+export const analysisStore = createAnalysisStore(restore(), (state, previous) => {
+  const serialized = JSON.stringify(state);
+  if (serialized.length > storageLimit && serialized.length >= JSON.stringify(previous).length) {
+    throw new Error("Se alcanzó el límite de almacenamiento de zonas de esta pestaña. Elimina una zona o reduce sus vértices.");
+  }
+  try { sessionStorage.setItem(storageKey, serialized); }
+  catch { throw new Error("No se pudo guardar el cambio en esta pestaña. Las zonas anteriores se conservaron."); }
 });

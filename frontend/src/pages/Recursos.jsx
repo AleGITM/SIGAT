@@ -21,7 +21,9 @@ export default function Recursos() {
     && (!params.get("comuna") || item.comunaId === params.get("comuna"))
     && (!params.get("categoria") || String(item.categoria_id) === params.get("categoria"))
     && (!isResource || !params.get("zona") || String(item.zona_id) === params.get("zona")));
-  const total = rows.reduce((sum, item) => sum + (isResource ? item.monto_asignado : item.presupuesto), 0);
+  const amount = isResource ? "monto_asignado" : "presupuesto";
+  const total = rows.reduce((sum, item) => sum + item[amount], 0);
+  const currentTotal = rows.reduce((sum, item) => item.estado === "Cancelado" ? sum : sum + item[amount], 0);
   const tabUrl = (value) => { const next = new URLSearchParams(params); next.set("vista", value); return `?${next}`; };
   const fields = [
     { name: "comuna", label: "Comuna", options: communes.map((item) => ({ value: item.id, label: item.nombre })) },
@@ -35,7 +37,10 @@ export default function Recursos() {
       <Link to={tabUrl("proyectos")} aria-current={!isResource ? "page" : undefined}>Proyectos</Link>
     </nav>}
     {availableKinds.length > 0 && <Filters {...{ params, setFilter, clearFilters, fields }} searchLabel={isResource ? "Buscar recurso" : "Buscar proyecto"} />}
-    {rows.length > 0 && <p className="ws-summary" role="status">{rows.length} {kind}{total > 0 && <> · {isResource ? "Monto asignado" : "Presupuesto"} <strong>{money.format(total)}</strong></>}</p>}
+    {rows.length > 0 && <p className="ws-summary" role="status">{rows.length} {kind}
+      {currentTotal > 0 && <> · {isResource ? "Monto vigente" : "Presupuesto vigente"} <strong>{money.format(currentTotal)}</strong></>}
+      {currentTotal !== total && <> · Total histórico de la selección <strong>{money.format(total)}</strong></>}
+    </p>}
     <DataTable caption={isResource ? "Recursos territoriales" : "Proyectos municipales"} rows={rows} empty={availableKinds.length > 0 && <FilteredEmpty onClear={clearFilters} />} columns={[
       { label: isResource ? "Recurso" : "Proyecto", render: (item) => <strong>{item.nombre}</strong> },
       { label: "Comuna", render: (item) => communeName(item.comunaId) },

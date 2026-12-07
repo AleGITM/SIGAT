@@ -17,5 +17,5 @@ export function buildReport(data, { comuna = "", area = "", anio = "2026", compa
     actual: sum(resources.filter((record) => record.categoria_id === item.id && String(record.anio) === String(anio)), "monto_asignado"),
     anterior: sum(resources.filter((record) => record.categoria_id === item.id && String(record.anio) === String(comparar)), "monto_asignado"),
   }));
-  return { annual, current, previous, byArea, variation: previous?.monto ? (current.monto - previous.monto) / previous.monto : null };
+  return { annual, current, previous, byArea, variation: current?.recursos > 0 && previous?.monto > 0 ? (current.monto - previous.monto) / previous.monto : null };
 }
