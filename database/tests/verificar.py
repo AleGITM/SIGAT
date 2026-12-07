@@ -91,7 +91,7 @@ class Suite:
         """
         assert json.loads(self.execute(sql, role=None)) == {
             "comunas": 33, "provincias": [17,6,10], "limites": 33, "distritos": 13, "sedes": 30,
-            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 16, "tablas": 21, "migraciones": 10,
+            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 16, "tablas": 21, "migraciones": 11,
             "operativas": 0,
         }
         count = self.execute("""
@@ -357,6 +357,21 @@ class Suite:
         assert moved["version"] == 3 and moved["ubicacion"] is None
         print("OK PostGIS, huecos, ubicaciones verificadas y agregados CLP exactos")
 
+    def check_project_dates(self, admin, funcionario):
+        request = self.save(funcionario, kind="proyectos", name="Proyecto con fechas")
+        def with_dates(statement, start, end):
+            dates = quote(json.dumps({"fechaInicio": start, "fechaTermino": end}))
+            return statement.removesuffix(");") + f",{dates}::jsonb);"
+        self.execute(with_dates(request, "2026-09-01", "2026-08-31"), expected="23514")
+        project = json.loads(self.execute(with_dates(request, "2026-08-01", "2026-12-31")))
+        self.execute(f"""SELECT sigat_api.crear_solicitud_inversion(
+            '{funcionario}','proyectos',{project['id']},'modificacion',{project['version']},'Fechas inconsistentes',
+            '{{"fechaTermino":"2026-07-01"}}'::jsonb);""", expected="23514")
+        new_version = json.loads(self.execute(self.save(admin, kind="proyectos", record_id=project["id"],
+            version=project["version"], name="Proyecto con fechas conservadas")))
+        assert new_version["fechaInicio"] == "2026-08-01" and new_version["fechaTermino"] == "2026-12-31"
+        print("OK fechas opcionales, orden cronológico y compatibilidad del contrato anterior")
+
     def check_sessions(self, consultor):
         other = self.session(CONSULTOR, "consultor@fixtures.invalid")
         assert self.execute(f"SELECT count(*) FROM sigat_api.sesion_vigente('{consultor}','{ADMIN}');") == "0"
@@ -401,6 +416,7 @@ def main():
     suite.check_cancel_and_races(admin, funcionario, resource)
     suite.check_administrative_snapshot(resource)
     suite.check_reports(admin, consultor)
+    suite.check_project_dates(admin, funcionario)
     suite.check_sessions(consultor)
 
 
