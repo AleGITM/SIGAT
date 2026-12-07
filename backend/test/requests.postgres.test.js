@@ -41,7 +41,7 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
     });
     const result = await response.json();
     if (status !== null) assert.equal(response.status, status, `${method} ${endpoint}: ${JSON.stringify(result)}`);
-    return { data: result.data, response, code: result.code };
+    return { data: result.data, response, code: result.code, details: result.details };
   }
   async function login(account) {
     const { response } = await call("/auth/login", { method: "POST", body: {
@@ -118,18 +118,39 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
 
   const { monto_asignado, zona_id, ...common } = fields;
   const projectFields = { ...common, presupuesto: monto_asignado, estado: "En ejecución" };
-  const project = await create("proyectos", projectFields, newStaff);
-  const { id: projectEdit } = await submit("proyectos", project, { ...projectFields, presupuesto: 800000 }, { cookie: newStaff });
+  await call("/proyectos", { cookie: newStaff, method: "POST", body: { ...projectFields, comunaId: "06101" }, status: 403 });
+  const malformed = await call("/proyectos", { cookie: newStaff, method: "POST", body: { ...projectFields, fechaInicio: "2026-02-30" }, status: 400 });
+  assert.equal(malformed.details[0].field, "fechaInicio");
+  const reversed = await call("/proyectos", { cookie: newStaff, method: "POST",
+    body: { ...projectFields, fechaInicio: "2026-09-01", fechaTermino: "2026-08-01" }, status: 422 });
+  assert.equal(reversed.details[0].field, "fechaTermino");
+  const project = await create("proyectos", { ...projectFields, fechaInicio: "2026-07-01", fechaTermino: "2026-09-01" }, newStaff);
+  assert.equal(project.fechaInicio, "2026-07-01");
+  assert.ok(project.creadoEn);
+  const invalidProposal = await submitRequest("proyectos", project, { ...projectFields, fechaTermino: "2026-06-01" }, { cookie: newStaff, status: 422 });
+  assert.equal(invalidProposal.details[0].field, "fechaTermino");
+  const { id: projectEdit } = await submit("proyectos", project, { ...projectFields, presupuesto: 800000,
+    fechaInicio: null, fechaTermino: "2026-12-01" }, { cookie: newStaff });
+  assert.equal((await row("proyectos", project.id)).fechaTermino, "2026-09-01");
   await review(projectEdit, true);
   const editedProject = await row("proyectos", project.id);
   assert.equal(editedProject.presupuesto, 800000);
+  assert.equal(editedProject.fechaInicio, null);
+  assert.equal(editedProject.fechaTermino, "2026-12-01");
+  const projectHistory = (await requests(newStaff)).find((item) => item.id === projectEdit);
+  assert.equal(projectHistory.original.fechaInicio, "2026-07-01");
+  assert.equal(projectHistory.propuesto.fechaInicio, null);
+  assert.equal(projectHistory.aplicado.fechaTermino, "2026-12-01");
+  assert.equal(projectHistory.aplicado.version, project.version + 1);
   const { id: rejected } = await submit("proyectos", editedProject, null, { cookie: newStaff });
   await review(rejected, false);
   assert.equal((await row("proyectos", project.id)).estado, "En ejecución");
   assert.equal((await requests(newStaff)).find((item) => item.id === rejected).estado, "Rechazada");
   const { id: cancellation } = await submit("proyectos", editedProject, null, { cookie: newStaff });
   await review(cancellation, true);
-  assert.equal((await row("proyectos", project.id)).estado, "Cancelado");
+  const cancelled = await row("proyectos", project.id);
+  assert.equal(cancelled.estado, "Cancelado");
+  assert.equal(cancelled.fechaTermino, "2026-12-01");
   const { id: legacyLinked } = await submit("recursos", await row("recursos", resource.id), null, { cookie: newStaff });
   await review(legacyLinked, true);
   assert.equal((await row("recursos", resource.id)).estado, "Cancelado");

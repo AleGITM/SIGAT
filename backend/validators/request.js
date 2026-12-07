@@ -39,4 +39,4 @@ function validate({ params = {}, query = {}, body } = {}) {
   };
 }
 
-module.exports = { validate, required, optional, text, integer, numeric, oneOf, isCut };
+module.exports = { fields, validate, required, optional, text, integer, numeric, oneOf, isCut };

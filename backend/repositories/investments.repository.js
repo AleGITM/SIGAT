@@ -14,7 +14,22 @@ const errors = {
   "22P02": [422, "INVALID_VALUE", "Revisa el formato de los valores"],
 };
 
+const fieldConstraints = {
+  inversion_comuna: ["comunaId", "Selecciona una comuna válida"],
+  recursos_comuna_cut_fkey: ["comunaId", "Selecciona una comuna válida"],
+  proyectos_comuna_cut_fkey: ["comunaId", "Selecciona una comuna válida"],
+  inversion_area: ["categoria_id", "Selecciona un área disponible"],
+  inversion_subarea: ["subareaId", "Selecciona una subárea disponible para esta área"],
+  inversion_zona: ["zona_id", "Selecciona una zona disponible para esta comuna"],
+  proyecto_orden_fechas: ["fechaTermino", "Debe ser igual o posterior a la fecha de inicio"],
+};
+
 function mapError(error) {
+  const invalidField = fieldConstraints[error.constraint];
+  if (invalidField) {
+    const [field, issue] = invalidField;
+    return new HttpError(422, "INVALID_RECORD_FIELD", issue, [{ field, issue }]);
+  }
   if (errors[error.code]) return new HttpError(...errors[error.code]);
   if (error.code?.startsWith("08") || ["ECONNREFUSED", "ENOENT", "57P01"].includes(error.code)) {
     return new HttpError(503, "DATABASE_UNAVAILABLE", "La base de datos no está disponible");
@@ -39,9 +54,10 @@ function createInvestmentsRepository(pool) {
       'zonas', coalesce((SELECT jsonb_agg(to_jsonb(z) ORDER BY z.id) FROM sigat_api.zonas_referencia z),'[]')
     ) AS data`),
     create: (session, kind, input) => call(
-      "SELECT sigat_api.guardar_inversion($1,$2,NULL,NULL,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) AS data",
+      "SELECT sigat_api.guardar_inversion($1,$2,NULL,NULL,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,NULL,$13::jsonb) AS data",
       [session,kind,input.nombre,input.descripcion ?? "",input.comunaId,input.categoria_id,input.subareaId,input.anio,
-        input.prioridad,input.monto_asignado ?? input.presupuesto,input.zona_id ?? null,input.estado ?? null]),
+        input.prioridad,input.monto_asignado ?? input.presupuesto,input.zona_id ?? null,input.estado ?? null,
+        kind === "proyectos" ? { fechaInicio:input.fechaInicio ?? null, fechaTermino:input.fechaTermino ?? null } : null]),
     readRequests: async (session) => (await query("SELECT * FROM sigat_api.leer_solicitudes_inversion($1) AS data", [session])).map((row) => row.data),
     createRequest: (session, input) => call("SELECT sigat_api.crear_solicitud_inversion($1,$2,$3,$4,$5,$6,$7) AS data",
       [session,input.kind,input.registroId,input.tipo,input.version,input.justificacion,input.campos ?? null]),

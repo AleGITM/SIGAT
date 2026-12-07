@@ -8,6 +8,12 @@ const priority = oneOf("Alta", "Media", "Baja");
 const projectStatus = oneOf("En formulación", "En ejecución", "Finalizado", "Suspendido");
 const role = oneOf(...Object.values(ROLES));
 const bool = (value) => typeof value === "boolean";
+const optionalDate = (value) => {
+  if (value === null) return true;
+  if (typeof value !== "string" || !/^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return false;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
 
 const officialId = { id: r(positive) };
 const communeParams = { comunaId: r(isCut) };
@@ -57,7 +63,7 @@ module.exports = {
   zonesQuery: { buscar: o(text(160)), tipo: o(oneOf("URBANO", "RURAL", "MIXTO")) },
   cancellationsQuery: { comuna: o(isCut), estado: o(oneOf("Pendiente", "Aprobada", "Rechazada")) },
   resource: { ...record, monto_asignado: r(integer(0)), zona_id: r(integer(1)) },
-  project: { ...record, presupuesto: r(integer(0)), estado: r(projectStatus) },
+  project: { ...record, presupuesto: r(integer(0)), estado: r(projectStatus), fechaInicio: o(optionalDate), fechaTermino: o(optionalDate) },
   cancellation: { justificacion: r(text(4000)) },
   review: { aprobada: r(bool), resolucion: r(text(4000)) },
   areaActive: { activa: r(bool) },
