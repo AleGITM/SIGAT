@@ -91,7 +91,7 @@ class Suite:
         """
         assert json.loads(self.execute(sql, role=None)) == {
             "comunas": 33, "provincias": [17,6,10], "limites": 33, "distritos": 13, "sedes": 30,
-            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 16, "tablas": 20, "migraciones": 9,
+            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 16, "tablas": 21, "migraciones": 10,
             "operativas": 0,
         }
         count = self.execute("""
@@ -283,7 +283,9 @@ class Suite:
         """, role=None) == "2"
         self.execute(f"BEGIN; DELETE FROM sigat.cancelaciones WHERE id={sid}; COMMIT;",
                      role=None, expected="23514")
-        self.execute("BEGIN; TRUNCATE sigat.cancelaciones; ROLLBACK;", role=None, expected="23514")
+        self.execute("BEGIN; TRUNCATE sigat.cancelaciones; ROLLBACK;", role=None, expected="0A000")
+        self.execute("BEGIN; TRUNCATE sigat.cancelaciones, sigat.solicitudes_inversion; ROLLBACK;",
+                     role=None, expected="23514")
         print("OK carreras de tres tipos, cancelación atómica, historial y auditoría")
 
     def check_administrative_snapshot(self, rid):
