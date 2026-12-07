@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
+    "test:browser": "node --test tests/browser/municipalities.mjs",
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",

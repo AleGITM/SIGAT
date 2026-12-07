@@ -12,6 +12,7 @@ const Recursos = lazy(() => import("./pages/Recursos"));
 const Zonas = lazy(() => import("./pages/Zonas"));
 const MapaTerritorial = lazy(() => import("./pages/MapaTerritorial"));
 const Reportes = lazy(() => import("./pages/Reportes"));
+const Solicitudes = lazy(() => import("./pages/gestion/Solicitudes"));
 const GestionRecursos = lazy(() => import("./pages/gestion/GestionRecursos"));
 const GestionProyectos = lazy(() => import("./pages/gestion/GestionProyectos"));
 const Areas = lazy(() => import("./pages/gestion/Areas"));
@@ -57,6 +58,8 @@ export default function App() {
         {[
           ["recursos", P.CREATE_RESOURCE, <GestionRecursos />],
           ["proyectos", P.CREATE_PROJECT, <GestionProyectos />],
+          ["solicitudes", P.EDIT_RESOURCE, <Solicitudes />],
+          ["historial", P.EDIT_RESOURCE, <Solicitudes history />],
           ["zonas", P.MANAGE_ZONES, <CatalogoDistritos />],
           ["categorias", P.MANAGE_CATEGORIES, <Areas />],
           ["usuarios", P.MANAGE_USERS, <Usuarios />],

@@ -2,7 +2,7 @@ import ChartPanel from "../components/charts/ChartPanel";
 import useReducedMotion from "../hooks/useReducedMotion";
 import { Bar } from "react-chartjs-2";
 import { Download } from "lucide-react";
-import useDemoData from "../hooks/useDemoData";
+import { usePortfolio } from "../context/portfolioState";
 import useRouteFilters from "../hooks/useRouteFilters";
 import { communes } from "../data/territory";
 import { buildReport } from "../services/reporting";
@@ -15,7 +15,7 @@ const percent = new Intl.NumberFormat("es-CL", { style: "percent", maximumFracti
 const positiveMoney = (value) => value > 0 ? money.format(value) : null;
 
 export default function Reportes() {
-  const data = useDemoData();
+  const data = usePortfolio();
   const { params, setFilter, clearFilters } = useRouteFilters("reportes", defaults);
   const reduced = useReducedMotion();
   const anios = [...new Set([...data.recursos, ...data.proyectos].map((item) => item.anio))].sort((a, b) => b - a);

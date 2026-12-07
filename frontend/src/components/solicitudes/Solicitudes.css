@@ -1,0 +1,29 @@
+.request-tag { align-items: center; border-radius: .4rem; display: inline-flex; font-size: .78rem; font-weight: 650; gap: .25rem; padding: .2rem .5rem; }
+.request-priority-high { background: #fce6e6; color: #8a2020; }
+.request-priority-medium { background: #fff0c9; color: #684900; }
+.request-priority-low { background: #dbf3e5; color: #195435; }
+.request-state-pending { background: #e6edf8; color: #253d65; }
+.request-state-approved { background: #e1eef1; color: #164850; }
+.request-state-rejected { background: #ece9f2; color: #493a62; }
+.request-detail { background: #fff; border: 1px solid var(--sigat-border); border-radius: .75rem; padding: clamp(1rem, 3vw, 1.5rem); }
+.request-detail-header { align-items: start; display: flex; flex-wrap: wrap; gap: .65rem; justify-content: space-between; }
+.request-detail-header p { margin-top: 0; }
+.request-details, .request-detail-actions, .request-review { margin-top: 1rem; }
+.request-review label { max-width: 18rem; }
+.request-inbox { flex-shrink: 0; position: relative; }
+.request-inbox-trigger { min-height: 40px; min-width: 40px; padding-inline: .5rem; }
+.request-inbox-count { background: #dceeed; border-radius: 1rem; color: #164850; font-weight: 700; padding: .1rem .35rem; }
+.request-inbox-panel { background: #fff; border: 1px solid var(--sigat-border); border-radius: .75rem; box-shadow: 0 12px 25px #10252a26; color: var(--sigat-ink); inset-inline-end: 0; padding: 1rem; position: absolute; top: calc(100% + .5rem); width: min(21rem, calc(100vw - 2rem)); z-index: 1100; }
+.request-inbox-panel h2 { font-size: 1rem; margin: 0; }
+.request-inbox-panel ul { list-style: none; margin: .5rem 0; max-height: 55vh; overflow: auto; padding: 0; }
+.request-inbox-panel li { border-bottom: 1px solid var(--sigat-border); }
+.request-inbox-panel li a { align-items: start; color: var(--sigat-accent); display: grid; gap: .25rem; padding: .65rem 0; text-decoration: none; }
+.request-inbox-panel a:focus-visible { outline: 2px solid var(--sigat-accent); outline-offset: 2px; }
+.request-inbox-panel a:hover { text-decoration: underline; }
+@media (max-width: 600px) {
+  .request-inbox { position: static; }
+  .request-inbox-panel { inset-inline: 1rem; top: 100%; width: auto; }
+}
+
+.site-header { position: relative; z-index: 2; }
+.site-auth .request-inbox-panel :is(a, button) { color: var(--sigat-accent); }

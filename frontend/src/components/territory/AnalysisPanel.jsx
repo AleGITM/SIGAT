@@ -1,3 +1,4 @@
+import RecordHistoryLink from "../registros/RecordHistoryLink";
 import RecordDetails from "../registros/RecordDetails";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
@@ -7,7 +8,7 @@ import { getRecordPoint } from "../../data/territory";
 import { AreaLabel, Badge, Dialog } from "../workspace/Workspace";
 import { money } from "../../utils/format";
 
-export default function AnalysisPanel({ data, records, zones, zone, missingZone, onSelect, onRemove, onLocateRecord }) {
+export default function AnalysisPanel({ user, data, records, zones, zone, missingZone, onSelect, onRemove, onLocateRecord }) {
   const [selected, setSelected] = useState(null);
   const matches = zone ? recordsInGeometry(records, zone.geometry) : [];
   const unlocated = zone ? records.filter((record) => !getRecordPoint(record)).length : 0;
@@ -18,6 +19,6 @@ export default function AnalysisPanel({ data, records, zones, zone, missingZone,
       {matches.length > 0 ? <><dl className="municipality-summary">{summarizeRecords(matches).map((item) => <div key={item.kind}><dt>{item.count} {item.kind}</dt>{item.amount > 0 && <dd>{money.format(item.amount)}</dd>}</div>)}</dl><ul className="municipality-record-list">{matches.map((item) => <li key={item.key}><div><small>{item.kind === "recursos" ? "Recurso" : "Proyecto"} · {item.anio}</small><strong>{item.nombre}</strong><AreaLabel areas={data.areas} id={item.categoria_id} /><Badge value={item.estado} /></div><div className="ws-actions"><button type="button" className="ws-button ws-secondary" onClick={() => setSelected(item)} aria-haspopup="dialog">Detalle</button><button type="button" className="ws-button ws-secondary" onClick={() => onLocateRecord(item)}>Ver en mapa</button></div></li>)}</ul></> : <p className="municipality-brief-note">No hay registros ubicados dentro del polígono.</p>}
       {unlocated > 0 && <p className="ws-note">Registros excluidos por falta de coordenadas verificadas: {unlocated}.</p>}
     </>}
-    {selected && <Dialog title="Detalle del registro identificado" onClose={() => setSelected(null)}><RecordDetails item={selected} kind={selected.kind} areas={data.areas} zonas={data.zonas} /><button className="ws-button ws-secondary" type="button" onClick={() => setSelected(null)}>Cerrar</button></Dialog>}
+    {selected && <Dialog title="Detalle del registro identificado" onClose={() => setSelected(null)}><RecordDetails item={selected} kind={selected.kind} areas={data.areas} zonas={data.zonas} /><div className="ws-actions"><RecordHistoryLink user={user} kind={selected.kind} item={selected} /><button className="ws-button ws-secondary" type="button" onClick={() => setSelected(null)}>Cerrar</button></div></Dialog>}
   </section>;
 }

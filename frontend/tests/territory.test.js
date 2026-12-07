@@ -102,9 +102,13 @@ test("ubicación de edificios y registros separadas: no se geolocaliza un proyec
   assert.equal(getRecordPoint({ ubicacion: { ...fixture.ubicacion, coordinates: [999, 999] } }), null);
   const seed = structuredClone(demoData); seed.recursos[0].ubicacion = fixture.ubicacion;
   const store = createDemoStore(seed);
-  const admin = { role: "administrador" };
-  assert.deepEqual(store.saveRecord("recursos", admin, seed.recursos[0], 1).ubicacion, fixture.ubicacion);
-  assert.equal(store.saveRecord("recursos", admin, { ...seed.recursos[0], comunaId: "06101" }, 1).ubicacion, null);
+  const admin = { id: "admin-prueba", name: "Administración", role: "administrador" };
+  const correction = store.createRequest(admin, { kind: "recursos", registroId: 1, tipo: "modificacion", justificacion: "Corrección de nombre", draft: { ...seed.recursos[0], nombre: "Nombre de prueba" } });
+  store.resolveRequest(admin, correction.id, true, "Corrección aprobada");
+  assert.deepEqual(store.getSnapshot().recursos[0].ubicacion, fixture.ubicacion);
+  const request = store.createRequest(admin, { kind: "recursos", registroId: 1, tipo: "modificacion", justificacion: "Traslado de prueba", draft: { ...seed.recursos[0], comunaId: "06101" } });
+  store.resolveRequest(admin, request.id, true, "Traslado aprobado");
+  assert.equal(store.getSnapshot().recursos[0].ubicacion, null);
 });
 
 test("ocho áreas con colores exactos y referencias históricas conservadas", () => {

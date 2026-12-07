@@ -1,19 +1,18 @@
 import { useState } from "react";
-import { useAuth } from "../../context/useAuth";
-import useDemoData, { demoActions } from "../../hooks/useDemoData";
+import { usePortfolio } from "../../context/portfolioState";
+import useSubmission from "../../hooks/useSubmission";
 import useRouteFilters from "../../hooks/useRouteFilters";
 import { normalizeText } from "../../utils/normalizeText";
 import { AreaLabel, Badge, DataTable, FilteredEmpty, Dialog, Filters, ModuleHeader } from "../../components/workspace/Workspace";
 
 export default function Areas() {
-  const data = useDemoData();
-  const { user } = useAuth();
+  const data = usePortfolio();
   const { params, setFilter, clearFilters } = useRouteFilters("areas");
   const [selected, setSelected] = useState(null);
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const { busy, error, submit } = useSubmission();
   const rows = data.areas.filter((area) => normalizeText(`${area.nombre} ${area.subareas.map((sub) => sub.nombre).join(" ")}`).includes(normalizeText(params.get("buscar"))) && (!params.get("estado") || String(area.activa) === params.get("estado")));
-  const close = () => { setSelected(null); setError(""); };
+  const close = () => { if (!busy) setSelected(null); };
   return <section className="sigat-workspace">
     <ModuleHeader eyebrow="Administración" title="Áreas y subáreas" description="Ocho áreas principales comunes a recursos y proyectos. Sus nombres y colores se mantienen fijos." />
     <p className="ws-note">Las subáreas son un catálogo controlado y provisional, pendiente de validar con los datasets. Desactivar un área para nuevas asignaciones conserva sus referencias históricas.</p>
@@ -28,10 +27,11 @@ export default function Areas() {
     {selected && <Dialog title={`${selected.activa ? "Desactivar" : "Reactivar"} área`} onClose={close}>
       <p className="ws-note"><strong>{selected.nombre}</strong>: se conservarán los registros y sus asignaciones. Solo cambiará su disponibilidad para nuevas asignaciones locales.</p>
       {error && <p role="alert" className="ws-error">{error}</p>}
-      <div className="ws-form-footer"><button type="button" className="ws-button ws-secondary" onClick={close}>Volver</button><button type="button" className="ws-button" onClick={() => {
-        try { demoActions.setAreaActive(user, selected.id, !selected.activa); setMessage("Disponibilidad actualizada en esta sesión local."); close(); }
-        catch (failure) { setError(failure.message); }
-      }}>Confirmar cambio local</button></div>
+      <div className="ws-form-footer"><button type="button" className="ws-button ws-secondary" onClick={close} disabled={busy}>Volver</button><button type="button" className="ws-button" disabled={busy} onClick={() => submit(async () => {
+        await data.setAreaActive(selected.id, !selected.activa);
+        setMessage("Disponibilidad actualizada.");
+        setSelected(null);
+      })}>{busy ? "Guardando…" : "Confirmar cambio"}</button></div>
     </Dialog>}
   </section>;
 }

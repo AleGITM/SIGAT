@@ -2,7 +2,7 @@
 export function buildReport(data, { comuna = "", area = "", anio = "2026", comparar = "2025" } = {}) {
   const matches = (record) => (!comuna || record.comunaId === comuna) && (!area || String(record.categoria_id) === String(area));
   const resources = data.recursos.filter((record) => record.estado !== "Cancelado" && matches(record));
-  const projects = data.proyectos.filter(matches);
+  const projects = data.proyectos.filter((record) => record.estado !== "Cancelado" && matches(record));
   const years = [...new Set([...data.recursos, ...data.proyectos].map((record) => record.anio).concat(Number(anio), Number(comparar)).filter(Boolean))].sort((a, b) => a - b);
   const sum = (records, field) => records.reduce((total, record) => total + record[field], 0);
   const annual = years.map((year) => {

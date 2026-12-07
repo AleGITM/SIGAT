@@ -8,27 +8,32 @@ import { normalizeText } from "../../utils/normalizeText";
 import { AreaLabel, Badge, DataTable, Dialog, FilteredEmpty, Filters, ModuleHeader } from "../workspace/Workspace";
 import { money } from "../../utils/format";
 import RecordEditor from "./RecordEditor";
+import RecordHistoryLink from "./RecordHistoryLink";
 import RecordDetails from "./RecordDetails";
 
-export default function ListadoGestion({ kind, records, areas, zonas, user, message, onSave, onSaved, editBlockReason, renderStatus, renderActions, children }) {
+export default function ListadoGestion({ kind, records, areas, zonas, user, message, loading, onCreate, onModify, editBlockReason, renderStatus, renderActions, children }) {
   const { params, setFilter, clearFilters } = useRouteFilters(`gestion-${kind}`);
-  const [modal, setModal] = useState(null);
+  const [explicitModal, setModal] = useState(null);
+  const linkedRecord = records.find((item) => String(item.id) === params.get("registro"));
+  const modal = explicitModal ?? (linkedRecord ? { mode: "detail", item: linkedRecord } : null);
   const isResource = kind === "recursos";
-  const close = () => setModal(null);
-  const saved = () => { onSaved("Cambios guardados únicamente en esta sesión local."); close(); };
+  const close = () => {
+    setModal(null);
+    if (params.has("registro")) setFilter("registro", null);
+  };
   const query = normalizeText(params.get("buscar"));
   const rows = records.filter((item) => normalizeText(`${item.nombre} ${municipalityName(item.comunaId)}`).includes(query)
     && (!params.get("comuna") || item.comunaId === params.get("comuna"))
     && (!params.get("area") || String(item.categoria_id) === params.get("area"))
     && (!params.get("prioridad") || item.prioridad === params.get("prioridad"))
     && (!params.get("estado") || item.estado === params.get("estado")));
-  const formTitle = `${modal?.mode === "edit" ? "Editar" : "Registrar"} ${isResource ? "recurso" : "proyecto"}`;
+  const formTitle = `${modal?.mode === "edit" ? "Solicitar modificación de" : "Registrar"} ${isResource ? "recurso" : "proyecto"}`;
   const permission = isResource ? P.EDIT_RESOURCE : P.EDIT_PROJECT;
   const fields = [
     { name: "comuna", label: "Comuna", options: communes.map((item) => ({ value: item.id, label: item.nombre })) },
     { name: "area", label: "Área", options: areas.map((item) => ({ value: item.id, label: item.nombre })) },
     { name: "prioridad", label: "Prioridad", options: prioridades.map((value) => ({ value, label: value })) },
-    { name: "estado", label: "Estado", options: (isResource ? ["Activo", "Cancelado"] : estadosProyecto).map((value) => ({ value, label: value })) },
+    { name: "estado", label: "Estado", options: (isResource ? ["Activo", "Cancelado"] : [...estadosProyecto, "Cancelado"]).map((value) => ({ value, label: value })) },
   ];
   const columns = [
     { label: isResource ? "Recurso" : "Proyecto", render: (item) => <><strong>{item.nombre}</strong><small>#{item.id}</small></> },
@@ -43,14 +48,14 @@ export default function ListadoGestion({ kind, records, areas, zonas, user, mess
       const blockReason = editBlockReason?.(item);
       return <div className="ws-actions">
         <button type="button" className="ws-button ws-secondary" onClick={() => setModal({ mode: "detail", item })} aria-haspopup="dialog" aria-label={`Detalle de ${item.nombre}`}>Detalle</button>
-        {canAccessRecord(user, permission, item) && <button type="button" className="ws-button ws-secondary" disabled={Boolean(blockReason)} title={blockReason} onClick={() => setModal({ mode: "edit", item })} aria-haspopup="dialog" aria-label={`Editar ${item.nombre}`}>Editar</button>}
+        {canAccessRecord(user, permission, item) && <button type="button" className="ws-button ws-secondary" disabled={Boolean(blockReason)} title={blockReason} onClick={() => setModal({ mode: "edit", item })} aria-haspopup="dialog" aria-label={`Solicitar modificación de ${item.nombre}`}>Solicitar modificación</button>}
         {renderActions?.(item)}
       </div>;
     } },
   ];
   return <section className="sigat-workspace">
     <ModuleHeader eyebrow="Gestión municipal" title={isResource ? "Gestión de recursos" : "Gestión de proyectos"}>
-      <button type="button" className="ws-button" onClick={() => setModal({ mode: "create" })} aria-haspopup="dialog"><Plus size={16} aria-hidden="true" />{isResource ? "Registrar recurso" : "Registrar proyecto"}</button>
+      <button type="button" className="ws-button" disabled={loading || !areas.length || (isResource && !zonas.length)} onClick={() => setModal({ mode: "create" })} aria-haspopup="dialog"><Plus size={16} aria-hidden="true" />{isResource ? "Registrar recurso" : "Registrar proyecto"}</button>
     </ModuleHeader>
     {message && <p className="ws-feedback" role="status">{message}</p>}
     {children}
@@ -62,10 +67,11 @@ export default function ListadoGestion({ kind, records, areas, zonas, user, mess
     {modal?.mode === "detail" && <Dialog onClose={close} title="Detalle del registro">
       <RecordDetails item={modal.item} kind={kind} areas={areas} zonas={zonas} />
       <div className="ws-actions">
-        {canAccessRecord(user, permission, modal.item) && !editBlockReason?.(modal.item) && <button className="ws-button" type="button" onClick={() => setModal({ ...modal, mode: "edit" })}>Editar registro</button>}
+        {canAccessRecord(user, permission, modal.item) && !editBlockReason?.(modal.item) && <button className="ws-button" type="button" onClick={() => setModal({ ...modal, mode: "edit" })}>Solicitar modificación</button>}
+        <RecordHistoryLink user={user} kind={kind} item={modal.item} />
         <button type="button" className="ws-button ws-secondary" onClick={close}>Cerrar detalle</button>
       </div>
     </Dialog>}
-    {modal && modal.mode !== "detail" && <RecordEditor title={formTitle} kind={kind} item={modal.item} areas={areas} zonas={zonas} user={user} onSave={onSave} onSaved={saved} onClose={close} />}
+    {modal && modal.mode !== "detail" && <RecordEditor title={formTitle} kind={kind} item={modal.item} areas={areas} zonas={zonas} user={user} onSave={(draft, reason) => modal.item ? onModify(modal.item, draft, reason) : onCreate(draft)} onSaved={close} onClose={close} />}
   </section>;
 }

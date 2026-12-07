@@ -1,0 +1,50 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import CancellationDialog from "./Cancelaciones";
+import ListadoGestion from "./ListadoGestion";
+import { canAccessRecord } from "../../config/permissions";
+import { useAuth } from "../../context/useAuth";
+import { usePortfolio } from "../../context/portfolioState";
+import { changePermission } from "../../services/requestRules";
+
+export default function GestionRegistros({ kind }) {
+  const { user } = useAuth();
+  const { [kind]: records, areas, zonas, solicitudes, createRecord, createRequest, portfolioLoading } = usePortfolio();
+  const [message, setMessage] = useState("");
+  const [selected, setSelected] = useState(null);
+  const pending = new Set(solicitudes.filter((request) => request.kind === kind && request.estado === "Pendiente").map((request) => request.registroId));
+  const latest = new Map(solicitudes.filter((request) => request.kind === kind).reverse().map((request) => [request.registroId, request]));
+
+  function blocked(item) {
+    if (item.estado === "Cancelado") return "Registro cancelado";
+    if (pending.has(item.id)) return "Hay una solicitud pendiente";
+    return "";
+  }
+
+  async function request(item, tipo, justificacion, draft) {
+    await createRequest(kind, item, tipo, justificacion, draft);
+    setMessage("Solicitud enviada a revisión administrativa.");
+  }
+
+  return <ListadoGestion
+    {...{ kind, records, areas, zonas, user, message }}
+    loading={portfolioLoading}
+    onCreate={async (draft) => {
+      await createRecord(kind, draft);
+      setMessage("Registro guardado.");
+    }}
+    onModify={(item, draft, reason) => request(item, "modificacion", reason, draft)}
+    editBlockReason={blocked}
+    renderStatus={(item) => latest.has(item.id) && <small>Solicitud: {latest.get(item.id).estado}</small>}
+    renderActions={(item) => canAccessRecord(user, changePermission(kind, "cancelacion"), item) && (
+      <button type="button" className="ws-button ws-danger" disabled={Boolean(blocked(item))} onClick={() => setSelected(item)}
+        aria-haspopup="dialog" aria-label={`Solicitar cancelación de ${item.nombre}`}>Solicitar cancelación</button>
+    )}
+  >
+    <p className="ws-note">Sigue el estado de las modificaciones y cancelaciones en <Link to="/gestion/solicitudes">Solicitudes</Link>.</p>
+    {selected && <CancellationDialog record={selected} onClose={() => setSelected(null)} onSubmit={async (reason) => {
+      await request(selected, "cancelacion", reason);
+      setSelected(null);
+    }} />}
+  </ListadoGestion>;
+}

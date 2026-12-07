@@ -3,10 +3,14 @@ import { createPath, NavLink, Outlet, useLocation, useNavigate } from "react-rou
 import { useState } from "react";
 import { savedRoute } from "../utils/routeFilters";
 import usePageFocus from "../hooks/usePageFocus";
+import RequestInbox from "./solicitudes/RequestInbox";
+import { canUseRequests } from "../services/requestRules";
 import PageLoadBoundary from "./PageLoadBoundary";
+import { usePortfolio } from "../context/portfolioState";
 import { useAuth } from "../context/useAuth";
 import { PERMISSIONS as P, ROLE_LABELS } from "../config/permissions";
 import {
+  History,
   LayoutDashboard,
   Map,
   FolderOpen,
@@ -29,6 +33,7 @@ const grupos = [
   { nombre: "Gestión municipal", enlaces: [
     { ruta: "/gestion/recursos", filtros: "gestion-recursos", nombre: "Gestionar recursos", Icono: Settings, permiso: P.CREATE_RESOURCE },
     { ruta: "/gestion/proyectos", filtros: "gestion-proyectos", nombre: "Gestionar proyectos", Icono: FolderOpen, permiso: P.CREATE_PROJECT },
+    { ruta: "/gestion/historial", filtros: "historial", nombre: "Historial de cambios", Icono: History, permiso: P.EDIT_RESOURCE },
   ] },
   { nombre: "Administración", enlaces: [
     { ruta: "/gestion/categorias", filtros: "areas", nombre: "Áreas y subáreas", Icono: Settings, permiso: P.MANAGE_CATEGORIES },
@@ -39,6 +44,7 @@ const grupos = [
 
 export default function SiteLayout() {
   const { user, loading, logout, hasPermission } = useAuth();
+  const { portfolioLoading, portfolioError, refreshPortfolio } = usePortfolio();
   const location = useLocation();
   const navigate = useNavigate();
   const mapOrigin = location.pathname === "/mapa" ? createPath(location) : null;
@@ -65,6 +71,7 @@ export default function SiteLayout() {
         <div className="site-auth">
           {loading ? <span role="status">Comprobando sesión…</span> : user ? <>
             <div className="site-auth-identity"><strong>{user.name}</strong><span>{ROLE_LABELS[user.role]}{user.comunaNombre ? ` · ${user.comunaNombre}` : ""}</span></div>
+            {canUseRequests(user) && <RequestInbox key={user.id} />}
             <button type="button" onClick={cerrarSesion} disabled={closing}><LogOut size={16} aria-hidden="true" />{closing ? "Cerrando…" : "Cerrar sesión"}</button>
           </> : <><span>Acceso público</span><NavLink to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`}><LogIn size={16} aria-hidden="true" />Iniciar sesión</NavLink></>}
         </div>
@@ -95,7 +102,8 @@ export default function SiteLayout() {
 
         <main className="site-content" ref={mainRef} tabIndex={-1} onClickCapture={rememberLink}>
           {error && <p role="alert">{error}</p>}
-          <p className="site-demo-note">Datos de gestión ficticios · Los cambios son locales y se reinician al recargar la página.</p>
+          {portfolioLoading && <p role="status">Actualizando información de inversiones…</p>}
+          {portfolioError && <div role="alert">No se pudo cargar la información de inversiones. {portfolioError} <button type="button" onClick={refreshPortfolio}>Reintentar</button></div>}
           <div className="page-content">
             <PageLoadBoundary key={location.pathname}>
               <Outlet />

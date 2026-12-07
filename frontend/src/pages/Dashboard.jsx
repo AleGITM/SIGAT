@@ -2,7 +2,7 @@ import ChartPanel from "../components/charts/ChartPanel";
 import useReducedMotion from "../hooks/useReducedMotion";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Bar, Doughnut, Line } from "react-chartjs-2";
-import useDemoData from "../hooks/useDemoData";
+import { usePortfolio } from "../context/portfolioState";
 import useAnalysisZones from "../hooks/useAnalysisZones";
 import useRouteFilters from "../hooks/useRouteFilters";
 import { municipalities, communeName } from "../data/territory";
@@ -16,7 +16,7 @@ const titles = { area: "Inversión por área", comuna: "Comparación entre comun
 const indicatorTitles = { monto: "Monto asignado a recursos", presupuesto: "Presupuesto de proyectos", registros: "Cantidad de registros" };
 
 export default function Dashboard() {
-  const data = useDemoData();
+  const data = usePortfolio();
   const { zones } = useAnalysisZones();
   const { params, setFilter, resetFilters } = useRouteFilters("dashboard");
   const { state } = useLocation();
@@ -91,7 +91,7 @@ export default function Dashboard() {
         { label: "Estado", render: (item) => <Badge value={item.estado} /> },
         { label: "Monto", render: (item) => item.monto > 0 ? money.format(item.monto) : null },
       ]} /></section>
-      <p className="dash-footnote">Cálculos sobre la muestra local de SIGAT. No representan cifras oficiales de inversión.</p>
+      <p className="dash-footnote">Cálculos sobre los registros vigentes de SIGAT.</p>
     </> : analysis.zone ? <p className="dash-empty" role="status">
       {filters.area || filters.anio || filters.zona ? <>No hay coincidencias dentro del polígono. <button className="ws-text-button" type="button" onClick={clear}>Limpiar filtros</button></> : "No hay registros ubicados dentro del polígono."}
     </p> : territorial.length > 0 && <p className="dash-empty" role="status">No hay coincidencias. <button className="ws-text-button" type="button" onClick={clear}>Limpiar filtros</button></p>}

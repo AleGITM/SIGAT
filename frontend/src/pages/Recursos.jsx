@@ -1,7 +1,9 @@
+import RecordHistoryLink from "../components/registros/RecordHistoryLink";
+import { useAuth } from "../context/useAuth";
 import RecordDetails from "../components/registros/RecordDetails";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import useDemoData from "../hooks/useDemoData";
+import { usePortfolio } from "../context/portfolioState";
 import useRouteFilters from "../hooks/useRouteFilters";
 import { communes, communeName } from "../data/territory";
 import { normalizeText } from "../utils/normalizeText";
@@ -9,7 +11,8 @@ import { money } from "../utils/format";
 import { AreaLabel, Badge, DataTable, Dialog, FilteredEmpty, Filters, ModuleHeader } from "../components/workspace/Workspace";
 
 export default function Recursos() {
-  const data = useDemoData();
+  const data = usePortfolio();
+  const { user } = useAuth();
   const { params, setFilter, resetFilters } = useRouteFilters("consulta-recursos");
   const [selected, setSelected] = useState(null);
   const availableKinds = ["recursos", "proyectos"].filter((type) => data[type].length > 0);
@@ -53,7 +56,7 @@ export default function Recursos() {
     ]} />
     {selected && <Dialog title={selected.kind === "recursos" ? "Detalle del recurso" : "Detalle del proyecto"} onClose={() => setSelected(null)}>
       <RecordDetails item={selected.item} kind={selected.kind} areas={data.areas} zonas={data.zonas} />
-      <button type="button" className="ws-button ws-secondary" onClick={() => setSelected(null)}>Cerrar detalle</button>
+      <div className="ws-actions"><RecordHistoryLink user={user} kind={selected.kind} item={selected.item} /><button type="button" className="ws-button ws-secondary" onClick={() => setSelected(null)}>Cerrar detalle</button></div>
     </Dialog>}
   </section>;
 }

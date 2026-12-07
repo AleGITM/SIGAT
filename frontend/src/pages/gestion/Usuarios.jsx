@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PERMISSIONS, ROLE_LABELS, hasPermission } from "../../config/permissions";
-import useDemoData from "../../hooks/useDemoData";
+import { investments } from "../../services/investments";
 import useRouteFilters from "../../hooks/useRouteFilters";
 import { normalizeText } from "../../utils/normalizeText";
 import { Badge, DataTable, FilteredEmpty, Dialog, Filters, ModuleHeader } from "../../components/workspace/Workspace";
@@ -14,21 +14,34 @@ const permissionLabels = {
 };
 
 export default function Usuarios() {
-  const { usuarios } = useDemoData();
+  const [result, setResult] = useState({ usuarios: [], loading: true, error: "" });
+  const [attempt, setAttempt] = useState(0);
+  const { usuarios, loading, error } = result;
+  useEffect(() => {
+    const controller = new AbortController();
+    investments.users(controller.signal).then((usuarios) => {
+      if (!controller.signal.aborted) setResult({ usuarios, loading: false, error: "" });
+    }).catch((failure) => {
+      if (!controller.signal.aborted) setResult({ usuarios: [], loading: false, error: failure.message });
+    });
+    return () => controller.abort();
+  }, [attempt]);
   const { params, setFilter, clearFilters } = useRouteFilters("usuarios");
   const [selected, setSelected] = useState(null);
   const rows = usuarios.filter((user) => normalizeText(`${user.nombre} ${user.email}`).includes(normalizeText(params.get("buscar"))) && (!params.get("rol") || user.role === params.get("rol")));
   return <section className="sigat-workspace">
-    <ModuleHeader eyebrow="Administración" title="Usuarios y permisos" description="Consulta las cuentas de ejemplo y los permisos derivados de cada rol, sin cambiar las reglas de autorización." />
+    <ModuleHeader eyebrow="Administración" title="Usuarios y permisos" description="Consulta las cuentas registradas y los permisos derivados de cada rol, sin cambiar las reglas de autorización." />
+    {loading && <p role="status">Cargando usuarios…</p>}
+    {error && <p role="alert">{error} <button type="button" onClick={() => { setResult({ usuarios: [], loading: true, error: "" }); setAttempt(attempt + 1); }}>Reintentar</button></p>}
     <Filters {...{ params, setFilter, clearFilters }} searchLabel="Buscar nombre o correo" fields={[{ name: "rol", label: "Rol", options: Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label })) }]} />
-    <DataTable rows={rows} empty={<FilteredEmpty onClear={clearFilters} />} caption="Usuarios y roles asignados" columns={[
+    {!loading && !error && <DataTable rows={rows} empty={<FilteredEmpty onClear={clearFilters} />} caption="Usuarios y roles asignados" columns={[
       { label: "Usuario", render: (user) => <><strong>{user.nombre}</strong><small>{user.email}</small></> },
       { label: "Rol", render: (user) => ROLE_LABELS[user.role] },
       { label: "Municipalidad", render: (user) => municipalityName(user.comunaId) },
       { label: "Estado", render: (user) => <Badge value={user.estado} /> },
       { label: "Permisos", render: (user) => <button type="button" className="ws-button ws-secondary" onClick={() => setSelected(user)} aria-haspopup="dialog" aria-label={`Ver permisos de ${user.nombre}`}>Ver permisos</button> },
-    ]} />
-    <p className="ws-note">La creación, desactivación de cuentas y asignación de roles no están disponibles hasta integrar el servicio de usuarios. Este listado no modifica las cuentas del login.</p>
+    ]} />}
+    <p className="ws-note">La creación, desactivación de cuentas y asignación de roles se gestionan fuera de este listado.</p>
     {selected && <Dialog title={`Permisos de ${selected.nombre}`} onClose={() => setSelected(null)}>
       <p className="ws-note">{ROLE_LABELS[selected.role]} · {municipalityName(selected.comunaId)}</p>
       <ul className="ws-permissions">{Object.entries(PERMISSIONS).map(([key, permission]) => <li key={permission}><span>{permissionLabels[key]}</span><strong>{hasPermission(selected, permission) ? "Permitido" : "Sin permiso"}</strong></li>)}</ul>

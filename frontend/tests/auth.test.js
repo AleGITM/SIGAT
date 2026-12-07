@@ -1,8 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ROLES, PERMISSIONS as P, hasPermission, canAccessRecord, canModifyRecord } from "../src/config/permissions.js";
-import { authService, DEMO_CREDENTIALS } from "../src/services/authService.js";
-import { demoData } from "../src/data/demoData.js";
+import { authService } from "../src/services/authService.js";
 
 const funcionario = { role: ROLES.FUNCIONARIO, comunaId: "06301" };
 test("invitado sin cuenta solo tiene acceso público", () => {
@@ -32,26 +31,29 @@ test("permisos y roles desconocidos se rechazan", () => {
   assert.equal(hasPermission({ role: ROLES.ADMIN }, "desconocido"), false);
   assert.equal(canModifyRecord(funcionario, P.VIEW_PUBLIC, {}), false);
 });
-test("cuentas, restauración, errores y cierre de sesión demo", async () => {
-  const values = new Map();
-  Object.defineProperty(globalThis, "sessionStorage", { configurable: true, value: { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: (key) => values.delete(key) } });
+test("la sesión y sus errores proceden de la API", async (t) => {
+  const user = { id: "funcionario", role: ROLES.FUNCIONARIO, comunaId: "06301" };
+  const responses = [
+    [401, { message: "Se requiere una sesión" }],
+    [200, { status: "OK", data: { user } }],
+    [200, { status: "OK", data: user }],
+    [200, { status: "OK", data: null }],
+    [503, { message: "Identidad no disponible" }],
+  ];
+  const fetch = t.mock.method(globalThis, "fetch", async () => {
+    const [status, body] = responses.shift();
+    return Response.json(body, { status });
+  });
   assert.equal(await authService.getSession(), null);
-  for (const account of DEMO_CREDENTIALS) {
-    const user = await authService.login({ ...account, email: ` ${account.email.toUpperCase()} `, role: "inventado" });
-    assert.equal(user.role, account.role);
-    assert.equal("password" in user, false);
-    const listed = demoData.usuarios.find(({ id }) => id === user.id);
-    assert.deepEqual(listed, {
-      id: user.id, nombre: user.name, email: user.email, role: user.role, comunaId: user.comunaId, estado: "Activa",
-    });
-    assert.equal((await authService.getSession()).id, user.id);
-    assert.equal([...values.values()].includes(account.password), false);
-    await authService.logout();
-    assert.equal(await authService.getSession(), null);
-  }
-  await assert.rejects(authService.login({ email: "admin@sigat.example", password: "incorrecta" }), /incorrectos/);
-  values.set("sigat.demo.session.v1", JSON.stringify({ role: ROLES.ADMIN }));
-  assert.equal(await authService.getSession(), null);
-  delete globalThis.sessionStorage;
-  assert.equal(await authService.getSession(), null);
+  assert.deepEqual(await authService.login({ email: " funcionario@fixtures.invalid ", password: "fixture", role: "inventado" }), user);
+  assert.deepEqual(await authService.getSession(), user);
+  await authService.logout();
+  await assert.rejects(authService.getSession(), /Identidad no disponible/);
+  const [[session, options], [login, credentials], , [logout, close]] = fetch.mock.calls.map(({ arguments: args }) => args);
+  assert.equal(session, "/api/auth/session");
+  assert.equal(options.credentials, "same-origin");
+  assert.equal(login, "/api/auth/login");
+  assert.deepEqual(JSON.parse(credentials.body), { email: "funcionario@fixtures.invalid", password: "fixture" });
+  assert.equal(logout, "/api/auth/logout");
+  assert.equal(close.method, "POST");
 });

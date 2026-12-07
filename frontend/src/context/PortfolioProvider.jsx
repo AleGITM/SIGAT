@@ -1,0 +1,86 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useAuth } from "./useAuth";
+import { PortfolioContext } from "./portfolioState";
+import { investments } from "../services/investments";
+import { canUseRequests } from "../services/requestRules";
+
+const emptyPortfolio = { recursos: [], proyectos: [], areas: [], zonas: [] };
+const idleRequests = { solicitudes: [], requestsError: "", requestsLoading: false };
+
+export default function PortfolioProvider({ children }) {
+  const { user } = useAuth();
+  const scope = canUseRequests(user) ? `${user.id}/${user.role}/${user.comunaId}` : null;
+  const [data, setData] = useState(emptyPortfolio);
+  const [portfolioStatus, setPortfolioStatus] = useState({ portfolioLoading: true, portfolioError: "" });
+  const [privateData, setPrivateData] = useState(null);
+  const activeScope = useRef(null);
+  const publicRead = useRef(null);
+  const privateRead = useRef(null);
+  const refreshPortfolio = useCallback(async () => {
+    publicRead.current?.abort();
+    const controller = new AbortController();
+    publicRead.current = controller;
+    setPortfolioStatus({ portfolioLoading: true, portfolioError: "" });
+    try {
+      const result = await investments.portfolio(controller.signal);
+      if (!controller.signal.aborted) {
+        setData(result);
+        setPortfolioStatus({ portfolioLoading: false, portfolioError: "" });
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) setPortfolioStatus({ portfolioLoading: false, portfolioError: error.message });
+    }
+  }, []);
+  const refreshRequests = useCallback(async () => {
+    if (!scope || activeScope.current !== scope) return;
+    privateRead.current?.abort();
+    const controller = new AbortController();
+    privateRead.current = controller;
+    setPrivateData((previous) => ({ scope, solicitudes: previous?.scope === scope ? previous.solicitudes : [], requestsLoading: true, requestsError: "" }));
+    try {
+      const solicitudes = await investments.requests(controller.signal);
+      if (!controller.signal.aborted) setPrivateData({ scope, solicitudes, requestsLoading: false, requestsError: "" });
+    } catch (error) {
+      if (!controller.signal.aborted) setPrivateData((previous) => ({ ...previous, requestsLoading: false, requestsError: error.message }));
+    }
+  }, [scope]);
+
+  useEffect(() => {
+    refreshPortfolio();
+    return () => publicRead.current?.abort();
+  }, [refreshPortfolio]);
+  useEffect(() => {
+    activeScope.current = scope;
+    if (scope) refreshRequests();
+    const onFocus = () => {
+      refreshPortfolio();
+      refreshRequests();
+    };
+    window.addEventListener("focus", onFocus);
+    const interval = scope ? window.setInterval(() => {
+      if (document.visibilityState === "visible") refreshRequests();
+    }, 30_000) : null;
+    return () => {
+      activeScope.current = null;
+      privateRead.current?.abort();
+      window.removeEventListener("focus", onFocus);
+      if (interval !== null) window.clearInterval(interval);
+    };
+  }, [refreshPortfolio, refreshRequests, scope]);
+
+  const mutate = (operation, updatePortfolio, updateRequests) => async (...args) => {
+    const result = await operation(...args);
+    await Promise.all([updatePortfolio && refreshPortfolio(), updateRequests && refreshRequests()]);
+    return result;
+  };
+  const privateView = privateData?.scope === scope ? privateData : { ...idleRequests, requestsLoading: Boolean(scope) };
+  return <PortfolioContext.Provider value={{
+    ...data, ...portfolioStatus, ...privateView, refreshPortfolio, refreshRequests,
+    createRecord: mutate(investments.createRecord, true, false),
+    createRequest: mutate(investments.createRequest, false, true),
+    resolveRequest: mutate(investments.resolve, true, true),
+    reclassifyRequest: mutate(investments.prioritize, false, true),
+    markRequestRead: investments.markRead,
+    setAreaActive: mutate(investments.setAreaActive, true, false),
+  }}>{children}</PortfolioContext.Provider>;
+}

@@ -1,3 +1,4 @@
+import RecordHistoryLink from "../registros/RecordHistoryLink";
 import RecordDetails from "../registros/RecordDetails";
 import { useId, useState } from "react";
 import { Building2, Copy, Globe, Mail, MapPin, Phone } from "lucide-react";
@@ -27,7 +28,7 @@ function Contact({ title, field, type, Icon }) {
   }}><Copy size={12} aria-hidden="true" />{copied ? "Copiado" : "Copiar teléfono"}</button>}{error && <small role="status">{error}</small>}</div></li>;
 }
 
-export default function MunicipalityCard({ municipality, data, records, params, setFilter, onClearFilters, onLocateBuilding, onLocateRecord }) {
+export default function MunicipalityCard({ user, municipality, data, records, params, setFilter, onClearFilters, onLocateBuilding, onLocateRecord }) {
   const [selected, setSelected] = useState(null);
   const id = useId();
   const allRecords = (records ?? territorialRecords(data, { includeCancelled: true })).filter((item) => item.comunaId === municipality.id);
@@ -51,7 +52,7 @@ export default function MunicipalityCard({ municipality, data, records, params, 
     <div className="municipality-tab-panel" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`} tabIndex={0}>
       {tab === "resumen" && <>
         <BuildingPhoto key={municipality.id} municipality={municipality} />
-        {summary.length > 0 && <section className="municipality-record-overview" aria-label="Resumen de registros de demostración"><h3>Registros asociados · Demostración</h3><p className="ws-note">Resumen de registros vigentes. El listado conserva los cancelados.</p><dl className="municipality-summary">{summary.map((item) => <div key={item.kind}><dt>{item.count} {item.kind}</dt>{item.amount > 0 && <dd>{money.format(item.amount)}</dd>}</div>)}</dl></section>}
+        {summary.length > 0 && <section className="municipality-record-overview" aria-label="Resumen de registros"><h3>Registros asociados</h3><p className="ws-note">Resumen de registros vigentes. El listado conserva los cancelados.</p><dl className="municipality-summary">{summary.map((item) => <div key={item.kind}><dt>{item.count} {item.kind}</dt>{item.amount > 0 && <dd>{money.format(item.amount)}</dd>}</div>)}</dl></section>}
         <div className="municipality-main-actions">
           {getMunicipalBuildingPoint(municipality) ? <button className="ws-button" type="button" onClick={onLocateBuilding}><MapPin size={15} aria-hidden="true" />Ver edificio municipal</button> : <p className="municipality-brief-note">Ubicación del edificio pendiente de verificación.</p>}
           <MapDashboardLink filters={{ comuna: municipality.id, area: params.get("area"), anio: params.get("anio") }}>Analizar comuna en Dashboard</MapDashboardLink>
@@ -59,7 +60,6 @@ export default function MunicipalityCard({ municipality, data, records, params, 
       </>}
       {tab === "contacto" && <ul className="municipality-contact-list"><Contact title="Dirección" field={municipality.direccion} Icon={MapPin} /><Contact title="Teléfono institucional" field={municipality.telefono} type="phone" Icon={Phone} /><Contact title="Correo de contacto" field={municipality.correo} type="email" Icon={Mail} /><Contact title="Sitio web" field={municipality.sitioWeb} type="web" Icon={Globe} /></ul>}
       {tab === "registros" && allRecords.length > 0 && <section className="municipality-records">
-        <p className="ws-note">Registros de demostración. Los recursos y proyectos de esta ficha son ficticios.</p>
         <form className="municipality-record-filters" onSubmit={(event) => event.preventDefault()} aria-label="Filtrar registros municipales">
           <label>Área<select value={params.get("area") ?? ""} onChange={(event) => setFilter("area", event.target.value)}><option value="">Todas las áreas</option>{data.areas.map((area) => <option key={area.id} value={area.id}>{area.nombre}</option>)}</select></label>
           <label>Estado<select value={params.get("estado") ?? ""} onChange={(event) => setFilter("estado", event.target.value)}><option value="">Todos los estados</option>{states.map((state) => <option key={state}>{state}</option>)}</select></label>
@@ -70,6 +70,6 @@ export default function MunicipalityCard({ municipality, data, records, params, 
         {rows.length > 0 && <ul className="municipality-record-list">{rows.map((item) => <li key={item.key}><div><small>{item.kind === "recursos" ? "Recurso" : "Proyecto"} · {item.anio}</small><strong>{item.nombre}</strong><AreaLabel areas={data.areas} id={item.categoria_id} /><Badge value={item.estado} />{item.monto > 0 && <span>{money.format(item.monto)}</span>}</div><div className="ws-actions"><button className="ws-button ws-secondary" type="button" onClick={() => setSelected(item)} aria-haspopup="dialog" aria-label={`Detalle de ${item.nombre}`}>Detalle</button>{getRecordPoint(item) && <button type="button" className="ws-button ws-secondary" onClick={() => onLocateRecord(item)}>Ver en mapa</button>}</div></li>)}</ul>}
       </section>}
     </div>
-    {selected && <Dialog title="Detalle del registro municipal" onClose={() => setSelected(null)}><RecordDetails item={selected} kind={selected.kind} areas={data.areas} zonas={data.zonas} /><div className="ws-actions">{getRecordPoint(selected) && <button className="ws-button" type="button" onClick={() => { setSelected(null); requestAnimationFrame(() => onLocateRecord(selected)); }}>Ver en mapa</button>}<button type="button" className="ws-button ws-secondary" onClick={() => setSelected(null)}>Cerrar detalle</button></div></Dialog>}
+    {selected && <Dialog title="Detalle del registro municipal" onClose={() => setSelected(null)}><RecordDetails item={selected} kind={selected.kind} areas={data.areas} zonas={data.zonas} /><div className="ws-actions"><RecordHistoryLink user={user} kind={selected.kind} item={selected} />{getRecordPoint(selected) && <button className="ws-button" type="button" onClick={() => { setSelected(null); requestAnimationFrame(() => onLocateRecord(selected)); }}>Ver en mapa</button>}<button type="button" className="ws-button ws-secondary" onClick={() => setSelected(null)}>Cerrar detalle</button></div></Dialog>}
   </article>;
 }

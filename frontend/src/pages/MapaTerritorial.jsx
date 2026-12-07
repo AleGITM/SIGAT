@@ -7,7 +7,8 @@ import useRouteFilters from "../hooks/useRouteFilters";
 import { analysisStore, resolveAnalysisZone } from "../services/analysisStore";
 import useAnalysisZones from "../hooks/useAnalysisZones";
 import { territorialRecords } from "../services/territorialAnalysis";
-import useDemoData from "../hooks/useDemoData";
+import { useAuth } from "../context/useAuth";
+import { usePortfolio } from "../context/portfolioState";
 import { normalizeText } from "../utils/normalizeText";
 import { ModuleHeader } from "../components/workspace/Workspace";
 import MunicipalityCard from "../components/territory/MunicipalityCard";
@@ -20,7 +21,8 @@ const emptyCatalog = [];
 
 export default function MapaTerritorial() {
   const { params, setFilter, setFilters } = useRouteFilters("mapa-regional");
-  const data = useDemoData();
+  const data = usePortfolio();
+  const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const { zones } = useAnalysisZones();
@@ -105,7 +107,7 @@ export default function MapaTerritorial() {
         {analysisError && <p className="map-status" role="alert">{analysisError}</p>}
       </div>
       <aside className="territorial-browser" aria-label="Catálogo y ficha de municipalidades">
-        {mode === "analizar" ? <AnalysisPanel data={data} records={records} zones={zones} zone={selectedZone} missingZone={Boolean(requestedZoneId && !selectedZone)} onSelect={selectZone} onRemove={removeZone} onLocateRecord={(record) => locate(getRecordPoint(record), record)} /> : <>
+        {mode === "analizar" ? <AnalysisPanel user={user} data={data} records={records} zones={zones} zone={selectedZone} missingZone={Boolean(requestedZoneId && !selectedZone)} onSelect={selectZone} onRemove={removeZone} onLocateRecord={(record) => locate(getRecordPoint(record), record)} /> : <>
           <div className="municipality-picker">
             <label>Municipalidad<select ref={pickerRef} value={catalogSelection?.id ?? ""} disabled={catalog.status !== "ready"} onChange={(event) => event.target.value ? select(event.target.value) : returnToCatalog()}>
               <option value="">Selecciona una de las 33 comunas</option>
@@ -119,7 +121,7 @@ export default function MapaTerritorial() {
             {detail.status === "loading" && <p className="ws-summary" role="status">Cargando ficha municipal…</p>}
             {detail.status === "error" && <p className="ws-error" role="alert">No se pudo cargar la ficha municipal. <button type="button" className="ws-button ws-secondary" onClick={retryDetail}>Reintentar ficha</button></p>}
             {detail.status === "ready" && (selected
-              ? <MunicipalityCard key={selected.id} municipality={selected} data={data} params={params} setFilter={setFilter} onClearFilters={clearRecordFilters} records={records} onLocateBuilding={() => locate(getMunicipalBuildingPoint(selected))} onLocateRecord={(record) => locate(getRecordPoint(record), record)} />
+              ? <MunicipalityCard key={selected.id} municipality={selected} user={user} data={data} params={params} setFilter={setFilter} onClearFilters={clearRecordFilters} records={records} onLocateBuilding={() => locate(getMunicipalBuildingPoint(selected))} onLocateRecord={(record) => locate(getRecordPoint(record), record)} />
               : <p className="ws-empty" role="status">No se encontró la municipalidad solicitada.</p>)}
           </> : <>
             <form className="municipality-search" onSubmit={(event) => event.preventDefault()}><label>Buscar comuna o código<input type="search" value={params.get("buscar") ?? ""} onChange={(event) => setFilter("buscar", event.target.value)} placeholder="Nombre o código CUT" /></label><label>Provincia<select value={params.get("provincia") ?? ""} onChange={(event) => setFilter("provincia", event.target.value)}><option value="">Todas las provincias</option>{[...new Set(municipalities.map((item) => item.provincia))].map((province) => <option key={province}>{province}</option>)}</select></label><button className="ws-button ws-secondary" type="button" onClick={() => setFilters({ buscar: null, provincia: null })}>Limpiar búsqueda</button></form>

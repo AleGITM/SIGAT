@@ -1,0 +1,36 @@
+import { api } from "./api.js";
+
+function fields(kind, draft) {
+  const { nombre, descripcion, comunaId, subareaId, prioridad } = draft;
+  return {
+    nombre, descripcion, comunaId, subareaId, prioridad, categoria_id: Number(draft.categoria_id),
+    anio: Number(draft.anio),
+    ...(kind === "recursos"
+      ? { zona_id: Number(draft.zona_id), monto_asignado: Number(draft.monto_asignado) }
+      : { estado: draft.estado, presupuesto: Number(draft.presupuesto) }),
+  };
+}
+
+const patch = (path, body) => api(path, { method: "PATCH", body });
+export const investments = {
+  portfolio: (signal) => api("/inversiones", { signal }),
+  requests: (signal) => api("/solicitudes", { signal }),
+  users: (signal) => api("/usuarios", { signal }),
+  createRecord: (kind, draft) => api(`/${kind}`, { method: "POST", body: fields(kind, draft) }),
+  createRequest: (kind, record, tipo, justificacion, draft) => api("/solicitudes", {
+    method: "POST",
+    body: {
+      kind, registroId: record.id, version: record.version, tipo, justificacion,
+      ...(draft && { campos: {
+        ...fields(kind, draft),
+        ...(draft.cambiarUbicacion && { ubicacion: {
+          tipo: "propuesta", latitud: Number(draft.latitud), longitud: Number(draft.longitud), fuente: draft.fuenteUbicacion,
+        } }),
+      } }),
+    },
+  }),
+  resolve: (id, aprobada, resolucion) => patch(`/solicitudes/${id}/resolucion`, { aprobada, resolucion }),
+  prioritize: (id, prioridad) => patch(`/solicitudes/${id}/prioridad`, { prioridad }),
+  markRead: (id) => patch(`/solicitudes/${id}/lectura`),
+  setAreaActive: (id, activa) => patch(`/areas/${id}`, { activa }),
+};

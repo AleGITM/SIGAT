@@ -10,6 +10,9 @@ const admin = { id: "demo-admin", name: "Administración", role: ROLES.ADMIN };
 const funcionario = { id: "demo-funcionario", name: "Municipal", role: ROLES.FUNCIONARIO, comunaId: "06301" };
 const consultor = { id: "demo-consultor", role: ROLES.CONSULTOR };
 const resource = (store) => ({ ...store.getSnapshot().recursos[0], nombre: "Nuevo recurso" });
+const modify = (store, user, kind, registroId, draft) => store.createRequest(user, { kind, registroId, draft, tipo: "modificacion", justificacion: "Cambio de prueba" });
+const cancel = (store, user, registroId, justificacion) => store.createRequest(user, { kind: "recursos", registroId, justificacion, tipo: "cancelacion" });
+
 
 test("almacén local aislado, inmutable y sin modificar la semilla", () => {
   const first = createDemoStore();
@@ -33,9 +36,11 @@ test("registro y edición de recursos respetan rol y comuna original y destino",
   const saved = store.saveRecord("recursos", funcionario, draft);
   assert.equal(saved.comunaId, "06301");
   assert.throws(() => store.saveRecord("recursos", funcionario, { ...draft, comunaId: "06101" }), /permiso/);
-  assert.throws(() => store.saveRecord("recursos", funcionario, { ...draft, comunaId: "06101" }, saved.id), /permiso/);
-  assert.throws(() => store.saveRecord("recursos", funcionario, { ...store.getSnapshot().recursos[2], comunaId: "06301" }, 3), /permiso/);
-  assert.equal(store.saveRecord("recursos", admin, { ...draft, comunaId: "06101" }, saved.id).comunaId, "06101");
+  assert.throws(() => modify(store, funcionario, "recursos", saved.id, { ...draft, comunaId: "06101" }), /permiso/);
+  assert.throws(() => modify(store, funcionario, "recursos", 3, { ...store.getSnapshot().recursos[2], comunaId: "06301" }), /permiso/);
+  const request = modify(store, admin, "recursos", saved.id, { ...draft, comunaId: "06101" });
+  store.resolveRequest(admin, request.id, true, "Traslado autorizado");
+  assert.equal(store.getSnapshot().recursos.at(-1).comunaId, "06101");
 });
 
 test("formularios locales rechazan montos, años, áreas y prioridades inválidos", () => {
@@ -51,25 +56,25 @@ test("formularios locales rechazan montos, años, áreas y prioridades inválido
 
 test("cancelación exige justificación y aprobación administrativa; conserva historial y registro", () => {
   const store = createDemoStore();
-  assert.throws(() => store.requestCancellation(funcionario, 3, "Fuera de mi comuna"), /permiso/);
-  assert.throws(() => store.requestCancellation(consultor, 1, "Ejemplo"), /permiso/);
-  assert.throws(() => store.requestCancellation(funcionario, 1, "  "), /obligatoria/);
-  const pending = store.requestCancellation(funcionario, 1, "Duplicación detectada en el ejemplo");
+  assert.throws(() => cancel(store, funcionario, 3, "Fuera de mi comuna"), /permiso/);
+  assert.throws(() => cancel(store, consultor, 1, "Ejemplo"), /permiso/);
+  assert.throws(() => cancel(store, funcionario, 1, "  "), /obligatoria/);
+  const pending = cancel(store, funcionario, 1, "Duplicación detectada en el ejemplo");
   assert.equal(store.getSnapshot().recursos[0].estado, "Activo");
   assert.equal(pending.estado, "Pendiente");
-  assert.throws(() => store.requestCancellation(funcionario, 1, "Segunda solicitud"), /pendiente/);
-  assert.throws(() => store.saveRecord("recursos", admin, resource(store), 1), /pendiente/);
-  assert.throws(() => store.reviewCancellation(funcionario, pending.id, true, "Revisado"), /administrador/);
-  assert.throws(() => store.reviewCancellation(admin, pending.id, true, " "), /justificada/);
-  store.reviewCancellation(admin, pending.id, false, "Se mantiene la asignación");
+  assert.throws(() => cancel(store, funcionario, 1, "Segunda solicitud"), /pendiente/);
+  assert.throws(() => modify(store, admin, "recursos", 1, resource(store)), /pendiente/);
+  assert.throws(() => store.resolveRequest(funcionario, pending.id, true, "Revisado"), /administrador/);
+  assert.throws(() => store.resolveRequest(admin, pending.id, true, " "), /justificada/);
+  store.resolveRequest(admin, pending.id, false, "Se mantiene la asignación");
   assert.equal(store.getSnapshot().recursos[0].estado, "Activo");
-  const again = store.requestCancellation(funcionario, 1, "Nuevos antecedentes de ejemplo");
-  store.reviewCancellation(admin, again.id, true, "Antecedentes aceptados");
+  const again = cancel(store, funcionario, 1, "Nuevos antecedentes de ejemplo");
+  store.resolveRequest(admin, again.id, true, "Antecedentes aceptados");
   assert.equal(store.getSnapshot().recursos.length, demoData.recursos.length);
   assert.equal(store.getSnapshot().recursos[0].estado, "Cancelado");
   assert.deepEqual(store.getSnapshot().solicitudes.map((request) => request.estado), ["Rechazada", "Aprobada"]);
-  assert.throws(() => store.reviewCancellation(admin, again.id, false, "Cambiar decisión"), /pendiente/);
-  assert.throws(() => store.saveRecord("recursos", admin, resource(store), 1), /cancelado/);
+  assert.throws(() => store.resolveRequest(admin, again.id, false, "Cambiar decisión"), /pendiente/);
+  assert.throws(() => modify(store, admin, "recursos", 1, resource(store)), /cancelado/);
   assert.equal(buildReport(store.getSnapshot()).current.monto, 21000000);
 });
 
@@ -78,8 +83,10 @@ test("proyectos: registrar, editar presupuesto y estado sin ampliar la comuna de
   const draft = { ...store.getSnapshot().proyectos[0], nombre: "Nuevo proyecto" };
   const saved = store.saveRecord("proyectos", funcionario, draft);
   assert.equal(saved.presupuesto, 48000000);
-  assert.equal(store.saveRecord("proyectos", funcionario, { ...saved, estado: "Finalizado", presupuesto: 50000000 }, saved.id).estado, "Finalizado");
-  assert.throws(() => store.saveRecord("proyectos", funcionario, { ...saved, comunaId: "06101" }, saved.id), /permiso/);
+  const request = modify(store, funcionario, "proyectos", saved.id, { ...saved, estado: "Finalizado", presupuesto: 50000000 });
+  store.resolveRequest(admin, request.id, true, "Cierre validado");
+  assert.equal(store.getSnapshot().proyectos.at(-1).estado, "Finalizado");
+  assert.throws(() => modify(store, funcionario, "proyectos", saved.id, { ...saved, comunaId: "06101" }), /permiso/);
   assert.throws(() => store.saveRecord("proyectos", consultor, draft), /permiso/);
   assert.throws(() => store.saveRecord("proyectos", admin, { ...draft, estado: "Inventado" }), /estado/);
 });
@@ -100,7 +107,9 @@ test("ocho áreas fijas: sin creación libre, renombrado ni cambio de colores; h
   store.setAreaActive(admin, area.id, true);
   const saved = store.saveRecord("recursos", admin, record);
   store.setAreaActive(admin, area.id, false);
-  assert.equal(store.saveRecord("recursos", admin, { ...saved, nombre: "Historial conservado" }, saved.id).categoria_id, area.id);
+  const request = modify(store, admin, "recursos", saved.id, { ...saved, nombre: "Historial conservado" });
+  store.resolveRequest(admin, request.id, true, "Se conserva el área histórica");
+  assert.equal(store.getSnapshot().recursos.at(-1).categoria_id, area.id);
   assert.throws(() => store.setAreaActive(consultor, area.id, true), /permiso/);
   assert.equal(store.getSnapshot().recursos.find((item) => item.id === saved.id).subareaId, area.subareas[0].id);
 });

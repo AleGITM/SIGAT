@@ -2,8 +2,7 @@ import { lazy, Suspense } from "react";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { districtTypes } from "../../data/districts";
 import territorio from "../../data/sanFernandoTerritorio.json";
-import demostracion from "../../data/recursosZonasDemo.json";
-import { money, number, surface } from "../../utils/format";
+import { number, surface } from "../../utils/format";
 
 const ZonaMapa = lazy(() => import("./ZonaMapa"));
 
@@ -45,15 +44,5 @@ export default function FichaDistrito({ distrito, tituloRef, onBack, backLabel }
         </Suspense>
       </section>
     </div>
-    {distrito.recursos.length > 0 && <section className="zt-panel zt-demo-resources">
-      <div className="zt-resource-heading">
-        <div><h3>Recursos asociados · Demostración</h3><p>{demostracion.advertencia}</p></div>
-        {distrito.monto > 0 && <strong>{money.format(distrito.monto)}</strong>}
-      </div>
-      <ul>{distrito.recursos.map((recurso) => <li key={recurso.id}>
-        <div><strong>{recurso.nombre}</strong><small>{recurso.categoria} · {recurso.anio} · {recurso.id}</small></div>
-        {recurso.monto > 0 && <span>{money.format(recurso.monto)}</span>}
-      </li>)}</ul>
-    </section>}
   </div>;
 }

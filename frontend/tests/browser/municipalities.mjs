@@ -1,13 +1,24 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { access, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import test from "node:test";
+import test, { before } from "node:test";
 import { setTimeout as pause } from "node:timers/promises";
 
-const origin = new URL(process.env.SIGAT_BROWSER_URL ?? "http://127.0.0.1:5173");
+import { records, startBrowserEnvironment } from "./environment.mjs";
+
+let environment;
+let origin;
+let chromeBin;
+before(async (t) => {
+  const defaultChrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+  chromeBin = process.env.CHROME_BIN ?? (process.platform === "darwin" ? defaultChrome : "google-chrome");
+  if (chromeBin.includes("/")) await access(chromeBin);
+  environment = await startBrowserEnvironment(t);
+  origin = environment.origin;
+}, { timeout: 180_000 });
 const catalog = "/api/municipalidades";
 const detail = (cut) => `${catalog}/${cut}`;
 
@@ -21,9 +32,8 @@ async function waitFor(check, description) {
 }
 
 async function openChrome(t) {
-  assert.ok(process.env.CHROME_BIN, "Indica el ejecutable de Chrome mediante CHROME_BIN");
   const profile = await mkdtemp(join(tmpdir(), "sigat-chrome-"));
-  const chrome = spawn(process.env.CHROME_BIN, [
+  const chrome = spawn(chromeBin, [
     "--headless", "--no-first-run", "--disable-background-networking",
     "--no-proxy-server", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank",
   ], { stdio: "ignore" });
@@ -240,12 +250,12 @@ test("el funcionario solo edita su comuna desde el detalle y su borrador se prot
   const browser = await openChrome(t);
   const path = "/gestion/recursos";
   await browser.send("Page.navigate", { url: new URL(path, origin).href });
-  await browser.waitForText("Credenciales ficticias de prueba");
+  await browser.waitForText("Ingresa con tu cuenta de SIGAT.");
   await browser.evaluate(`(() => {
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
     for (const [selector, value] of Object.entries({
-      "#login-email": "funcionario@sigat.example",
-      "#login-password": "DemoFuncionario2026!",
+      "#login-email": "funcionario@fixtures.invalid",
+      "#login-password": ${JSON.stringify(environment.password)},
     })) {
       const input = document.querySelector(selector);
       setValue.call(input, value);
@@ -254,16 +264,18 @@ test("el funcionario solo edita su comuna desde el detalle y su borrador se prot
   })()`);
   await browser.evaluate('document.querySelector("button.login-submit").click()');
   await browser.waitForText("Gestión de recursos");
+  await browser.waitForText(records.outside);
+  await browser.waitForText(records.local);
 
   await browser.evaluate('document.querySelector(\'[aria-label="Detalle de Conectividad de barrio"]\').click()');
   await browser.waitForText("Detalle del registro");
-  assert.ok(!await browser.evaluate('document.querySelector("dialog").innerText.includes("Editar registro")'));
+  assert.ok(!await browser.evaluate('document.querySelector("dialog").innerText.includes("Solicitar modificación")'));
   await browser.evaluate('Array.from(document.querySelectorAll("dialog button")).find((button) => button.textContent === "Cerrar detalle").click()');
 
   await browser.evaluate('document.querySelector(\'[aria-label="Detalle de Mejoramiento de plaza"]\').click()');
-  await browser.waitForText("Editar registro");
-  await browser.evaluate('Array.from(document.querySelectorAll("dialog button")).find((button) => button.textContent === "Editar registro").click()');
-  await browser.waitForText("Editar recurso");
+  await browser.waitForText("Solicitar modificación");
+  await browser.evaluate('Array.from(document.querySelectorAll("dialog button")).find((button) => button.textContent === "Solicitar modificación").click()');
+  await browser.waitForText("Solicitar modificación de recurso");
   assert.ok(await browser.evaluate('document.querySelector("dialog select").disabled'));
   const nameInput = "document.querySelector('dialog input[maxlength]')";
   const originalName = await browser.evaluate(`${nameInput}.value`);
@@ -281,4 +293,65 @@ test("el funcionario solo edita su comuna desde el detalle y su borrador se prot
   await changeName(originalName);
   await closeForm();
   await waitFor(() => browser.evaluate('!document.querySelector("dialog[open]")'), "El formulario intacto no se cerró");
+});
+
+test("las solicitudes, el historial y la lectura se conservan entre sesiones del navegador", { timeout: 60_000 }, async (t) => {
+  const staff = await openChrome(t);
+  const admin = await openChrome(t);
+  const resource = records.workflow;
+  const revised = "Flujo de solicitudes aprobado";
+  const submitLabel = "Enviar solicitud";
+  const navigate = (browser, path) => browser.send("Page.navigate", { url: new URL(path, origin).href });
+  const clickText = (browser, selector, text) => browser.evaluate(
+    `Array.from(document.querySelectorAll(${JSON.stringify(selector)})).find((item) => item.textContent.trim() === ${JSON.stringify(text)}).click()`,
+  );
+  const setField = (browser, selector, text) => browser.evaluate(`(() => {
+    const field = document.querySelector(${JSON.stringify(selector)});
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value").set.call(field, ${JSON.stringify(text)});
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  })()`);
+  async function logIn(browser, account, next) {
+    await navigate(browser, `/login?next=${encodeURIComponent(next)}`);
+    await browser.waitForText("Ingresa con tu cuenta de SIGAT.");
+    await setField(browser, "#login-email", `${account}@fixtures.invalid`);
+    await setField(browser, "#login-password", environment.password);
+    await clickText(browser, "button.login-submit", "Iniciar sesión");
+  }
+
+  await logIn(staff, "funcionario", "/gestion/recursos");
+  await staff.waitForText(resource);
+  await staff.evaluate(`document.querySelector(${JSON.stringify(`[aria-label="Solicitar modificación de ${resource}"]`)}).click()`);
+  await staff.waitForText("Solicitar modificación de recurso");
+  await setField(staff, "dialog textarea[maxlength='4000']", "Corregir el nombre del recurso.");
+  await clickText(staff, "dialog button", submitLabel);
+  await staff.waitForText("Revisa los valores de la propuesta");
+  assert.equal(await staff.evaluate('document.querySelector("dialog textarea[maxlength=\'4000\']").value'), "Corregir el nombre del recurso.");
+  await setField(staff, "dialog input[maxlength='160']", revised);
+  await clickText(staff, "dialog button", submitLabel);
+  await staff.waitForText("Solicitud enviada a revisión administrativa.");
+  await navigate(staff, "/gestion/solicitudes");
+  await staff.waitForText(resource);
+  const requestId = await staff.evaluate(`Array.from(document.querySelectorAll("tr"))
+    .find((row) => row.querySelector("strong")?.textContent === ${JSON.stringify(resource)})
+    .querySelector('button[id^="open-request-"]').id.split("-").at(-1)`);
+  await logIn(admin, "admin", `/gestion/solicitudes?detalle=${requestId}`);
+  await admin.waitForText(`Solicitud #${requestId}`);
+  await admin.waitForText(revised);
+  await waitFor(() => admin.evaluate('Array.from(document.querySelectorAll("button")).some((button) => button.textContent === "Aprobar" && !button.disabled)'), "La aprobación no quedó disponible");
+  await clickText(admin, "button", "Aprobar");
+  await admin.waitForText("Motivo de la resolución");
+  await setField(admin, "dialog textarea", "Verificación del flujo.");
+  await clickText(admin, "dialog button", "Confirmar aprobación");
+  await admin.waitForText("Solicitud aprobada y cambio aplicado.");
+
+  await navigate(staff, "/gestion/recursos");
+  await staff.waitForText(revised);
+  await waitFor(() => staff.evaluate('Boolean(document.querySelector(\'[aria-label="Notificaciones no leídas: 1"]\'))'), "El contador no se actualizó");
+  await navigate(staff, `/gestion/solicitudes?detalle=${requestId}`);
+  await staff.waitForText("Verificación del flujo.");
+  await waitFor(() => staff.evaluate('Boolean(document.querySelector(\'[aria-label="Notificaciones no leídas: 0"]\'))'), "La lectura no se actualizó");
+  await navigate(staff, `/gestion/historial?detalle=${requestId}`);
+  await staff.waitForText("Valor aplicado");
+  await staff.waitForText(revised);
+  assert.ok(await staff.evaluate('document.querySelector(\'[aria-label="Notificaciones no leídas: 0"]\') !== null'));
 });

@@ -24,9 +24,12 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     const { default: App } = await server.ssrLoadModule("/src/App.jsx");
     const { default: Zonas } = await server.ssrLoadModule("/src/pages/Zonas.jsx");
     const { AuthContext } = await server.ssrLoadModule("/src/context/authState.js");
+    const { PortfolioContext } = await server.ssrLoadModule("/src/context/portfolioState.js");
+    const { demoData } = await server.ssrLoadModule("/src/data/demoData.js");
+    const portfolio = { ...demoData, solicitudes: [], portfolioLoading: false, requestsLoading: false };
     function routeTree(path, user, component, loading) {
       const value = { user, loading, hasPermission: (permission) => hasPermission(user, permission) };
-      return React.createElement(MemoryRouter, { initialEntries: [path] }, React.createElement(AuthContext.Provider, { value }, React.createElement(component)));
+      return React.createElement(MemoryRouter, { initialEntries: [path] }, React.createElement(AuthContext.Provider, { value }, React.createElement(PortfolioContext.Provider, { value: portfolio }, React.createElement(component))));
     }
     async function render(path, user, component = App, loading = false) {
       const tree = routeTree(path, user, component, loading);
@@ -51,6 +54,8 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
         ["/reportes", "Reportes e indicadores", Boolean(role)],
         ["/gestion/recursos", "Gestión de recursos", [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role)],
         ["/gestion/proyectos", "Gestión de proyectos", [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role)],
+        ["/gestion/solicitudes", "Solicitudes", [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role)],
+        ["/gestion/historial", "Historial de modificaciones", [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role)],
         ["/gestion/zonas", "Administrar zonas", role === ROLES.ADMIN],
         ["/gestion/categorias", "Áreas y subáreas", role === ROLES.ADMIN],
         ["/gestion/usuarios", "Usuarios y permisos", role === ROLES.ADMIN],
@@ -68,6 +73,9 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
       assert.equal(menu.includes('href="/gestion/proyectos"'), [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role));
       for (const path of ["zonas", "categorias"]) assert.equal(menu.includes(`href="/gestion/${path}"`), role === ROLES.ADMIN);
       assert.equal(menu.includes('href="/reportes"'), Boolean(role));
+      assert.equal(menu.includes("/gestion/historial"), [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role));
+      assert.equal(menu.includes("Notificaciones no leídas: 0"), role === ROLES.FUNCIONARIO);
+      assert.equal(menu.includes("Solicitudes pendientes: 0"), role === ROLES.ADMIN);
       const recursos = await render("/recursos?buscar=plaza&zona=1&categoria=2", user);
       assert.ok(recursos.includes("Mejoramiento de plaza"));
       assert.ok(!recursos.includes("Equipamiento comunitario"));
@@ -92,19 +100,19 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
       }
       if ([ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role)) {
         const management = await render("/gestion/recursos", user);
-        assert.ok(management.includes("Solicitudes de cancelación"));
-        assert.ok(management.includes('aria-label="Editar Mejoramiento de plaza"'));
-        assert.equal(management.includes('aria-label="Editar Conectividad de barrio"'), role === ROLES.ADMIN);
+        assert.ok(management.includes("/gestion/solicitudes"));
+        assert.ok(management.includes('aria-label="Solicitar modificación de Mejoramiento de plaza"'));
+        assert.equal(management.includes('aria-label="Solicitar modificación de Conectividad de barrio"'), role === ROLES.ADMIN);
         assert.equal(management.includes('aria-label="Solicitar cancelación de Conectividad de barrio"'), role === ROLES.ADMIN);
         const projectManagement = await render("/gestion/proyectos", user);
         assert.ok(projectManagement.includes("Registrar proyecto"));
-        assert.ok(projectManagement.includes('aria-label="Editar Red de sedes comunitarias"'));
-        assert.equal(projectManagement.includes('aria-label="Editar Entornos peatonales"'), role === ROLES.ADMIN);
+        assert.ok(projectManagement.includes('aria-label="Solicitar modificación de Red de sedes comunitarias"'));
+        assert.equal(projectManagement.includes('aria-label="Solicitar modificación de Entornos peatonales"'), role === ROLES.ADMIN);
         assert.ok(!projectManagement.includes("Solicitudes de cancelación"));
       }
     }
     const login = await render("/login?next=%2Freportes", null);
-    for (const texto of ["Correo electrónico", "Contraseña", "Continuar como invitado", "Credenciales ficticias"]) assert.ok(login.includes(texto));
+    for (const texto of ["Correo electrónico", "Contraseña", "Continuar como invitado", "Ingresa con tu cuenta de SIGAT"]) assert.ok(login.includes(texto));
     assert.ok(!login.includes("<select"));
     const checkingSession = await render("/reportes", null, App, true);
     assert.ok(checkingSession.includes("Comprobando sesión"));
@@ -116,7 +124,7 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     assert.ok(!district.includes("Recursos asociados · Demostración"));
     assert.ok(!district.includes("$0"));
     const districtWithRecords = await render("/zonas?distrito=630101", null, Zonas);
-    assert.ok(districtWithRecords.includes("Recursos asociados · Demostración"));
+    assert.ok(!districtWithRecords.includes("Recursos asociados · Demostración"));
     assert.ok(!Object.hasOwn((await server.ssrLoadModule("/src/data/districts.js")).districts[0], "recursos"));
     const region = await render("/mapa", null);
     assert.ok(region.includes('href="/zonas"'));
@@ -127,15 +135,14 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     assert.ok(!municipal.includes("Carampangue"));
     const { municipalities } = await server.ssrLoadModule("/src/data/territory.js");
     const { default: MunicipalityCard } = await server.ssrLoadModule("/src/components/territory/MunicipalityCard.jsx");
-    const { demoData } = await server.ssrLoadModule("/src/data/demoData.js");
     const emptyData = { ...demoData, recursos: [], proyectos: [] };
     const emptyMunicipality = municipalities.find((item) => !item.fotografia);
     const renderCard = (municipality, params, data = emptyData) => render("/mapa", null, () => React.createElement(MunicipalityCard, { municipality, data, params: new URLSearchParams(params), setFilter: () => {}, onClearFilters: () => {}, onLocateBuilding: () => {}, onLocateRecord: () => {} }));
     const selected = municipalities.find((item) => item.id === "06301");
     const records = await renderCard(selected, "pestana=registros&area=2&anio=2026&estado=Activo", demoData);
     assert.ok(records.includes("Mejoramiento de plaza"));
-    assert.ok(records.includes("Registros de demostración."));
-    assert.ok((await renderCard(selected, "pestana=resumen", demoData)).includes("Registros asociados · Demostración"));
+    assert.ok(!records.includes("Registros de demostración."));
+    assert.ok((await renderCard(selected, "pestana=resumen", demoData)).includes("Registros asociados"));
     assert.ok(!records.includes("Equipamiento comunitario"));
     assert.ok((await renderCard(selected, "pestana=contacto")).includes("Carampangue"));
     for (const municipality of municipalities) {
@@ -178,7 +185,7 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     for (const fragment of ["$0", "<canvas", "report-indicators", "Detalle anual", "Trimestral"]) assert.ok(!reportsWithoutMatches.includes(fragment), fragment);
     const managementWithoutMatches = await render("/gestion/recursos?buscar=sin-coincidencias", { role: ROLES.ADMIN });
     assert.ok(managementWithoutMatches.includes("No hay coincidencias"));
-    assert.ok(managementWithoutMatches.includes("Solicitudes de cancelación"));
+    assert.ok(managementWithoutMatches.includes("/gestion/solicitudes"));
     const queryWithoutMatches = await render("/recursos?buscar=sin-coincidencias", null);
     assert.ok(queryWithoutMatches.includes("Limpiar filtros"));
     assert.ok(!queryWithoutMatches.includes("$0"));
