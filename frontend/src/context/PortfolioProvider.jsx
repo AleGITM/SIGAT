@@ -6,6 +6,7 @@ import { submitRequest } from "../services/createOperation";
 import { canUseRequests } from "../services/requestRules";
 
 const emptyPortfolio = { recursos: [], proyectos: [], areas: [], zonas: [] };
+const requestReuseMs = 5000;
 const idleRequests = { solicitudes: [], requestsError: "", requestsLoading: false, requestsAwaitingSync: false };
 
 export default function PortfolioProvider({ children }) {
@@ -17,6 +18,7 @@ export default function PortfolioProvider({ children }) {
   const activeScope = useRef(null);
   const publicRead = useRef(null);
   const privateRead = useRef(null);
+  const lastRequestRead = useRef(null);
   const refreshPortfolio = useCallback(async (afterWrite = false) => {
     publicRead.current?.abort();
     const controller = new AbortController();
@@ -33,20 +35,32 @@ export default function PortfolioProvider({ children }) {
       if (!controller.signal.aborted) setPortfolioStatus((previous) => ({ ...previous, portfolioLoading: false, portfolioError: error.message }));
     }
   }, []);
-  const refreshRequests = useCallback(async (afterWrite = false) => {
+  const refreshRequests = useCallback(({ afterWrite = false, reuseRecent = false } = {}) => {
     if (!scope || activeScope.current !== scope || !isSessionUsable(sessionVersion)) return;
-    privateRead.current?.abort();
+    if (privateRead.current?.scope === scope && !afterWrite) return privateRead.current.promise;
+    const recent = lastRequestRead.current;
+    if (reuseRecent && recent?.scope === scope && performance.now() - recent.time < requestReuseMs) return;
+
+    privateRead.current?.controller.abort();
+    lastRequestRead.current = null;
     const controller = new AbortController();
-    privateRead.current = controller;
     setPrivateData((previous) => ({ scope, solicitudes: previous?.scope === scope ? previous.solicitudes : [],
       requestsLoading: true, requestsError: "",
-      requestsAwaitingSync: afterWrite === true || (previous?.scope === scope && previous.requestsAwaitingSync) }));
-    try {
-      const solicitudes = await investments.requests(controller.signal);
-      if (!controller.signal.aborted && isSessionUsable(sessionVersion)) setPrivateData({ scope, solicitudes, requestsLoading: false, requestsError: "", requestsAwaitingSync: false });
-    } catch (error) {
-      if (!controller.signal.aborted && isSessionUsable(sessionVersion)) setPrivateData((previous) => ({ ...previous, requestsLoading: false, requestsError: error.message }));
-    }
+      requestsAwaitingSync: afterWrite || (previous?.scope === scope && previous.requestsAwaitingSync) }));
+    const promise = investments.requests(controller.signal).then((solicitudes) => {
+      if (!controller.signal.aborted && isSessionUsable(sessionVersion)) {
+        lastRequestRead.current = { scope, time: performance.now() };
+        setPrivateData({ scope, solicitudes, requestsLoading: false, requestsError: "", requestsAwaitingSync: false });
+      }
+    }).catch((error) => {
+      if (!controller.signal.aborted && isSessionUsable(sessionVersion)) {
+        setPrivateData((previous) => ({ ...previous, requestsLoading: false, requestsError: error.message }));
+      }
+    }).finally(() => {
+      if (privateRead.current?.controller === controller) privateRead.current = null;
+    });
+    privateRead.current = { scope, controller, promise };
+    return promise;
   }, [scope, sessionVersion, isSessionUsable]);
 
   useEffect(() => {
@@ -58,7 +72,7 @@ export default function PortfolioProvider({ children }) {
     if (scope) refreshRequests();
     const onFocus = () => {
       refreshPortfolio();
-      refreshRequests();
+      refreshRequests({ reuseRecent: true });
     };
     window.addEventListener("focus", onFocus);
     const interval = scope ? window.setInterval(() => {
@@ -66,7 +80,9 @@ export default function PortfolioProvider({ children }) {
     }, 30_000) : null;
     return () => {
       activeScope.current = null;
-      privateRead.current?.abort();
+      privateRead.current?.controller.abort();
+      privateRead.current = null;
+      lastRequestRead.current = null;
       window.removeEventListener("focus", onFocus);
       if (interval !== null) window.clearInterval(interval);
     };
@@ -86,7 +102,7 @@ export default function PortfolioProvider({ children }) {
     checkPrivateSession();
     const result = await operation(...args);
     if (updatePortfolio) void refreshPortfolio(true);
-    if (updateRequests) void refreshRequests(true);
+    if (updateRequests) void refreshRequests({ afterWrite: true });
     return result;
   };
   const sendRequest = mutate(investments.createRequest, false, true);

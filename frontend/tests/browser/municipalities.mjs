@@ -650,3 +650,47 @@ test("recupera una sesión existente si falla su primera verificación", { timeo
     "La aplicación no revalidó la cookie vigente al reconectar");
   await browser.waitForText("funcionario@fixtures.invalid");
 });
+
+test("foco y campana comparten la lectura sin conservar datos al cambiar de cuenta", { timeout: 60_000 }, async (t) => {
+  const browser = await openChrome(t);
+  await logIn(browser, "admin", "/gestion/solicitudes");
+  await browser.waitForText("Consulta y seguimiento de solicitudes");
+  const adminOnly = "Antecedente reservado de prueba de caché";
+  const seeded = await browser.evaluate(`(async () => {
+    const portfolio = (await (await fetch("/api/inversiones")).json()).data;
+    const resource = portfolio.recursos.find((row) => row.nombre === ${JSON.stringify(records.workflow)}
+      || row.nombre === "Flujo de solicitudes aprobado");
+    const sent = await fetch("/api/solicitudes", { method: "POST",
+      headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({ kind: "recursos", registroId: resource.id, version: resource.version, tipo: "revision", justificacion: ${JSON.stringify(adminOnly)} })
+    });
+    return { status: sent.status, data: (await sent.json()).data };
+  })()`, true);
+  assert.equal(seeded.status, 201);
+  await pause(5100);
+  await browser.evaluate('performance.clearResourceTimings()');
+  await browser.intercept("/api/solicitudes");
+  await browser.evaluate('window.dispatchEvent(new Event("focus"))');
+  const request = await browser.take("/api/solicitudes");
+  await browser.evaluate('document.querySelector(".request-inbox-trigger").click()');
+  await browser.waitForText("Bandeja de solicitudes");
+  await browser.send("Fetch.continueRequest", { requestId: request.requestId });
+  await browser.send("Fetch.disable");
+  const requestCount = () => browser.evaluate(`performance.getEntriesByType("resource").filter(
+    (entry) => new URL(entry.name).pathname === "/api/solicitudes").length`);
+  await waitFor(async () => await requestCount() === 1, "No llegó la lectura de solicitudes del foco");
+  await browser.evaluate('document.querySelector(".request-inbox-trigger").click();document.querySelector(".request-inbox-trigger").click()');
+  await pause(300);
+  assert.equal(await requestCount(), 1);
+  await clickText(browser, "button", "Cerrar sesión");
+  await waitFor(() => browser.evaluate(`!document.querySelector(".request-inbox-trigger")
+    && (document.body.innerText.includes("Acceso público") || document.body.innerText.includes("Ingresa con tu cuenta de SIGAT."))`),
+  "El cierre no retiró el contenido autenticado");
+  assert.equal(await browser.evaluate('Boolean(document.querySelector(".request-inbox-trigger"))'), false);
+  await logIn(browser, "consultor", "/gestion/solicitudes");
+  await browser.waitForText("Consulta y seguimiento de solicitudes");
+  await waitFor(() => browser.evaluate('document.querySelector("tbody")?.rows.length || document.body.innerText.includes("No hay solicitudes disponibles.")'), "No cargó la bandeja del consultor");
+  const authorized = await browser.evaluate(`(async () => (await (await fetch("/api/solicitudes")).json()).data.map((row) => row.id))()`, true);
+  assert.ok(!authorized.includes(seeded.data.id));
+  assert.equal(await browser.evaluate(`document.querySelector("#open-request-${seeded.data.id}") !== null`), false);
+});
