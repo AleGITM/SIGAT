@@ -79,7 +79,7 @@ export function createRequestWorkflow({ getSnapshot, publish, validateRecord, no
 
   function markRequestRead(user, id) {
     const request = getSnapshot().solicitudes.find((item) => item.id === id);
-    requireCondition(request?.resolucion && request.solicitante.id === user?.id && maySeeRequest(user, request), "La notificación no está disponible.");
+    requireCondition(request?.resolucion && request.solicitante?.id === user?.id && maySeeRequest(user, request), "La notificación no está disponible.");
     if (!request.leidaEn) publish({ solicitudes: replace({ ...request, leidaEn: now() }) });
   }
 

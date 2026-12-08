@@ -22,6 +22,7 @@ export const records = {
   local: "Mejoramiento de plaza",
   outside: "Conectividad de barrio",
   workflow: "Flujo de solicitudes en navegador",
+  contract: "Registro de prueba para el contrato comunal",
 };
 
 export function assertNoExternalTarget(env) {
@@ -141,7 +142,7 @@ export async function startBrowserEnvironment(t) {
   });
   assert.equal(login.status, 200, "El administrador sintético debe iniciar sesión.");
   const cookie = login.headers.get("set-cookie").split(";")[0];
-  for (const [nombre, comunaId] of [[records.local, "06301"], [records.outside, "06101"], [records.workflow, "06301"]]) {
+  for (const [nombre, comunaId] of [[records.local, "06301"], [records.outside, "06101"], [records.workflow, "06301"], [records.contract, "06301"]]) {
     const response = await fetch(`${apiOrigin}/api/recursos`, {
       method: "POST",
       headers: { cookie, "Content-Type": "application/json", "Idempotency-Key": randomUUID() },

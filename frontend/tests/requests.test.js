@@ -35,7 +35,7 @@ test("solicitar conserva los valores originales, clasifica el mayor impacto y bl
   assert.equal(suggestRequestPriority("modificacion", recordChanges(original, { ...original, ubicacion: { type: "Point", coordinates: [-71, -34] } })), "Media");
 });
 
-test("solicitudes, historial y notificaciones se limitan al solicitante dentro de su comuna", () => {
+test("las pruebas del almacén de demostración conservan el alcance de sus solicitudes", () => {
   const store = createDemoStore();
   const request = change(store, staff, { nombre: "Corrección" });
   assert.throws(() => change(store, other, { nombre: "Ajeno" }), /permiso/);
@@ -129,4 +129,19 @@ test("aprobar una ubicación propuesta conserva la fuente sin declararla verific
   assert.equal(record.ubicacion.verificada, false);
   assert.deepEqual(record.ubicacion.coordinates, [-70.98, -34.58]);
   assert.equal(getRecordPoint(record), null);
+});
+
+test("el contrato comunal acepta identidades reservadas y usa el destino aplicado en el historial", () => {
+  const original = { nombre: "Plaza", comunaId: "06101" };
+  const aplicado = { nombre: "Plaza trasladada", comunaId: "06301" };
+  const row = { id: 12, kind: "recursos", registroId: 1, tipo: "modificacion", estado: "Aprobada",
+    original, propuesto: original, aplicado, solicitante: null, propia: false,
+    fecha: time, resolucion: { fecha: time, administrador: null } };
+  assert.deepEqual(inboxItems([row], staff), []);
+  assert.deepEqual(inboxItems([row], null), []);
+  assert.deepEqual(visibleRequests([row], staff), []);
+  assert.deepEqual(filterRequests([row], { solicitante: admin.id }, { history: true }), []);
+  assert.deepEqual(filterRequests([row], { buscar: "trasladada", comuna: "06301" }, { history: true }), [row]);
+  assert.deepEqual(filterRequests([row], { buscar: "trasladada", comuna: "06301" }), []);
+  assert.deepEqual(inboxItems([{ ...row, propia: true }], staff).map(({ id }) => id), [12]);
 });

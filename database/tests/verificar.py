@@ -91,7 +91,7 @@ class Suite:
         """
         assert json.loads(self.execute(sql, role=None)) == {
             "comunas": 33, "provincias": [17,6,10], "limites": 33, "distritos": 13, "sedes": 30,
-            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 16, "tablas": 22, "migraciones": 12,
+            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 16, "tablas": 22, "migraciones": 13,
             "operativas": 0,
         }
         count = self.execute("""
@@ -388,6 +388,38 @@ class Suite:
         self.execute("SELECT * FROM sigat.altas_inversion;", expected="42501")
         print("OK alta idempotente, concurrencia y claves de operaciones independientes")
 
+    def check_review(self, admin, funcionario, consultor):
+        item = json.loads(self.execute(self.save(admin, name="Recurso para revisión")))
+        rid = item["id"]
+        def create(actor, kind):
+            return f"""SELECT sigat_api.crear_solicitud_inversion('{actor}','recursos',{rid},'{kind}',
+                1,'Antecedente reservado',NULL,'Corrección sugerida',NULL);"""
+        review_id = int(self.execute(create(consultor, "revision")))
+        self.execute(create(consultor, "modificacion"), expected="42501")
+        self.execute(f"SELECT sigat_api.resolver_solicitud_inversion('{consultor}',{review_id},true,'Sin permiso');",
+                     expected="42501")
+        row = json.loads(self.execute(f"""SELECT data FROM sigat_api.leer_solicitudes_inversion('{funcionario}') data
+            WHERE (data->>'id')::bigint={review_id};"""))
+        assert row["restringida"] and row["solicitante"] is None and row["justificacion"] is None
+        # Una revisión pendiente no bloquea una modificación ordinaria autorizada.
+        updated = json.loads(self.execute(self.save(admin, record_id=rid, version=1, name="Actualizado tras el reporte")))
+        self.execute(f"SELECT sigat_api.resolver_solicitud_inversion('{admin}',{review_id},true,'Validada');")
+        assert self.execute(f"SELECT version FROM sigat_api.recursos WHERE id={rid};") == str(updated["version"])
+        row = json.loads(self.execute(f"""SELECT data FROM sigat_api.leer_solicitudes_inversion('{consultor}') data
+            WHERE (data->>'id')::bigint={review_id};"""))
+        assert row["estado"] == "Aprobada" and row["aplicado"] is None and row["propia"]
+        self.execute(f"SELECT sigat_api.marcar_solicitud_leida('{consultor}',{review_id});")
+        outside = json.loads(self.execute(self.save(admin, cut="06101", name="Recurso para traslado")))
+        moved_id = int(self.execute(f"""SELECT sigat_api.crear_solicitud_inversion('{admin}','recursos',{outside['id']},
+            'modificacion',1,'Traslado de prueba','{{"comunaId":"06301"}}'::jsonb);"""))
+        scoped = f"""SELECT data FROM sigat_api.leer_solicitudes_inversion('{funcionario}') data
+            WHERE (data->>'id')::bigint={moved_id};"""
+        assert self.execute(scoped) == ""
+        self.execute(f"SELECT sigat_api.resolver_solicitud_inversion('{admin}',{moved_id},true,'Traslado validado');")
+        destination = json.loads(self.execute(scoped))
+        assert destination["restringida"] and destination["aplicado"]["comunaId"] == "06301"
+        print("OK revisión consultora, proyección comunal e historial para la comuna de destino")
+
     def check_sessions(self, consultor):
         other = self.session(CONSULTOR, "consultor@fixtures.invalid")
         assert self.execute(f"SELECT count(*) FROM sigat_api.sesion_vigente('{consultor}','{ADMIN}');") == "0"
@@ -434,6 +466,7 @@ def main():
     suite.check_reports(admin, consultor)
     suite.check_project_dates(admin, funcionario)
     suite.check_idempotent_create(funcionario)
+    suite.check_review(admin, funcionario, consultor)
     suite.check_sessions(consultor)
 
 

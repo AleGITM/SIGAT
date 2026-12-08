@@ -1,20 +1,24 @@
+import { ROLE_LABELS } from "../../config/permissions";
 import { communes } from "../../data/territory";
 import { requestPriorities, requestStates, requestTypes } from "../../services/requestRules";
 import { Filters } from "../workspace/Workspace";
 
 const options = (values) => values.map((value) => ({ value, label: value }));
 
-export default function RequestFilters({ params, setFilter, setFilters, clearFilters, requests, areas, history }) {
+export default function RequestFilters({ params, setFilter, setFilters, clearFilters, requests, areas, history, admin }) {
   const selectedArea = params.get("area");
   const subareas = areas.filter((area) => !selectedArea || String(area.id) === selectedArea).flatMap((area) => area.subareas);
   const requestUsers = requests.flatMap((request) => history && request.resolucion
     ? [request.solicitante, request.resolucion.administrador] : [request.solicitante]);
-  const people = [...new Map(requestUsers.map((person) => [person.id, { value: person.id, label: person.nombre }])).values()];
+  const people = [...new Map(requestUsers.filter(Boolean).map((person) => [person.id, { value: person.id, label: person.nombre }])).values()];
   const fields = [
     { name: "comuna", label: "Comuna", options: communes.map((item) => ({ value: item.id, label: item.nombre })) },
     { name: "area", label: "Área", options: areas.map((item) => ({ value: item.id, label: item.nombre })) },
     { name: "subarea", label: "Subárea", options: subareas.map((item) => ({ value: item.id, label: item.nombre })) },
-    { name: "solicitante", label: history ? "Usuario" : "Solicitante", options: people },
+    ...(admin ? [
+      { name: "solicitante", label: history ? "Usuario" : "Solicitante", options: people },
+      { name: "rol", label: "Rol del solicitante", options: Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label })) },
+    ] : []),
     { name: "tipo", label: "Tipo", options: Object.entries(requestTypes).map(([value, label]) => ({ value, label })) },
     ...(!history ? [
       { name: "prioridad", label: "Prioridad", options: options(requestPriorities) },

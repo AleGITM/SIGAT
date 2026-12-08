@@ -3,9 +3,10 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/useAuth";
 import { usePortfolio } from "../../context/portfolioState";
 import useRouteFilters from "../../hooks/useRouteFilters";
-import { filterRequests, recordKind, requestTypes } from "../../services/requestRules";
+import { filterRequests, isAppliedChange, isOwnRequest, recordKind, requestTypes } from "../../services/requestRules";
 import { DataTable, FilteredEmpty, ModuleHeader } from "../../components/workspace/Workspace";
 import RequestFilters from "../../components/solicitudes/RequestFilters";
+import { ROLE_LABELS, ROLES } from "../../config/permissions";
 import RequestDetail from "../../components/solicitudes/RequestDetail";
 import { RequestPriority, RequestState } from "../../components/solicitudes/RequestLabels";
 import { requestDate, requestValue } from "../../components/solicitudes/requestPresentation";
@@ -18,13 +19,19 @@ export default function Solicitudes({ history = false }) {
   const { params, setFilter, setFilters, resetFilters } = useRouteFilters(history ? "historial" : "solicitudes");
   const kind = params.get("kind");
   const record = params.get("registro");
-  const requests = data.solicitudes.filter((item) => (!history || item.estado === "Aprobada")
+  const requests = data.solicitudes.filter((item) => (!history || isAppliedChange(item))
     && (!kind || item.kind === kind) && (!record || String(item.registroId) === record));
-  const rows = filterRequests(requests, Object.fromEntries(params), { history });
+  const filters = Object.fromEntries(params);
+  const admin = user.role === ROLES.ADMIN;
+  if (!admin) {
+    delete filters.solicitante;
+    delete filters.rol;
+  }
+  const rows = filterRequests(requests, filters, { history });
   const detailId = params.get("detalle");
   const selected = requests.find((request) => String(request.id) === detailId);
 
-  const unreadId = !history && selected?.resolucion && !selected.leidaEn && selected.solicitante.id === user.id
+  const unreadId = !history && selected?.resolucion && !selected.leidaEn && isOwnRequest(selected, user)
     ? selected.id : null;
   const [readFailure, setReadFailure] = useState(null);
   const [readAttempt, setReadAttempt] = useState(0);
@@ -44,10 +51,12 @@ export default function Solicitudes({ history = false }) {
   const columns = [
     { label: "Registro", render: (item) => <><strong>{item.original.nombre}</strong><small>{recordKind[item.kind]} #{item.registroId} · {requestTypes[item.tipo]}</small></> },
     { label: "Comuna", render: (item) => requestValue("comunaId", item.original.comunaId, data) },
-    { label: "Solicitante", render: (item) => item.solicitante.nombre },
+    { label: "Solicitante", render: (item) => item.solicitante
+      ? <>{item.solicitante.nombre}{admin && <small>{ROLE_LABELS[item.solicitante.role]}</small>}</>
+      : "Información restringida" },
     { label: history ? "Fecha de aplicación" : "Fecha de solicitud", render: (item) => requestDate(history ? item.resolucion.fecha : item.fecha) },
     ...(history ? [] : [
-      { label: "Prioridad", render: (item) => <RequestPriority value={item.prioridad} /> },
+      { label: "Prioridad", render: (item) => item.prioridad ? <RequestPriority value={item.prioridad} /> : "Restringida" },
       { label: "Estado", render: (item) => <RequestState value={item.estado} /> },
     ]),
     { label: "Acción", render: (item) => <button className="ws-button ws-secondary" type="button" id={`open-request-${item.id}`} onClick={() => setFilter("detalle", String(item.id))} aria-label={`Ver detalle #${item.id}`}>Ver detalle</button> },
@@ -57,13 +66,13 @@ export default function Solicitudes({ history = false }) {
     <ModuleHeader eyebrow="Gestión municipal" title={title}>
       <Link className="ws-button ws-secondary" to={history ? "/gestion/solicitudes" : "/gestion/historial"}>{history ? "Solicitudes" : "Historial de cambios"}</Link>
     </ModuleHeader>
-    <p className="ws-note">{history ? "Cambios aprobados y aplicados a los registros." : "Solicitudes de modificación y cancelación."}</p>
+    <p className="ws-note">{history ? "Cambios aprobados y aplicados a los registros." : "Consulta y seguimiento de solicitudes según tu perfil."}</p>
     {record && <p className="ws-note">{recordKind[kind]} #{record} · <Link to={pathname}>Ver historial general</Link></p>}
     {requestsLoading && <p role="status">Actualizando solicitudes…</p>}
     {requestsError && <p role="alert">La bandeja puede estar desactualizada. {requestsError} <button type="button" onClick={refreshRequests}>Reintentar</button></p>}
     {unreadId && readFailure?.id === unreadId && readFailure.attempt === readAttempt && <p role="alert">No se pudo marcar la notificación como leída. {readFailure.message} <button type="button" onClick={() => setReadAttempt(readAttempt + 1)}>Reintentar</button></p>}
     {requests.length > 0 ? <>
-      <RequestFilters {...{ params, setFilter, setFilters, clearFilters, requests, areas: data.areas, history }} />
+      <RequestFilters {...{ params, setFilter, setFilters, clearFilters, requests, areas: data.areas, history, admin }} />
       <DataTable caption={title} rows={rows} columns={columns} empty={<FilteredEmpty onClear={clearFilters} />} />
     </> : !requestsLoading && !requestsError && <p className="ws-empty" role="status">{history ? "No hay cambios aplicados." : "No hay solicitudes disponibles."}</p>}
     {selected ? <RequestDetail key={selected.id} request={selected} {...{ user, data, history }} onClose={() => {

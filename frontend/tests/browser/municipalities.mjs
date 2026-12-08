@@ -86,8 +86,8 @@ async function openChrome(t) {
       socket.send(JSON.stringify({ id, method, params }));
     });
   }
-  async function evaluate(expression) {
-    const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, returnByValue: true });
+  async function evaluate(expression, awaitPromise = false) {
+    const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise });
     assert.ok(!exceptionDetails, exceptionDetails?.exception?.description);
     return result.value;
   }
@@ -351,6 +351,7 @@ test("las solicitudes, el historial y la lectura se conservan entre sesiones del
   await waitFor(() => staff.evaluate('Boolean(document.querySelector(\'[aria-label="Notificaciones no leídas: 1"]\'))'), "El contador no se actualizó");
   await navigate(staff, `/gestion/solicitudes?detalle=${requestId}`);
   await staff.waitForText("Verificación del flujo.");
+  await staff.waitForText("Fecha de resolución");
   await waitFor(() => staff.evaluate('Boolean(document.querySelector(\'[aria-label="Notificaciones no leídas: 0"]\'))'), "La lectura no se actualizó");
   await navigate(staff, `/gestion/historial?detalle=${requestId}`);
   await staff.waitForText("Valor aplicado");
@@ -455,4 +456,31 @@ test("un total fuera del rango entero de JavaScript se muestra igual en consulta
     await navigate(browser, path);
     await browser.waitForText(total);
   }
+});
+
+test("las solicitudes con identidades restringidas conservan la bandeja y la gestión municipal", { timeout: 60_000 }, async (t) => {
+  const reader = await openChrome(t);
+  const staff = await openChrome(t);
+  await logIn(reader, "consultor", "/recursos");
+  await reader.waitForText(records.contract);
+  const created = await reader.evaluate(`(async () => {
+    const portfolio = (await (await fetch("/api/inversiones")).json()).data;
+    const record = portfolio.recursos.find(({ nombre }) => nombre === ${JSON.stringify(records.contract)});
+    const response = await fetch("/api/solicitudes", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "recursos", tipo: "revision", registroId: record.id, version: record.version,
+        justificacion: "Antecedentes reservados de la prueba de contrato" })
+    });
+    if (response.status !== 201) throw new Error(await response.text());
+    return (await response.json()).data.id;
+  })()`, true);
+  await logIn(staff, "funcionario", `/gestion/solicitudes?detalle=${created}`);
+  await staff.waitForText("Vista comunal");
+  assert.equal(await staff.evaluate('document.body.innerText.includes("Antecedentes reservados de la prueba de contrato")'), false);
+  await waitFor(() => staff.evaluate(`Boolean(document.querySelector('[aria-label="Notificaciones no leídas: 0"]'))`), "La bandeja municipal no se mostró");
+  await navigate(staff, "/gestion/recursos");
+  await staff.waitForText(records.contract);
+  await staff.evaluate(`document.querySelector(${JSON.stringify(`[aria-label="Detalle de ${records.contract}"]`)}).click()`);
+  await staff.waitForText("Solicitar modificación");
+  assert.equal(await staff.evaluate('document.querySelector("dialog").innerText.includes("Hay una solicitud pendiente")'), false);
 });

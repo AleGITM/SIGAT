@@ -2,11 +2,14 @@ import { canAccessRecord, normalizeComuna, PERMISSIONS as P, ROLES } from "../co
 import { normalizeText } from "../utils/normalizeText.js";
 
 export const requestPriorities = ["Alta", "Media", "Baja"];
-export const requestTypes = { modificacion: "Modificación", cancelacion: "Cancelación" };
+export const requestTypes = { modificacion: "Modificación", cancelacion: "Cancelación", revision: "Revisión por inconsistencia" };
 export const requestStates = ["Pendiente", "Aprobada", "Rechazada"];
 export const requestPriorityRank = (value) => ({ Alta: 3, Media: 2, Baja: 1 })[value] ?? 0;
 export const recordKind = { recursos: "Recurso", proyectos: "Proyecto" };
 export const canUseRequests = (user) => [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(user?.role);
+export const isOwnRequest = (request, user) => Boolean(user?.id)
+  && (request.propia ?? request.solicitante?.id === user.id);
+export const isAppliedChange = (request) => request.estado === "Aprobada" && request.tipo !== "revision";
 export const changePermission = (kind, type) => {
   if (kind === "recursos") return type === "cancelacion" ? P.DELETE_RESOURCE : P.EDIT_RESOURCE;
   return type === "cancelacion" ? P.DELETE_PROJECT : P.EDIT_PROJECT;
@@ -36,7 +39,7 @@ export function suggestRequestPriority(type, changes) {
 
 export function maySeeRequest(user, request) {
   return user?.role === ROLES.ADMIN || (canUseRequests(user) && Boolean(user.id)
-    && request.solicitante.id === user.id
+    && isOwnRequest(request, user)
     && normalizeComuna(request.original.comunaId) === normalizeComuna(user.comunaId)
     && canAccessRecord(user, changePermission(request.kind, request.tipo), request.original));
 }
@@ -47,8 +50,9 @@ export function visibleRequests(requests, user) {
 
 export function inboxItems(requests, user) {
   const admin = user?.role === ROLES.ADMIN;
-  return visibleRequests(requests, user)
-    .filter((request) => request.estado === "Pendiente" ? admin : request.solicitante.id === user?.id)
+  if (!canUseRequests(user)) return [];
+  return requests
+    .filter((request) => request.estado === "Pendiente" ? admin : isOwnRequest(request, user))
     .sort((a, b) => (admin ? Number(b.estado === "Pendiente") - Number(a.estado === "Pendiente") : 0)
       || (b.resolucion?.fecha ?? b.fecha).localeCompare(a.resolucion?.fecha ?? a.fecha) || b.id - a.id);
 }
@@ -61,12 +65,14 @@ export function filterRequests(requests, filters, { history = false } = {}) {
     && (!filters.subarea || record.subareaId === filters.subarea);
   const localDay = (value) => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Santiago" }).format(new Date(value));
   return requests.filter((request) => {
-    if (history && request.estado !== "Aprobada") return false;
-    const { original, propuesto, solicitante, resolucion } = request;
+    if (history && !isAppliedChange(request)) return false;
+    const { original, propuesto, aplicado, solicitante, resolucion } = request;
+    const destination = history ? aplicado ?? propuesto : propuesto;
     const day = filters.desde || filters.hasta ? localDay(date(request)) : "";
-    return (!query || normalizeText(`${original.nombre} ${propuesto.nombre} ${solicitante.nombre} ${request.id} ${request.registroId} ${requestTypes[request.tipo]}`).includes(query))
-      && (matchesTerritory(original) || matchesTerritory(propuesto))
-      && (!filters.solicitante || solicitante.id === filters.solicitante || (history && resolucion?.administrador.id === filters.solicitante))
+    return (!query || normalizeText(`${original.nombre} ${destination.nombre} ${solicitante?.nombre ?? ""} ${request.id} ${request.registroId} ${requestTypes[request.tipo]}`).includes(query))
+      && (matchesTerritory(original) || matchesTerritory(destination))
+      && (!filters.solicitante || solicitante?.id === filters.solicitante || (history && resolucion?.administrador?.id === filters.solicitante))
+      && (!filters.rol || solicitante?.role === filters.rol)
       && (!filters.tipo || request.tipo === filters.tipo)
       && (!filters.estado || request.estado === filters.estado)
       && (!filters.prioridad || request.prioridad === filters.prioridad)

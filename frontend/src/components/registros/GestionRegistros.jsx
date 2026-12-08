@@ -14,8 +14,9 @@ export default function GestionRegistros({ kind }) {
   const { [kind]: records, areas, zonas, solicitudes, createRecord, createRequest, portfolioLoading } = usePortfolio();
   const [message, setMessage] = useState("");
   const [selected, setSelected] = useState(null);
-  const pending = new Set(solicitudes.filter((request) => request.kind === kind && request.estado === "Pendiente").map((request) => request.registroId));
-  const latest = new Map(solicitudes.filter((request) => request.kind === kind).reverse().map((request) => [request.registroId, request]));
+  const formalRequests = solicitudes.filter((request) => request.kind === kind && request.tipo !== "revision");
+  const pending = new Set(formalRequests.filter((request) => request.estado === "Pendiente").map((request) => request.registroId));
+  const latest = new Map(formalRequests.reverse().map((request) => [request.registroId, request]));
 
   function blocked(item) {
     if (item.estado === "Cancelado") return "Registro cancelado";

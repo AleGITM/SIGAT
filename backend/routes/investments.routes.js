@@ -6,11 +6,11 @@ const { P, ROLES } = require("../config/permissions");
 const contracts = require("../validators/contracts");
 
 const kinds = ["recursos","proyectos"];
-const roles = [ROLES.ADMIN,ROLES.FUNCIONARIO];
 const operationKey = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const requestBody = {
   kind: required(oneOf(...kinds)), registroId: required(integer(1)), version: required(integer(1)),
-  tipo: required(oneOf("modificacion","cancelacion")), justificacion: required(text(4000)),
+  tipo: required(oneOf("modificacion","cancelacion","revision")), justificacion: required(text(4000)),
+  correccionSugerida: optional(text(4000)), revisionOrigenId: optional(integer(1)),
   campos: optional((value) => value && typeof value === "object" && !Array.isArray(value)),
 };
 
@@ -23,8 +23,12 @@ function validateDateOrder({ fechaInicio, fechaTermino }) {
 }
 
 function validateProposal(input) {
-  if (input.tipo === "cancelacion") {
-    if (input.campos !== undefined) throw new HttpError(400,"INVALID_PROPOSAL","La cancelación no recibe cambios de campos");
+  if ((input.correccionSugerida !== undefined && input.tipo !== "revision")
+    || (input.revisionOrigenId !== undefined && input.tipo !== "modificacion")) {
+    throw new HttpError(400, "INVALID_PROPOSAL", "Los datos no corresponden al tipo de solicitud");
+  }
+  if (input.tipo !== "modificacion") {
+    if (input.campos !== undefined) throw new HttpError(400,"INVALID_PROPOSAL","La cancelación o revisión no admite cambios en campos oficiales");
     return;
   }
   const rules = input.kind === "recursos" ? contracts.resource : contracts.project;
@@ -37,21 +41,25 @@ function validateProposal(input) {
 function investmentsRoutes(auth, repo) {
   const router = express.Router();
   const identify = authenticate(auth);
-  const member = authorize({ roles });
+  const member = authorize({ permission: P.VIEW_REQUESTS });
+  const reviewer = authorize({ permission: P.REVIEW_REQUESTS });
   const admin = authorize({ roles:[ROLES.ADMIN] });
   const privateResponse = (_req,res,next) => { res.set("Cache-Control","no-store"); next(); };
 
   router.get("/inversiones", async (_req,res) => send(res,await repo.readPortfolio()));
   router.get("/solicitudes", identify,member,privateResponse,async (req,res) => send(res,await repo.readRequests(req.sessionId)));
   router.post("/solicitudes",identify,member,privateResponse,validate({body:requestBody}),async (req,res) => {
+    if (req.user.role === ROLES.CONSULTOR && req.input.body.tipo !== "revision") {
+      throw new HttpError(403, "FORBIDDEN", "Tu perfil solo puede enviar solicitudes de revisión");
+    }
     validateProposal(req.input.body);
     send(res,{id:Number(await repo.createRequest(req.sessionId,req.input.body))},201);
   });
-  router.patch("/solicitudes/:id/resolucion",identify,admin,privateResponse,validate({params:contracts.officialId,body:contracts.review}),async (req,res) => {
+  router.patch("/solicitudes/:id/resolucion",identify,reviewer,privateResponse,validate({params:contracts.officialId,body:contracts.review}),async (req,res) => {
     await repo.resolve(req.sessionId,req.input.params.id,req.input.body);
     send(res,null);
   });
-  router.patch("/solicitudes/:id/prioridad",identify,admin,privateResponse,validate({
+  router.patch("/solicitudes/:id/prioridad",identify,reviewer,privateResponse,validate({
     params:contracts.officialId,body:{prioridad:required(oneOf("Alta","Media","Baja"))},
   }),async (req,res) => {
     await repo.prioritize(req.sessionId,req.input.params.id,req.input.body.prioridad);

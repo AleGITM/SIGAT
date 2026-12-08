@@ -2,6 +2,10 @@ const ROLES = Object.freeze({ ADMIN: "administrador", FUNCIONARIO: "funcionario"
 const P = Object.freeze({
   VIEW_PUBLIC: "publico.consultar",
   VIEW_REPORTS: "reportes.consultar",
+  VIEW_REQUESTS: "solicitudes.consultar",
+  REPORT_INCONSISTENCY: "solicitudes.reportar",
+  VIEW_HISTORY: "historial.consultar",
+  REVIEW_REQUESTS: "solicitudes.resolver",
   ADVANCED_FILTERS: "filtros.avanzados",
   CREATE_RESOURCE: "recursos.crear",
   EDIT_RESOURCE: "recursos.editar",
@@ -19,8 +23,8 @@ const municipalPermissions = [
 ];
 const grants = new Map([
   [ROLES.ADMIN, Object.values(P)],
-  [ROLES.FUNCIONARIO, [P.VIEW_PUBLIC, P.VIEW_REPORTS, ...municipalPermissions]],
-  [ROLES.CONSULTOR, [P.VIEW_PUBLIC, P.VIEW_REPORTS, P.ADVANCED_FILTERS]],
+  [ROLES.FUNCIONARIO, [P.VIEW_PUBLIC, P.VIEW_REPORTS, P.VIEW_REQUESTS, P.REPORT_INCONSISTENCY, P.VIEW_HISTORY, ...municipalPermissions]],
+  [ROLES.CONSULTOR, [P.VIEW_PUBLIC, P.VIEW_REPORTS, P.ADVANCED_FILTERS, P.VIEW_REQUESTS, P.REPORT_INCONSISTENCY]],
 ]);
 const isCut = (value) => typeof value === "string" && /^\d{5}$/.test(value);
 const hasPermission = (role, permission) => grants.get(role)?.includes(permission) ?? false;

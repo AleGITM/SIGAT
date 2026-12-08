@@ -81,7 +81,7 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   const submitRequest = (kind, record, campos, options = {}) => call("/solicitudes", {
     cookie: staff, method: "POST", status: 201, ...options,
     body: { tipo: campos ? "modificacion" : "cancelacion", kind, registroId: record.id, version: record.version,
-      justificacion: "Prueba del flujo persistente", ...(campos && { campos }) },
+      justificacion: "Prueba del flujo persistente", ...(options.origin && { revisionOrigenId: options.origin }), ...(campos && { campos }) },
   });
   const submit = async (...args) => (await submitRequest(...args)).data;
   const requests = async (cookie) => (await call("/solicitudes", { cookie })).data;
@@ -90,7 +90,42 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
     cookie, method: "PATCH", body: { aprobada, resolucion: "Resultado de verificación" }, status,
   });
   await call("/solicitudes", { status: 401 });
-  await call("/solicitudes", { cookie: reader, status: 403 });
+  assert.deepEqual(await requests(reader), []);
+  await call("/usuarios", { cookie: reader, status: 403 });
+  await call("/usuarios", { status: 401 });
+  await call("/recursos", { cookie: reader, method: "POST", body: fields,
+    headers: { "Idempotency-Key": randomUUID() }, status: 403 });
+  await submit("recursos", resource, { ...fields, nombre: "No autorizado" }, { cookie: reader, status: 403 });
+  await submit("recursos", resource, null, { cookie: reader, status: 403 });
+  const report = (record, cookie, fields = {}, status = 201) => call("/solicitudes", { cookie, method: "POST", status, body: {
+    kind: "recursos", registroId: record.id, version: record.version, tipo: "revision",
+    justificacion: "Descripción de revisión de prueba", ...fields,
+  } });
+  const regionalReview = (await report(elsewhere, reader)).data;
+  const localReview = (await report(resource, reader, { correccionSugerida: "Sugerencia de prueba" })).data;
+  await report(elsewhere, staff, {}, 403);
+  await report(resource, reader, {}, 409);
+  await report(resource, reader, { campos: { nombre: "Cambio directo" } }, 400);
+  await review(localReview.id, true, reader, 403);
+  await call(`/solicitudes/${localReview.id}/prioridad`, { cookie: reader, method: "PATCH", body: { prioridad: "Alta" }, status: 403 });
+  const full = (await requests(admin)).find((item) => item.id === localReview.id);
+  assert.equal(full.solicitante.role, "consultor");
+  assert.equal(full.correccionSugerida, "Sugerencia de prueba");
+  const communal = await requests(staff);
+  assert.ok(!communal.some((item) => item.id === regionalReview.id));
+  const redacted = communal.find((item) => item.id === localReview.id);
+  assert.equal(redacted.restringida, true);
+  for (const property of ["solicitante","justificacion","correccionSugerida","prioridad"]) assert.equal(redacted[property], null);
+  await review(localReview.id, true);
+  await review(regionalReview.id, false);
+  assert.deepEqual(await row("recursos", resource.id), resource);
+  const resolvedReview = (await requests(reader)).find((item) => item.id === localReview.id);
+  assert.equal(resolvedReview.aplicado, null);
+  assert.equal(resolvedReview.resolucion.administrador, null);
+  assert.equal(resolvedReview.resolucion.motivo, "Resultado de verificación");
+  await call(`/solicitudes/${localReview.id}/lectura`, { cookie: staff, method: "PATCH", status: 404 });
+  await call(`/solicitudes/${localReview.id}/lectura`, { cookie: reader, method: "PATCH" });
+  assert.ok((await requests(reader)).find((item) => item.id === localReview.id).leidaEn);
   await submit("recursos", elsewhere, { ...fields, comunaId: "06101" }, { status: 403 });
   await submit("recursos", resource, { ...fields, comunaId: "06101" }, { status: 403 });
   await submit("recursos", resource, fields, { status: 422 });
@@ -98,8 +133,8 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   const edited = { ...fields, monto_asignado: 350000, ubicacion: {
     tipo: "propuesta", latitud: -34.58, longitud: -70.99, fuente: "https://fixtures.invalid/punto",
   } };
-  const submissions = await Promise.all([submitRequest("recursos", resource, edited, { status: null }),
-    submitRequest("recursos", resource, edited, { status: null })]);
+  const submissions = await Promise.all([submitRequest("recursos", resource, edited, { status: null, origin: localReview.id }),
+    submitRequest("recursos", resource, edited, { status: null, origin: localReview.id })]);
   assert.deepEqual(submissions.map(({ response }) => response.status).sort(), [201, 409]);
   const { id } = submissions.find(({ response }) => response.status === 201).data;
   await submit("recursos", resource, edited, { status: 409 });
@@ -115,6 +150,8 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   await submit("recursos", resource, { ...fields, monto_asignado: 450000 }, { status: 409 });
   const applied = (await requests(staff)).find((item) => item.id === id);
   assert.equal(applied.estado, "Aprobada");
+  assert.equal(applied.revisionOrigenId, localReview.id);
+  assert.ok(!(await requests(reader)).some((item) => item.id === id));
   assert.equal(applied.prioridad, "Baja");
   assert.equal(applied.leidaEn, null);
   assert.equal(applied.original.monto_asignado, 150000);
@@ -131,6 +168,7 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   await start();
   assert.equal((await call("/auth/session", { cookie: admin })).data.role, "administrador");
   const newStaff = await login("funcionario");
+  assert.ok((await requests(reader)).find((item) => item.id === localReview.id).leidaEn);
   const persisted = (await requests(newStaff)).find((item) => item.id === id);
   assert.equal(persisted.leidaEn, readAt);
   assert.deepEqual(persisted.aplicado, applied.aplicado);
