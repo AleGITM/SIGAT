@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { submitCreate } from "../src/services/createOperation.js";
+import { submitCreate, submitRequest } from "../src/services/createOperation.js";
 import { buildDashboardAnalysis } from "../src/services/dashboardAnalysis.js";
 import { buildReport } from "../src/services/reporting.js";
 import { summarizeRecords, territorialRecords } from "../src/services/territorialAnalysis.js";
@@ -46,4 +46,24 @@ test("montos fuera del rango entero de JavaScript coinciden en informes, indicad
   assert.equal(buildDashboardAnalysis(data, { indicador: "presupuesto" }).groups[0].value, report.current.presupuesto);
   assert.equal(summarizeRecords(territorialRecords(data))[0].amount, report.current.monto);
   assert.equal(averageClp(report.current.monto, 2), 4503599627370497);
+});
+
+test("los envíos de solicitudes conservan la clave en un resultado incierto y distinguen el rechazo", async () => {
+  const body = { kind: "recursos", tipo: "revision", registroId: 7, version: 1, justificacion: "Revisar" };
+  const keys = [];
+  const lost = (_, key) => {
+    keys.push(key);
+    throw new TypeError("Failed to fetch");
+  };
+  await assert.rejects(submitRequest("solicitante", body, lost), { code: "REQUEST_UNCONFIRMED" });
+  const rejection = Object.assign(new Error("No tienes permiso"), { status: 403 });
+  await assert.rejects(submitRequest("otro", body, (_, key) => {
+    assert.notEqual(key, keys[0]);
+    throw rejection;
+  }), (error) => error === rejection);
+  const confirm = (_, key) => { keys.push(key); return { id: 42 }; };
+  assert.deepEqual(await submitRequest("solicitante", body, confirm), { id: 42 });
+  assert.equal(keys[0], keys[1]);
+  await submitRequest("solicitante", body, confirm);
+  assert.notEqual(keys[1], keys[2]);
 });

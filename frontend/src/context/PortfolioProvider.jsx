@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "./useAuth";
 import { PortfolioContext } from "./portfolioState";
-import { investments } from "../services/investments";
+import { investments, requestFields } from "../services/investments";
+import { submitRequest } from "../services/createOperation";
 import { canUseRequests } from "../services/requestRules";
 
 const emptyPortfolio = { recursos: [], proyectos: [], areas: [], zonas: [] };
@@ -77,11 +78,12 @@ export default function PortfolioProvider({ children }) {
     if (updateRequests) void refreshRequests(true);
     return result;
   };
+  const sendRequest = mutate(investments.createRequest, false, true);
   const privateView = privateData?.scope === scope ? privateData : { ...idleRequests, requestsLoading: Boolean(scope) };
   return <PortfolioContext.Provider value={{
     ...data, ...portfolioStatus, ...privateView, refreshPortfolio, refreshRequests,
     createRecord: mutate(investments.createRecord, true, false),
-    createRequest: mutate(investments.createRequest, false, true),
+    createRequest: (...args) => submitRequest(user.id, requestFields(...args), sendRequest),
     resolveRequest: mutate(investments.resolve, true, true),
     reclassifyRequest: mutate(investments.prioritize, false, true),
     markRequestRead: investments.markRead,

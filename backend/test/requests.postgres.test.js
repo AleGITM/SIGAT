@@ -79,7 +79,7 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   const resource = resourceRace[0];
   const elsewhere = await create("recursos", { ...fields, comunaId: "06101" }, admin);
   const submitRequest = (kind, record, campos, options = {}) => call("/solicitudes", {
-    cookie: staff, method: "POST", status: 201, ...options,
+    cookie: staff, method: "POST", status: 201, headers: { "Idempotency-Key": options.key ?? randomUUID() }, ...options,
     body: { tipo: campos ? "modificacion" : "cancelacion", kind, registroId: record.id, version: record.version,
       justificacion: "Prueba del flujo persistente", ...(options.origin && { revisionOrigenId: options.origin }), ...(campos && { campos }) },
   });
@@ -97,12 +97,20 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
     headers: { "Idempotency-Key": randomUUID() }, status: 403 });
   await submit("recursos", resource, { ...fields, nombre: "No autorizado" }, { cookie: reader, status: 403 });
   await submit("recursos", resource, null, { cookie: reader, status: 403 });
-  const report = (record, cookie, fields = {}, status = 201) => call("/solicitudes", { cookie, method: "POST", status, body: {
+  const report = (record, cookie, fields = {}, status = 201, key = randomUUID()) => call("/solicitudes", {
+    cookie, method: "POST", status, headers: key ? { "Idempotency-Key": key } : {}, body: {
     kind: "recursos", registroId: record.id, version: record.version, tipo: "revision",
     justificacion: "Descripción de revisión de prueba", ...fields,
   } });
   const regionalReview = (await report(elsewhere, reader)).data;
-  const localReview = (await report(resource, reader, { correccionSugerida: "Sugerencia de prueba" })).data;
+  const reviewKey = randomUUID();
+  const suggestion = { correccionSugerida: "Sugerencia de prueba" };
+  const [firstReview, secondReview] = await Promise.all([report(resource, reader, suggestion, 201, reviewKey),
+    report(resource, reader, suggestion, 201, reviewKey)]);
+  const localReview = firstReview.data;
+  assert.deepEqual(secondReview.data, localReview);
+  assert.equal((await report(resource, reader, {}, 409, reviewKey)).code, "OPERATION_KEY_CONFLICT");
+  assert.equal((await report(resource, reader, suggestion, 400, null)).code, "INVALID_OPERATION_KEY");
   await report(elsewhere, staff, {}, 403);
   await report(resource, reader, {}, 409);
   await report(resource, reader, { campos: { nombre: "Cambio directo" } }, 400);
@@ -118,6 +126,7 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   for (const property of ["solicitante","justificacion","correccionSugerida","prioridad"]) assert.equal(redacted[property], null);
   await review(localReview.id, true);
   await review(regionalReview.id, false);
+  assert.deepEqual((await report(resource, reader, suggestion, 201, reviewKey)).data, localReview);
   assert.deepEqual(await row("recursos", resource.id), resource);
   const resolvedReview = (await requests(reader)).find((item) => item.id === localReview.id);
   assert.equal(resolvedReview.aplicado, null);
@@ -133,10 +142,11 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   const edited = { ...fields, monto_asignado: 350000, ubicacion: {
     tipo: "propuesta", latitud: -34.58, longitud: -70.99, fuente: "https://fixtures.invalid/punto",
   } };
-  const submissions = await Promise.all([submitRequest("recursos", resource, edited, { status: null, origin: localReview.id }),
-    submitRequest("recursos", resource, edited, { status: null, origin: localReview.id })]);
-  assert.deepEqual(submissions.map(({ response }) => response.status).sort(), [201, 409]);
-  const { id } = submissions.find(({ response }) => response.status === 201).data;
+  const modification = { key: randomUUID(), origin: localReview.id };
+  const submissions = await Promise.all([submit("recursos", resource, edited, modification),
+    submit("recursos", resource, edited, modification)]);
+  const { id } = submissions[0];
+  assert.deepEqual(submissions[1], { id });
   await submit("recursos", resource, edited, { status: 409 });
   assert.equal((await row("recursos", resource.id)).monto_asignado, 150000);
   let pending = (await requests(admin)).find((item) => item.id === id);
@@ -168,6 +178,7 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   await start();
   assert.equal((await call("/auth/session", { cookie: admin })).data.role, "administrador");
   const newStaff = await login("funcionario");
+  assert.deepEqual(await submit("recursos", resource, edited, { ...modification, cookie: newStaff }), { id });
   assert.ok((await requests(reader)).find((item) => item.id === localReview.id).leidaEn);
   const persisted = (await requests(newStaff)).find((item) => item.id === id);
   assert.equal(persisted.leidaEn, readAt);
@@ -214,8 +225,14 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   const cancelled = await row("proyectos", project.id);
   assert.equal(cancelled.estado, "Cancelado");
   assert.equal(cancelled.fechaTermino, "2026-12-01");
-  const { id: legacyLinked } = await submit("recursos", await row("recursos", resource.id), null, { cookie: newStaff });
+  const cancellationRecord = await row("recursos", resource.id);
+  const cancellationOptions = { cookie: newStaff, key: randomUUID() };
+  const cancellationAttempts = await Promise.all([submit("recursos", cancellationRecord, null, cancellationOptions),
+    submit("recursos", cancellationRecord, null, cancellationOptions)]);
+  const { id: legacyLinked } = cancellationAttempts[0];
+  assert.deepEqual(cancellationAttempts[1], { id: legacyLinked });
   await review(legacyLinked, true);
+  assert.deepEqual(await submit("recursos", cancellationRecord, null, cancellationOptions), { id: legacyLinked });
   assert.equal((await row("recursos", resource.id)).estado, "Cancelado");
   const { data: users } = await call("/usuarios", { cookie: admin });
   assert.ok(users.some((user) => user.role === "consultor"));

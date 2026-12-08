@@ -22,7 +22,7 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
   const [reason, setReason] = useState("");
   const [errors, setErrors] = useState({});
   const [confirmation, setConfirmation] = useState(false);
-  const { busy, error, submit } = useSubmission();
+  const { busy, error, submit, unconfirmed } = useSubmission();
   const area = areas.find((entry) => entry.id === Number(draft.categoria_id));
   const subareas = (area?.subareas ?? []).filter((entry) => entry.activa
     || (area.id === item?.categoria_id && entry.id === item?.subareaId));
@@ -59,6 +59,7 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
 
   function save(event) {
     event.preventDefault();
+    if (unconfirmed) return submit();
     const form = event.currentTarget;
     const localErrors = validateRecordDraft(draft, { resource, original: item, reason, subareas, availableZones, form });
     setErrors(localErrors);
@@ -85,18 +86,18 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
   return <FormDialog title={title} onClose={onClose} dirty={reason !== "" || hasDraftChanges(initial, draft)} size="wide">{(dismiss) => (
     <form className="ws-form" onSubmit={save} aria-busy={busy} noValidate>
       <p className="ws-note ws-full">Los campos marcados con * son obligatorios.</p>
-      <fieldset disabled={busy} className="ws-form-group ws-full"><legend>Identificación</legend>
+      <fieldset disabled={busy || unconfirmed} className="ws-form-group ws-full"><legend>Identificación</legend>
         {field("nombre", "Nombre", <input maxLength={160} />, { required: true, wide: true })}
         {field("descripcion", "Descripción", <textarea maxLength={10000} />, { wide: true })}
       </fieldset>
-      <fieldset disabled={busy} className="ws-form-group ws-full"><legend>Territorio y clasificación</legend>
+      <fieldset disabled={busy || unconfirmed} className="ws-form-group ws-full"><legend>Territorio y clasificación</legend>
         {field("comunaId", "Comuna", <select disabled={staff}><option value="">Selecciona una comuna</option>{communes.map((comuna) => <option key={comuna.id} value={comuna.id}>{comuna.nombre}</option>)}</select>, { required: true })}
         {field("categoria_id", "Área", <select><option value="">Selecciona un área</option>{areas.filter((entry) => entry.activa || entry.id === item?.categoria_id).map((entry) => <option key={entry.id} value={entry.id}>{entry.nombre}{!entry.activa && " (inactiva)"}</option>)}</select>, { required: true })}
         {field("subareaId", "Subárea", <select disabled={!area}><option value="">{area ? "Selecciona una subárea" : "Selecciona un área primero"}</option>{subareas.map((entry) => <option key={entry.id} value={entry.id}>{entry.nombre}{!entry.activa && " (inactiva)"}</option>)}</select>, { required: true })}
         {area && !subareas.length && <p className="ws-note ws-full">Esta área no tiene subáreas disponibles.</p>}
         {resource && field("zona_id", "Zona de referencia", <select><option value="">Selecciona una zona</option>{availableZones.map((zone) => <option key={zone.id} value={zone.id}>{zone.nombre}</option>)}</select>, { required: true })}
       </fieldset>
-      <fieldset disabled={busy} className="ws-form-group ws-full"><legend>Planificación</legend>
+      <fieldset disabled={busy || unconfirmed} className="ws-form-group ws-full"><legend>Planificación</legend>
         {field("anio", "Año presupuestario", <input type="number" min="1900" max="2100" step="1" />, { required: true })}
         {field(amount, resource ? "Monto asignado (CLP)" : "Presupuesto (CLP)", <input type="number" min="0" max={Number.MAX_SAFE_INTEGER} step="1" />, { required: true })}
         {field("prioridad", "Prioridad del registro", <select>{prioridades.map((value) => <option key={value}>{value}</option>)}</select>, { required: true })}
@@ -106,7 +107,7 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
           {field("fechaTermino", "Fecha de término", <input type="date" max="9999-12-31" />)}
         </>}
       </fieldset>
-      {item && <fieldset disabled={busy} className="ws-form-group ws-full"><legend>Ubicación propuesta</legend>
+      {item && <fieldset disabled={busy || unconfirmed} className="ws-form-group ws-full"><legend>Ubicación propuesta</legend>
         <label className="ws-checkbox ws-full"><input type="checkbox" checked={draft.cambiarUbicacion} onChange={(event) => update("cambiarUbicacion", event.target.checked)} />Proponer un cambio de ubicación</label>
         {draft.cambiarUbicacion && <>
           {field("latitud", "Latitud", <input type="number" min="-90" max="90" step="any" />, { required: true })}
@@ -115,13 +116,13 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
           <p className="ws-note ws-full">La ubicación propuesta quedará sin verificar.</p>
         </>}
       </fieldset>}
-      {item && field("justificacion", "Justificación de la modificación", <textarea maxLength={4000} disabled={busy} />, { required: true, wide: true })}
+      {item && field("justificacion", "Justificación de la modificación", <textarea maxLength={4000} disabled={busy || unconfirmed} />, { required: true, wide: true })}
       {Object.keys(errors).length > 0 && <p className="ws-error ws-full" role="alert">Revisa los campos indicados.</p>}
       {error && <p className="ws-error ws-full" role="alert">{error}</p>}
       {confirmation && <p className="ws-note ws-full" role="status">Confirma el alta de «{draft.nombre.trim()}». El registro estará disponible en la consulta territorial.</p>}
       <div className="ws-form-footer ws-full">
         <button type="button" className="ws-button ws-secondary" onClick={confirmation ? () => setConfirmation(false) : dismiss} disabled={busy}>{confirmation ? "Seguir editando" : "Volver"}</button>
-        <button className="ws-button" type="submit" disabled={busy}>{busy ? "Guardando…" : item ? "Enviar solicitud" : confirmation ? "Confirmar alta" : "Guardar registro"}</button>
+        <button className="ws-button" type="submit" disabled={busy}>{busy ? "Guardando…" : unconfirmed ? "Recuperar confirmación" : item ? "Enviar solicitud" : confirmation ? "Confirmar alta" : "Guardar registro"}</button>
       </div>
     </form>
   )}</FormDialog>;

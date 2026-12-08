@@ -30,8 +30,8 @@ export default function GestionRegistros({ kind }) {
 
   async function request(item, tipo, justificacion, draft) {
     const revisionOrigenId = tipo === "modificacion" && originReview?.registroId === item.id ? originReview.id : null;
-    await createRequest(kind, item, tipo, justificacion, draft, revisionOrigenId ? { revisionOrigenId } : {});
-    setMessage("Solicitud enviada a revisión administrativa.");
+    const { id } = await createRequest(kind, item, tipo, justificacion, draft, revisionOrigenId ? { revisionOrigenId } : {});
+    setMessage(`Solicitud enviada a revisión administrativa. Folio #${id}.`);
   }
 
   return <ListadoGestion

@@ -91,7 +91,7 @@ class Suite:
         """
         assert json.loads(self.execute(sql, role=None)) == {
             "comunas": 33, "provincias": [17,6,10], "limites": 33, "distritos": 13, "sedes": 30,
-            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 16, "tablas": 22, "migraciones": 13,
+            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 16, "tablas": 23, "migraciones": 14,
             "operativas": 0,
         }
         count = self.execute("""
@@ -284,7 +284,7 @@ class Suite:
         self.execute(f"BEGIN; DELETE FROM sigat.cancelaciones WHERE id={sid}; COMMIT;",
                      role=None, expected="23514")
         self.execute("BEGIN; TRUNCATE sigat.cancelaciones; ROLLBACK;", role=None, expected="0A000")
-        self.execute("BEGIN; TRUNCATE sigat.cancelaciones, sigat.solicitudes_inversion; ROLLBACK;",
+        self.execute("BEGIN; TRUNCATE sigat.cancelaciones, sigat.solicitudes_inversion, sigat.envios_solicitud; ROLLBACK;",
                      role=None, expected="23514")
         print("OK carreras de tres tipos, cancelación atómica, historial y auditoría")
 
@@ -420,6 +420,20 @@ class Suite:
         assert destination["restringida"] and destination["aplicado"]["comunaId"] == "06301"
         print("OK revisión consultora, proyección comunal e historial para la comuna de destino")
 
+    def check_idempotent_requests(self, admin, funcionario, consultor):
+        item = json.loads(self.execute(self.save(admin, name="Recurso para reintentos de solicitudes")))
+        key = "a79fe969-a830-4485-80b0-02ad58ebbaa8"
+        def send(actor, reason):
+            return f"""SELECT sigat_api.enviar_solicitud_inversion('{actor}','{key}','recursos',{item['id']},
+                'revision',1,'{reason}',NULL,NULL,NULL);"""
+        request = int(self.execute(send(consultor, "Primera revisión")))
+        self.execute(f"SELECT sigat_api.resolver_solicitud_inversion('{admin}',{request},true,'Aceptada');")
+        assert int(self.execute(send(consultor, "Primera revisión"))) == request
+        self.execute(send(consultor, "Otro contenido"), expected="SG410")
+        assert int(self.execute(send(funcionario, "Primera revisión"))) != request
+        self.execute("SELECT * FROM sigat.envios_solicitud;", expected="42501")
+        print("OK reenvíos de solicitudes, confirmación tras resolución, conflicto y separación por actor")
+
     def check_sessions(self, consultor):
         other = self.session(CONSULTOR, "consultor@fixtures.invalid")
         assert self.execute(f"SELECT count(*) FROM sigat_api.sesion_vigente('{consultor}','{ADMIN}');") == "0"
@@ -467,6 +481,7 @@ def main():
     suite.check_project_dates(admin, funcionario)
     suite.check_idempotent_create(funcionario)
     suite.check_review(admin, funcionario, consultor)
+    suite.check_idempotent_requests(admin, funcionario, consultor)
     suite.check_sessions(consultor)
 
 

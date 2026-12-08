@@ -7,6 +7,14 @@ const contracts = require("../validators/contracts");
 
 const kinds = ["recursos","proyectos"];
 const operationKey = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function idempotencyKey(req) {
+  const key = req.get("Idempotency-Key");
+  if (!operationKey.test(key ?? "")) {
+    throw new HttpError(400, "INVALID_OPERATION_KEY", "Se requiere una clave de operación UUID v4");
+  }
+  return key;
+}
+
 const requestBody = {
   kind: required(oneOf(...kinds)), registroId: required(integer(1)), version: required(integer(1)),
   tipo: required(oneOf("modificacion","cancelacion","revision")), justificacion: required(text(4000)),
@@ -53,7 +61,7 @@ function investmentsRoutes(auth, repo) {
       throw new HttpError(403, "FORBIDDEN", "Tu perfil solo puede enviar solicitudes de revisión");
     }
     validateProposal(req.input.body);
-    send(res,{id:Number(await repo.createRequest(req.sessionId,req.input.body))},201);
+    send(res,{id:Number(await repo.createRequest(req.sessionId,idempotencyKey(req),req.input.body))},201);
   });
   router.patch("/solicitudes/:id/resolucion",identify,reviewer,privateResponse,validate({params:contracts.officialId,body:contracts.review}),async (req,res) => {
     await repo.resolve(req.sessionId,req.input.params.id,req.input.body);
@@ -76,11 +84,7 @@ function investmentsRoutes(auth, repo) {
       municipalScope({ destination:(req) => req.input.body.comunaId }),
       async (req,res) => {
         validateDateOrder(req.input.body);
-        const key = req.get("Idempotency-Key");
-        if (!operationKey.test(key ?? "")) {
-          throw new HttpError(400, "INVALID_OPERATION_KEY", "Se requiere una clave de operación UUID v4 para registrar el alta");
-        }
-        send(res,await repo.create(req.sessionId, key, kind, req.input.body),201);
+        send(res,await repo.create(req.sessionId, idempotencyKey(req), kind, req.input.body),201);
       });
   }
   router.get("/usuarios",identify,admin,privateResponse,validate({query:contracts.usersQuery}),async (req,res) => {

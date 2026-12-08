@@ -95,6 +95,10 @@ async function openChrome(t) {
     paused.clear();
     await send("Fetch.enable", { patterns: paths.map((path) => ({ urlPattern: new URL(path, origin).href })) });
   }
+  async function interceptResponse(path) {
+    paused.clear();
+    await send("Fetch.enable", { patterns: [{ urlPattern: new URL(path, origin).href, requestStage: "Response" }] });
+  }
   async function take(path) {
     const request = await waitFor(() => paused.get(path), `No se interceptó ${path}`);
     paused.delete(path);
@@ -114,7 +118,7 @@ async function openChrome(t) {
   await send("Network.setBlockedURLs", { urls: ["*tile.openstreetmap.org/*"] });
 
   return {
-    send, evaluate, intercept, take, fail, canceled,
+    send, evaluate, intercept, interceptResponse, take, fail, canceled,
     open: (cut) => send("Page.navigate", { url: new URL(`/mapa?municipio=${cut}`, origin).href }),
     waitForText: (text) => waitFor(
       () => evaluate(`document.body?.innerText.includes(${JSON.stringify(text)})`),
@@ -467,7 +471,7 @@ test("las solicitudes con identidades restringidas conservan la bandeja y la ges
     const portfolio = (await (await fetch("/api/inversiones")).json()).data;
     const record = portfolio.recursos.find(({ nombre }) => nombre === ${JSON.stringify(records.contract)});
     const response = await fetch("/api/solicitudes", {
-      method: "POST", headers: { "Content-Type": "application/json" },
+      method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
       body: JSON.stringify({ kind: "recursos", tipo: "revision", registroId: record.id, version: record.version,
         justificacion: "Antecedentes reservados de la prueba de contrato" })
     });
@@ -533,4 +537,68 @@ test("consultor reporta, funcionario ve un resumen comunal y administración res
   assert.equal(await reader.evaluate('document.body.innerText.includes("Ver cambio aplicado")'), false);
   await navigate(reader, "/gestion/usuarios");
   await reader.waitForText("Acceso denegado");
+});
+
+async function loseRequestResponse(browser, submitLabel) {
+  await browser.interceptResponse("/api/solicitudes");
+  await clickText(browser, "dialog button", submitLabel);
+  let response = await browser.take("/api/solicitudes");
+  while (response.request.method !== "POST") {
+    await browser.send("Fetch.continueResponse", { requestId: response.requestId });
+    response = await browser.take("/api/solicitudes");
+  }
+  assert.equal(response.responseStatusCode, 201);
+  const saved = await browser.send("Fetch.getResponseBody", { requestId: response.requestId });
+  const payload = JSON.parse(saved.base64Encoded ? Buffer.from(saved.body, "base64").toString() : saved.body);
+  await browser.send("Fetch.failRequest", { requestId: response.requestId, errorReason: "ConnectionReset" });
+  await browser.send("Fetch.disable");
+  return payload.data.id;
+}
+
+test("la revisión recupera su identificador después de perder la respuesta de PostgreSQL", { timeout: 60_000 }, async (t) => {
+  const browser = await openChrome(t);
+  await logIn(browser, "consultor", "/recursos");
+  await browser.waitForText(records.outside);
+  await browser.evaluate(`document.querySelector(${JSON.stringify(`[aria-label="Ver detalle de ${records.outside}"]`)}).click()`);
+  await clickText(browser, "dialog a", "Reportar inconsistencia");
+  await browser.waitForText("Descripción de la inconsistencia");
+  const reason = "Envío de prueba con respuesta perdida.";
+  await setField(browser, "dialog textarea[name=inconsistencia]", reason);
+  const id = await loseRequestResponse(browser, "Enviar revisión");
+  await browser.waitForText("Todavía no se pudo confirmar si la solicitud se guardó.");
+  assert.deepEqual(await browser.evaluate('(() => { const field = document.querySelector("dialog textarea"); return [field.value, field.disabled]; })()'), [reason, true]);
+  await clickText(browser, "dialog button", "Recuperar confirmación");
+  await browser.waitForText(`Solicitud #${id}`);
+  const copies = await browser.evaluate(`(async () => (await (await fetch("/api/solicitudes")).json()).data.filter(
+    (row) => row.justificacion === ${JSON.stringify(reason)}).map((row) => row.id))()`, true);
+  assert.deepEqual(copies, [id]);
+});
+
+test("modificación y cancelación recuperan su folio sin repetir la escritura", { timeout: 60_000 }, async (t) => {
+  const browser = await openChrome(t);
+  await logIn(browser, "funcionario", "/gestion/recursos");
+  await browser.waitForText(records.contract);
+  await browser.evaluate(`document.querySelector(${JSON.stringify(`[aria-label="Solicitar modificación de ${records.contract}"]`)}).click()`);
+  await browser.waitForText("Solicitar modificación de recurso");
+  await setField(browser, 'dialog input[name="nombre"]', "Propuesta municipal recuperada");
+  const reasons = ["Confirmación de modificación recuperada.", "Confirmación de cancelación recuperada."];
+  await setField(browser, 'dialog textarea[name="justificacion"]', reasons[0]);
+  const modification = await loseRequestResponse(browser, "Enviar solicitud");
+  await browser.waitForText("Todavía no se pudo confirmar si la solicitud se guardó.");
+  await clickText(browser, "dialog button", "Recuperar confirmación");
+  await browser.waitForText(`Folio #${modification}.`);
+
+  await browser.evaluate(`Array.from(document.querySelectorAll('button[aria-label^="Detalle de"]')).find(
+    (button) => button.getAttribute("aria-label") === "Detalle de Flujo de solicitudes aprobado"
+      || button.getAttribute("aria-label") === ${JSON.stringify(`Detalle de ${records.workflow}`)}).click()`);
+  await clickText(browser, "dialog button", "Solicitar cancelación");
+  await browser.waitForText("Justificación de la cancelación");
+  await setField(browser, 'dialog textarea[name="justificacion"]', reasons[1]);
+  const cancellation = await loseRequestResponse(browser, "Enviar solicitud");
+  await browser.waitForText("Todavía no se pudo confirmar si la solicitud se guardó.");
+  await clickText(browser, "dialog button", "Recuperar confirmación");
+  await browser.waitForText(`Folio #${cancellation}.`);
+  const copies = await browser.evaluate(`(async () => (await (await fetch("/api/solicitudes")).json()).data.filter(
+    (row) => ${JSON.stringify(reasons)}.includes(row.justificacion)).map((row) => row.id))()`, true);
+  assert.deepEqual(copies.sort(), [modification, cancellation].sort());
 });

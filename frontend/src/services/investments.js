@@ -11,24 +11,25 @@ export function investmentFields(kind, draft) {
   };
 }
 
+export function requestFields(kind, record, tipo, justificacion, draft, extra) {
+  return {
+    kind, registroId: record.id, version: record.version, tipo, justificacion, ...extra,
+    ...(draft && { campos: {
+      ...investmentFields(kind, draft),
+      ...(draft.cambiarUbicacion && { ubicacion: {
+        tipo: "propuesta", latitud: Number(draft.latitud), longitud: Number(draft.longitud), fuente: draft.fuenteUbicacion,
+      } }),
+    } }),
+  };
+}
+
 const patch = (path, body) => api(path, { method: "PATCH", body });
 export const investments = {
   portfolio: (signal) => api("/inversiones", { signal }),
   requests: (signal) => api("/solicitudes", { signal }),
   users: (signal) => api("/usuarios", { signal }),
   createRecord: (kind, body, key) => api(`/${kind}`, { method: "POST", body, headers: { "Idempotency-Key": key } }),
-  createRequest: (kind, record, tipo, justificacion, draft, extra = {}) => api("/solicitudes", {
-    method: "POST",
-    body: {
-      kind, registroId: record.id, version: record.version, tipo, justificacion, ...extra,
-      ...(draft && { campos: {
-        ...investmentFields(kind, draft),
-        ...(draft.cambiarUbicacion && { ubicacion: {
-          tipo: "propuesta", latitud: Number(draft.latitud), longitud: Number(draft.longitud), fuente: draft.fuenteUbicacion,
-        } }),
-      } }),
-    },
-  }),
+  createRequest: (body, key) => api("/solicitudes", { method: "POST", body, headers: { "Idempotency-Key": key } }),
   resolve: (id, aprobada, resolucion) => patch(`/solicitudes/${id}/resolucion`, { aprobada, resolucion }),
   prioritize: (id, prioridad) => patch(`/solicitudes/${id}/prioridad`, { prioridad }),
   markRead: (id) => patch(`/solicitudes/${id}/lectura`),
