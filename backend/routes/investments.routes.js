@@ -7,6 +7,7 @@ const contracts = require("../validators/contracts");
 
 const kinds = ["recursos","proyectos"];
 const roles = [ROLES.ADMIN,ROLES.FUNCIONARIO];
+const operationKey = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const requestBody = {
   kind: required(oneOf(...kinds)), registroId: required(integer(1)), version: required(integer(1)),
   tipo: required(oneOf("modificacion","cancelacion")), justificacion: required(text(4000)),
@@ -67,7 +68,11 @@ function investmentsRoutes(auth, repo) {
       municipalScope({ destination:(req) => req.input.body.comunaId }),
       async (req,res) => {
         validateDateOrder(req.input.body);
-        send(res,await repo.create(req.sessionId,kind,req.input.body),201);
+        const key = req.get("Idempotency-Key");
+        if (!operationKey.test(key ?? "")) {
+          throw new HttpError(400, "INVALID_OPERATION_KEY", "Se requiere una clave de operación UUID v4 para registrar el alta");
+        }
+        send(res,await repo.create(req.sessionId, key, kind, req.input.body),201);
       });
   }
   router.get("/usuarios",identify,admin,privateResponse,validate({query:contracts.usersQuery}),async (req,res) => {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { mkdir, mkdtemp, realpath, rm, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -144,7 +144,7 @@ export async function startBrowserEnvironment(t) {
   for (const [nombre, comunaId] of [[records.local, "06301"], [records.outside, "06101"], [records.workflow, "06301"]]) {
     const response = await fetch(`${apiOrigin}/api/recursos`, {
       method: "POST",
-      headers: { cookie, "Content-Type": "application/json" },
+      headers: { cookie, "Content-Type": "application/json", "Idempotency-Key": randomUUID() },
       body: JSON.stringify({ nombre, comunaId, descripcion: "", categoria_id: 2, subareaId: "espacios-plazas",
         zona_id: 1, anio: 2026, prioridad: "Media", monto_asignado: 1000 }),
     });

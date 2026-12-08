@@ -1,10 +1,8 @@
-export async function api(path, { method = "GET", body, signal } = {}) {
+export async function api(path, { method = "GET", body, signal, headers } = {}) {
   const response = await fetch(`/api${path}`, {
     method, signal, credentials: "same-origin", cache: "no-store",
-    ...(body === undefined ? {} : {
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }),
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    headers: { ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...headers },
   });
   const result = await response.json().catch(() => null);
   if (!response.ok || result?.status !== "OK") {

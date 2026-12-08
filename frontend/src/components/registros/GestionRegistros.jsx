@@ -5,6 +5,8 @@ import ListadoGestion from "./ListadoGestion";
 import { canAccessRecord } from "../../config/permissions";
 import { useAuth } from "../../context/useAuth";
 import { usePortfolio } from "../../context/portfolioState";
+import { submitCreate } from "../../services/createOperation";
+import { investmentFields } from "../../services/investments";
 import { changePermission } from "../../services/requestRules";
 
 export default function GestionRegistros({ kind }) {
@@ -30,7 +32,7 @@ export default function GestionRegistros({ kind }) {
     {...{ kind, records, areas, zonas, user, message }}
     loading={portfolioLoading}
     onCreate={async (draft) => {
-      await createRecord(kind, draft);
+      await submitCreate(user.id, kind, investmentFields(kind, draft), createRecord);
       setMessage("Registro guardado.");
     }}
     onModify={(item, draft, reason) => request(item, "modificacion", reason, draft)}

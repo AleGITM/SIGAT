@@ -1,6 +1,6 @@
 import { api } from "./api.js";
 
-function fields(kind, draft) {
+export function investmentFields(kind, draft) {
   const { nombre, descripcion, comunaId, subareaId, prioridad } = draft;
   return {
     nombre, descripcion, comunaId, subareaId, prioridad, categoria_id: Number(draft.categoria_id),
@@ -16,13 +16,13 @@ export const investments = {
   portfolio: (signal) => api("/inversiones", { signal }),
   requests: (signal) => api("/solicitudes", { signal }),
   users: (signal) => api("/usuarios", { signal }),
-  createRecord: (kind, draft) => api(`/${kind}`, { method: "POST", body: fields(kind, draft) }),
+  createRecord: (kind, body, key) => api(`/${kind}`, { method: "POST", body, headers: { "Idempotency-Key": key } }),
   createRequest: (kind, record, tipo, justificacion, draft) => api("/solicitudes", {
     method: "POST",
     body: {
       kind, registroId: record.id, version: record.version, tipo, justificacion,
       ...(draft && { campos: {
-        ...fields(kind, draft),
+        ...investmentFields(kind, draft),
         ...(draft.cambiarUbicacion && { ubicacion: {
           tipo: "propuesta", latitud: Number(draft.latitud), longitud: Number(draft.longitud), fuente: draft.fuenteUbicacion,
         } }),

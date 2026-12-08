@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
+const { randomUUID } = require("node:crypto");
 const { once } = require("node:events");
 const { createApp } = require("../app");
 const { loadConfig } = require("../config/env");
@@ -33,10 +34,10 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
     base = `http://127.0.0.1:${server.address().port}/api`;
   }
   await start();
-  async function call(endpoint, { cookie, method = "GET", body, status = 200 } = {}) {
+  async function call(endpoint, { cookie, method = "GET", body, status = 200, headers = {} } = {}) {
     const response = await fetch(base + endpoint, {
       method,
-      headers: { ...(cookie && { cookie }), ...(body && { "Content-Type": "application/json" }) },
+      headers: { ...(cookie && { cookie }), ...(body && { "Content-Type": "application/json" }), ...headers },
       ...(body && { body: JSON.stringify(body) }),
     });
     const result = await response.json();
@@ -56,8 +57,19 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   const reader = await login("consultor");
   const fields = { nombre: "Recurso para solicitudes", descripcion: "", comunaId: "06301", categoria_id: 1,
     subareaId: "infra-equipamiento", anio: 2026, prioridad: "Media", monto_asignado: 150000, zona_id: 1 };
-  const create = async (kind, body, cookie = staff) => (await call(`/${kind}`, { cookie, method: "POST", body, status: 201 })).data;
-  const resource = await create("recursos", fields);
+  const create = async (kind, body, cookie = staff, key = randomUUID()) => (await call(`/${kind}`, {
+    cookie, method: "POST", body, status: 201, headers: { "Idempotency-Key": key },
+  })).data;
+  const key = randomUUID();
+  const resourceRace = await Promise.all([create("recursos", fields, staff, key), create("recursos", fields, staff, key)]);
+  assert.deepEqual(resourceRace[0], resourceRace[1]);
+  const independent = await create("recursos", fields);
+  assert.notEqual(independent.id, resourceRace[0].id);
+  await call("/recursos", { cookie: staff, method: "POST", body: fields, status: 400 });
+  const conflict = await call("/recursos", { cookie: staff, method: "POST", body: { ...fields, monto_asignado: 21 },
+    headers: { "Idempotency-Key": key }, status: 409 });
+  assert.equal(conflict.code, "OPERATION_KEY_CONFLICT");
+  const resource = resourceRace[0];
   const elsewhere = await create("recursos", { ...fields, comunaId: "06101" }, admin);
   const submitRequest = (kind, record, campos, options = {}) => call("/solicitudes", {
     cookie: staff, method: "POST", status: 201, ...options,
@@ -124,7 +136,13 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   const reversed = await call("/proyectos", { cookie: newStaff, method: "POST",
     body: { ...projectFields, fechaInicio: "2026-09-01", fechaTermino: "2026-08-01" }, status: 422 });
   assert.equal(reversed.details[0].field, "fechaTermino");
-  const project = await create("proyectos", { ...projectFields, fechaInicio: "2026-07-01", fechaTermino: "2026-09-01" }, newStaff);
+  const projectBody = { ...projectFields, fechaInicio: "2026-07-01", fechaTermino: "2026-09-01" };
+  const projectKey = randomUUID();
+  const projects = await Promise.all([create("proyectos", projectBody, newStaff, projectKey),
+    create("proyectos", projectBody, newStaff, projectKey)]);
+  assert.deepEqual(projects[0], projects[1]);
+  const [project] = projects;
+  assert.notEqual((await create("proyectos", projectBody, newStaff)).id, project.id);
   assert.equal(project.fechaInicio, "2026-07-01");
   assert.ok(project.creadoEn);
   const invalidProposal = await submitRequest("proyectos", project, { ...projectFields, fechaTermino: "2026-06-01" }, { cookie: newStaff, status: 422 });
@@ -157,5 +175,7 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   const { data: users } = await call("/usuarios", { cookie: admin });
   assert.ok(users.some((user) => user.role === "consultor"));
   await call("/usuarios", { cookie: newStaff, status: 403 });
+  assert.equal((await create("recursos", fields, newStaff, key)).id, resource.id);
+  await assert.rejects(pool.query("DELETE FROM sigat.altas_inversion"), { code: "42501" });
   await assert.rejects(pool.query("DELETE FROM sigat.solicitudes_inversion"), { code: "42501" });
 });

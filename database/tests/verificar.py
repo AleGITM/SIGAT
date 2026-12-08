@@ -91,7 +91,7 @@ class Suite:
         """
         assert json.loads(self.execute(sql, role=None)) == {
             "comunas": 33, "provincias": [17,6,10], "limites": 33, "distritos": 13, "sedes": 30,
-            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 16, "tablas": 21, "migraciones": 11,
+            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 16, "tablas": 22, "migraciones": 12,
             "operativas": 0,
         }
         count = self.execute("""
@@ -372,6 +372,22 @@ class Suite:
         assert new_version["fechaInicio"] == "2026-08-01" and new_version["fechaTermino"] == "2026-12-31"
         print("OK fechas opcionales, orden cronológico y compatibilidad del contrato anterior")
 
+    def check_idempotent_create(self, funcionario):
+        key = "40000000-0000-4000-8000-000000000001"
+        def create(operation, amount=250):
+            return f"""SELECT sigat_api.alta_inversion(
+                '{funcionario}','{operation}','recursos','Alta sintética','',
+                '06301',1,'infra-equipamiento',2026::smallint,'Media',{amount},1,NULL,NULL);"""
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = [pool.submit(self.execute, create(key)) for _ in range(2)]
+            first, second = [json.loads(result.result()) for result in results]
+        assert first == second
+        self.execute(create(key, 251), expected="SG410")
+        different = json.loads(self.execute(create("40000000-0000-4000-8000-000000000002")))
+        assert first["id"] != different["id"]
+        self.execute("SELECT * FROM sigat.altas_inversion;", expected="42501")
+        print("OK alta idempotente, concurrencia y claves de operaciones independientes")
+
     def check_sessions(self, consultor):
         other = self.session(CONSULTOR, "consultor@fixtures.invalid")
         assert self.execute(f"SELECT count(*) FROM sigat_api.sesion_vigente('{consultor}','{ADMIN}');") == "0"
@@ -417,6 +433,7 @@ def main():
     suite.check_administrative_snapshot(resource)
     suite.check_reports(admin, consultor)
     suite.check_project_dates(admin, funcionario)
+    suite.check_idempotent_create(funcionario)
     suite.check_sessions(consultor)
 
 

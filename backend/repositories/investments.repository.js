@@ -5,6 +5,7 @@ const errors = {
   "42501": [403, "FORBIDDEN", "No tienes permiso para esta operación"],
   P0002: [404, "NOT_FOUND", "El registro solicitado no está disponible"],
   SG409: [409, "REQUEST_CONFLICT", "El registro está cancelado o ya tiene una solicitud pendiente o resuelta"],
+  SG410: [409, "OPERATION_KEY_CONFLICT", "La clave de esta alta ya fue usada con otros datos"],
   SG412: [409, "STALE_RECORD", "El registro cambió. Revisa su estado antes de continuar"],
   "23505": [409, "DUPLICATE_REQUEST", "Ya existe una operación sobre este registro"],
   "23503": [422, "INVALID_REFERENCE", "Revisa la comuna, el área, la subárea o la zona seleccionada"],
@@ -53,9 +54,9 @@ function createInvestmentsRepository(pool) {
           WHERE s.area_id=a.id),'[]')) ORDER BY a.orden) FROM sigat_api.areas a),'[]'),
       'zonas', coalesce((SELECT jsonb_agg(to_jsonb(z) ORDER BY z.id) FROM sigat_api.zonas_referencia z),'[]')
     ) AS data`),
-    create: (session, kind, input) => call(
-      "SELECT sigat_api.guardar_inversion($1,$2,NULL,NULL,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,NULL,$13::jsonb) AS data",
-      [session,kind,input.nombre,input.descripcion ?? "",input.comunaId,input.categoria_id,input.subareaId,input.anio,
+    create: (session, key, kind, input) => call(
+      "SELECT sigat_api.alta_inversion($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb) AS data",
+      [session,key,kind,input.nombre,input.descripcion ?? "",input.comunaId,input.categoria_id,input.subareaId,input.anio,
         input.prioridad,input.monto_asignado ?? input.presupuesto,input.zona_id ?? null,input.estado ?? null,
         kind === "proyectos" ? { fechaInicio:input.fechaInicio ?? null, fechaTermino:input.fechaTermino ?? null } : null]),
     readRequests: async (session) => (await query("SELECT * FROM sigat_api.leer_solicitudes_inversion($1) AS data", [session])).map((row) => row.data),
