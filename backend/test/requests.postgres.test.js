@@ -54,6 +54,10 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
     assert.match(cookie, /Secure/);
     assert.match(cookie, /SameSite=Strict/);
     assert.equal(data.token, undefined);
+    assert.ok(data.expiresAt > data.serverTime);
+    const session = await call("/auth/session", { cookie: cookie.split(";")[0] });
+    assert.equal(session.data.expiresAt, data.expiresAt);
+    assert.ok(session.data.serverTime >= data.serverTime);
     return cookie.split(";")[0];
   }
   const admin = await login("admin");

@@ -161,5 +161,12 @@ export async function startBrowserEnvironment(t) {
   await vite.listen();
   const origin = new URL(`http://${host}:${vite.httpServer.address().port}`);
   config.origins.push(origin.origin);
-  return { origin, password };
+  async function shortenSession(token, seconds) {
+    const jwt = require("jsonwebtoken");
+    const claims = jwt.verify(token, config.jwtSecret, { algorithms: ["HS256"], issuer: "sigat-api", audience: "sigat" });
+    const exp = Math.floor(Date.now() / 1000) + seconds;
+    await withBootstrap(dbName, (client) => client.query("UPDATE sigat.sesiones SET expira_en=to_timestamp($1) WHERE id=$2", [exp, claims.jti]));
+    return jwt.sign({ ...claims, exp }, config.jwtSecret, { algorithm: "HS256" });
+  }
+  return { origin, password, shortenSession };
 }

@@ -40,7 +40,7 @@ function createAuthService({ users, config }) {
         algorithm: "HS256", issuer, audience, subject: String(user.id),
         ...(session ? { jwtid:session.jti } : { expiresIn:config.jwtTtl }),
       });
-      return { token, tokenType: "Bearer", expiresIn: config.jwtTtl, user: publicUser(user) };
+      return { token, tokenType: "Bearer", expiresIn: config.jwtTtl, expiresAt: jwt.decode(token).exp * 1000, user: publicUser(user) };
     },
     verifyToken(token) {
       try {

@@ -9,8 +9,8 @@ const emptyPortfolio = { recursos: [], proyectos: [], areas: [], zonas: [] };
 const idleRequests = { solicitudes: [], requestsError: "", requestsLoading: false, requestsAwaitingSync: false };
 
 export default function PortfolioProvider({ children }) {
-  const { user } = useAuth();
-  const scope = canUseRequests(user) ? `${user.id}/${user.role}/${user.comunaId}` : null;
+  const { user, sessionVersion, isSessionUsable } = useAuth();
+  const scope = canUseRequests(user) ? `${sessionVersion}/${user.id}/${user.role}/${user.comunaId}` : null;
   const [data, setData] = useState(emptyPortfolio);
   const [portfolioStatus, setPortfolioStatus] = useState({ portfolioLoading: true, portfolioError: "", portfolioAwaitingSync: false });
   const [privateData, setPrivateData] = useState(null);
@@ -34,7 +34,7 @@ export default function PortfolioProvider({ children }) {
     }
   }, []);
   const refreshRequests = useCallback(async (afterWrite = false) => {
-    if (!scope || activeScope.current !== scope) return;
+    if (!scope || activeScope.current !== scope || !isSessionUsable(sessionVersion)) return;
     privateRead.current?.abort();
     const controller = new AbortController();
     privateRead.current = controller;
@@ -43,11 +43,11 @@ export default function PortfolioProvider({ children }) {
       requestsAwaitingSync: afterWrite === true || (previous?.scope === scope && previous.requestsAwaitingSync) }));
     try {
       const solicitudes = await investments.requests(controller.signal);
-      if (!controller.signal.aborted) setPrivateData({ scope, solicitudes, requestsLoading: false, requestsError: "", requestsAwaitingSync: false });
+      if (!controller.signal.aborted && isSessionUsable(sessionVersion)) setPrivateData({ scope, solicitudes, requestsLoading: false, requestsError: "", requestsAwaitingSync: false });
     } catch (error) {
-      if (!controller.signal.aborted) setPrivateData((previous) => ({ ...previous, requestsLoading: false, requestsError: error.message }));
+      if (!controller.signal.aborted && isSessionUsable(sessionVersion)) setPrivateData((previous) => ({ ...previous, requestsLoading: false, requestsError: error.message }));
     }
-  }, [scope]);
+  }, [scope, sessionVersion, isSessionUsable]);
 
   useEffect(() => {
     refreshPortfolio();
@@ -72,21 +72,32 @@ export default function PortfolioProvider({ children }) {
     };
   }, [refreshPortfolio, refreshRequests, scope]);
 
+  const checkPrivateSession = useCallback(() => {
+    if (activeScope.current !== scope || !scope || !isSessionUsable(sessionVersion)) {
+      throw Object.assign(new Error("Verifica tu sesión antes de realizar esta operación."), { status: 401 });
+    }
+  }, [scope, isSessionUsable, sessionVersion]);
+  const markRequestRead = useCallback(async (id) => {
+    checkPrivateSession();
+    return investments.markRead(id);
+  }, [checkPrivateSession]);
+
   const mutate = (operation, updatePortfolio, updateRequests) => async (...args) => {
+    checkPrivateSession();
     const result = await operation(...args);
     if (updatePortfolio) void refreshPortfolio(true);
     if (updateRequests) void refreshRequests(true);
     return result;
   };
   const sendRequest = mutate(investments.createRequest, false, true);
-  const privateView = privateData?.scope === scope ? privateData : { ...idleRequests, requestsLoading: Boolean(scope) };
+  const privateView = scope && privateData?.scope === scope ? privateData : { ...idleRequests, requestsLoading: Boolean(scope) };
   return <PortfolioContext.Provider value={{
     ...data, ...portfolioStatus, ...privateView, refreshPortfolio, refreshRequests,
     createRecord: mutate(investments.createRecord, true, false),
     createRequest: (...args) => submitRequest(user.id, requestFields(...args), sendRequest),
     resolveRequest: mutate(investments.resolve, true, true),
     reclassifyRequest: mutate(investments.prioritize, false, true),
-    markRequestRead: investments.markRead,
+    markRequestRead,
     setAreaActive: mutate(investments.setAreaActive, true, false),
   }}>{children}</PortfolioContext.Provider>;
 }

@@ -602,3 +602,51 @@ test("modificación y cancelación recuperan su folio sin repetir la escritura",
     (row) => ${JSON.stringify(reasons)}.includes(row.justificacion)).map((row) => row.id))()`, true);
   assert.deepEqual(copies.sort(), [modification, cancellation].sort());
 });
+
+test("la sesión conserva el acceso ante un corte breve y oculta las vistas privadas al vencer", { timeout: 60_000 }, async (t) => {
+  const browser = await openChrome(t);
+  const network = (offline) => browser.send("Network.emulateNetworkConditions", { offline, latency: 0,
+    downloadThroughput: offline ? 0 : -1, uploadThroughput: offline ? 0 : -1 });
+  await logIn(browser, "admin", "/gestion/usuarios");
+  await browser.waitForText("Usuarios y permisos");
+  await browser.waitForText("funcionario@fixtures.invalid");
+  const { cookies } = await browser.send("Network.getCookies", { urls: [new URL("/api/auth/session", origin).href] });
+  const session = cookies.find(({ name }) => name === "sigat_session");
+  const token = await environment.shortenSession(session.value, 6);
+  await browser.send("Network.setCookie", { name: session.name, value: token, url: origin.href, path: "/api", httpOnly: true, sameSite: "Strict" });
+  await browser.evaluate('performance.clearResourceTimings();window.dispatchEvent(new Event("focus"))');
+  await waitFor(() => browser.evaluate(`performance.getEntriesByType("resource").some(
+    (entry) => new URL(entry.name).pathname === "/api/auth/session" && entry.responseStatus === 200)`), "Chrome no verificó la vigencia de prueba");
+  await network(true);
+  await browser.evaluate('window.dispatchEvent(new Event("offline"))');
+  await browser.waitForText("No se pudo comprobar la sesión.");
+  assert.ok(await browser.evaluate('document.body.innerText.includes("funcionario@fixtures.invalid")'));
+  await network(false);
+  await browser.evaluate('window.dispatchEvent(new Event("online"))');
+  await waitFor(() => browser.evaluate('!document.body.innerText.includes("No se pudo comprobar la sesión.")'), "La conexión recuperada no revalidó la sesión");
+  await network(true);
+  await browser.waitForText("La vigencia de la sesión terminó.");
+  assert.equal(await browser.evaluate('document.body.innerText.includes("funcionario@fixtures.invalid")'), false);
+  assert.equal(await browser.evaluate('Boolean(document.querySelector(".request-inbox-trigger"))'), false);
+  assert.ok(await browser.evaluate('[...document.querySelectorAll("nav a")].some(link => link.textContent.includes("Mapa territorial"))'));
+  await network(false);
+  await browser.evaluate('window.dispatchEvent(new Event("online"))');
+  await browser.waitForText("La sesión terminó.");
+  await browser.waitForText("Ingresa con tu cuenta de SIGAT.");
+});
+
+test("recupera una sesión existente si falla su primera verificación", { timeout: 45_000 }, async (t) => {
+  const browser = await openChrome(t);
+  await logIn(browser, "admin", "/gestion/usuarios");
+  await browser.waitForText("funcionario@fixtures.invalid");
+  await browser.intercept("/api/auth/session");
+  await navigate(browser, "/gestion/usuarios");
+  await browser.fail("/api/auth/session");
+  await browser.waitForText("No se pudo comprobar la sesión.");
+  assert.equal(await browser.evaluate('location.pathname'), "/gestion/usuarios");
+  assert.equal(await browser.evaluate('document.body.innerText.includes("funcionario@fixtures.invalid")'), false);
+  await browser.evaluate('window.dispatchEvent(new Event("online"))');
+  await waitFor(() => browser.evaluate('Boolean(document.querySelector(".request-inbox-trigger"))'),
+    "La aplicación no revalidó la cookie vigente al reconectar");
+  await browser.waitForText("funcionario@fixtures.invalid");
+});

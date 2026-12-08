@@ -9,7 +9,7 @@ function authController(auth) {
       res.cookie("sigat_session",session.token,{...cookie,maxAge:session.expiresIn*1000});
       res.vary("X-SIGAT-Session");
       send(res, req.get("X-SIGAT-Session") === "cookie"
-        ? { user: session.user, expiresIn: session.expiresIn }
+        ? { user: session.user, expiresIn: session.expiresIn, expiresAt: session.expiresAt, serverTime: Date.now() }
         : session);
     },
     async logout(req,res) {
@@ -20,7 +20,7 @@ function authController(auth) {
     },
     session(req, res) {
       res.set("Cache-Control", "no-store");
-      send(res, req.user);
+      send(res, { ...req.user, expiresAt: req.sessionExpiresAt, serverTime: Date.now() });
     },
   };
 }

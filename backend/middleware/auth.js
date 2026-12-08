@@ -12,6 +12,7 @@ function authenticate(auth) {
     const claims = auth.verifyToken(token);
     req.user = await auth.getIdentity(claims);
     req.sessionId = claims.jti;
+    req.sessionExpiresAt = claims.exp * 1000;
     next();
   };
 }

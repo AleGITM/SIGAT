@@ -44,7 +44,7 @@ const grupos = [
 ];
 
 export default function SiteLayout() {
-  const { user, loading, sessionEnded, logout, hasPermission } = useAuth();
+  const { user, loading, sessionEnded, logout, hasPermission, suspended, connectionError } = useAuth();
   const { portfolioLoading, portfolioError, portfolioAwaitingSync, refreshPortfolio, requestsAwaitingSync, requestsError, refreshRequests } = usePortfolio();
   const location = useLocation();
   const navigate = useNavigate();
@@ -103,6 +103,7 @@ export default function SiteLayout() {
 
         <main className="site-content" ref={mainRef} tabIndex={-1} onClickCapture={rememberLink}>
           {error && <p role="alert">{error}</p>}
+          {connectionError && !suspended && user && <p role="status">No se pudo comprobar la sesión. SIGAT volverá a intentarlo al recuperar la conexión.</p>}
           {sessionEnded && <p role="status">La sesión terminó. Vuelve a iniciar sesión para continuar.</p>}
           {portfolioLoading && <p role="status">{portfolioAwaitingSync
             ? "Los cambios se guardaron. Actualizando los datos visibles…"

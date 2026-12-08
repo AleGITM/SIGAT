@@ -33,10 +33,12 @@ test("permisos y roles desconocidos se rechazan", () => {
 });
 test("la sesión y sus errores proceden de la API", async (t) => {
   const user = { id: "funcionario", role: ROLES.FUNCIONARIO, comunaId: "06301" };
+  const validTime = { expiresAt: 51000, serverTime: 1000 };
+  const started = Date.now();
   const responses = [
     [401, { message: "Se requiere una sesión" }],
-    [200, { status: "OK", data: { user } }],
-    [200, { status: "OK", data: user }],
+    [200, { status: "OK", data: { user, ...validTime } }],
+    [200, { status: "OK", data: { ...user, ...validTime } }],
     [200, { status: "OK", data: null }],
     [503, { message: "Identidad no disponible" }],
   ];
@@ -45,8 +47,13 @@ test("la sesión y sus errores proceden de la API", async (t) => {
     return Response.json(body, { status });
   });
   assert.equal(await authService.getSession(), null);
-  assert.deepEqual(await authService.login({ email: " funcionario@fixtures.invalid ", password: "fixture", role: "inventado" }), user);
-  assert.deepEqual(await authService.getSession(), user);
+  const logged = await authService.login({ email: " funcionario@fixtures.invalid ", password: "fixture", role: "inventado" });
+  const verified = await authService.getSession();
+  for (const session of [logged, verified]) {
+    assert.deepEqual(session.user, user);
+    assert.ok(session.deadline >= started + 50000);
+    assert.ok(session.deadline <= Date.now() + 50000);
+  }
   await authService.logout();
   await assert.rejects(authService.getSession(), /Identidad no disponible/);
   const [[session, options], [login, credentials], , [logout, close]] = fetch.mock.calls.map(({ arguments: args }) => args);
