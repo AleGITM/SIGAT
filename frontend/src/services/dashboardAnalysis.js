@@ -1,4 +1,5 @@
 import { getRecordPoint, municipalities } from "../data/territory.js";
+import { compactClp, sumClp } from "../utils/clp.js";
 import { filterTerritorialRecords, recordsInGeometry, territorialRecords } from "./territorialAnalysis.js";
 
 export function buildDashboardAnalysis(data, filters = {}, zones = [], regionalRecords = territorialRecords(data)) {
@@ -19,15 +20,17 @@ export function buildDashboardAnalysis(data, filters = {}, zones = [], regionalR
     const area = data.areas.find((item) => item.id === record.categoria_id);
     const name = grouping === "comuna" ? municipalities.find((item) => item.id === id)?.nombre : grouping === "anual" ? id : grouping === "zona" ? data.zonas.find((item) => item.id === id)?.nombre : area?.nombre;
     if (!name) continue;
-    const group = groups.get(id) ?? { id, nombre: name, value: 0, count: 0, color: grouping === "area" ? area.color : "#167d8d" };
+    const group = groups.get(id) ?? { id, nombre: name, value: 0n, count: 0, color: grouping === "area" ? area.color : "#167d8d" };
     group.count++;
-    group.value += indicator === "registros" ? 1 : record.monto;
+    group.value += indicator === "registros" ? 1n : BigInt(record.monto);
     groups.set(id, group);
   }
-  const chartGroups = [...groups.values()].filter((group) => group.value > 0).sort((a, b) => grouping === "anual" ? Number(a.id) - Number(b.id) : b.value - a.value);
+  const chartGroups = [...groups.values()].filter((group) => group.value > 0n)
+    .sort((a, b) => grouping === "anual" ? Number(a.id) - Number(b.id) : Number(b.value > a.value) - Number(b.value < a.value))
+    .map((group) => ({ ...group, value: compactClp(group.value) }));
   const resourceRecords = records.filter((item) => item.kind === "recursos");
   const projects = records.filter((item) => item.kind === "proyectos");
-  const totalResource = resourceRecords.reduce((sum, item) => sum + item.monto, 0);
-  const totalProject = projects.reduce((sum, item) => sum + item.monto, 0);
+  const totalResource = sumClp(resourceRecords, "monto");
+  const totalProject = sumClp(projects, "monto");
   return { records, entries, indicator, grouping, groupings, unlocated, groups: chartGroups, missingZone, zone, resourceRecords, projects, totalResource, totalProject };
 }

@@ -29,7 +29,7 @@ export default function Reportes() {
   const hasIndicators = report.current?.monto > 0 || report.current?.presupuesto > 0 || report.variation != null;
   const options = {
     responsive: true, maintainAspectRatio: false, animation: reduced ? false : { duration: 140 },
-    plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } }, tooltip: { callbacks: { label: (context) => `${context.dataset.label}: ${money.format(context.parsed.y)}` } } },
+    plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } }, tooltip: { callbacks: { label: (context) => `${context.dataset.label}: ${money.format(context.dataset.exactAmounts[context.dataIndex])}` } } },
     scales: { y: { beginAtZero: true, ticks: { callback: (value) => new Intl.NumberFormat("es-CL", { notation: "compact" }).format(value) }, grid: { color: "#edf1f4" } }, x: { grid: { display: false } } },
   };
   return <section className="sigat-workspace sigat-reports">
@@ -57,8 +57,8 @@ export default function Reportes() {
         panelClass="report-chart-panel"
         chartClass="report-chart"
         chart={<Bar role="img" aria-label="Evolución anual; valores disponibles en la tabla inferior" options={options} data={{ labels: annual.map((row) => row.anio), datasets: [
-          { label: "Recursos", data: annual.map((row) => row.monto || null), backgroundColor: "#167d8d", borderRadius: 4 },
-          { label: "Proyectos", data: annual.map((row) => row.presupuesto || null), backgroundColor: "#8b9db9", borderRadius: 4 },
+          { label: "Recursos", data: annual.map((row) => Number(row.monto) || null), exactAmounts: annual.map((row) => row.monto), backgroundColor: "#167d8d", borderRadius: 4 },
+          { label: "Proyectos", data: annual.map((row) => Number(row.presupuesto) || null), exactAmounts: annual.map((row) => row.presupuesto), backgroundColor: "#8b9db9", borderRadius: 4 },
         ] }} />}
       />}
       {byArea.length > 0 && <ChartPanel
@@ -67,8 +67,8 @@ export default function Reportes() {
         panelClass="report-chart-panel"
         chartClass="report-chart"
         chart={<Bar role="img" aria-label="Comparación por área; valores disponibles en la tabla inferior" options={options} data={{ labels: byArea.map((row) => row.nombre), datasets: [
-          { label: String(anio), data: byArea.map((row) => row.actual || null), backgroundColor: "#167d8d", borderRadius: 4 },
-          { label: String(comparar), data: byArea.map((row) => row.anterior || null), backgroundColor: "#e5ac58", borderRadius: 4 },
+          { label: String(anio), data: byArea.map((row) => Number(row.actual) || null), exactAmounts: byArea.map((row) => row.actual), backgroundColor: "#167d8d", borderRadius: 4 },
+          { label: String(comparar), data: byArea.map((row) => Number(row.anterior) || null), exactAmounts: byArea.map((row) => row.anterior), backgroundColor: "#e5ac58", borderRadius: 4 },
         ] }} />}
       />}
     </div>}

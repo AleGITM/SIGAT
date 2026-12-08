@@ -8,6 +8,7 @@ import useRouteFilters from "../hooks/useRouteFilters";
 import { municipalities, communeName } from "../data/territory";
 import { territorialRecords } from "../services/territorialAnalysis";
 import { buildDashboardAnalysis } from "../services/dashboardAnalysis";
+import { averageClp } from "../utils/clp";
 import { money } from "../utils/format";
 import { AreaLabel, Badge, DataTable, ModuleHeader } from "../components/workspace/Workspace";
 import "./Dashboard.css";
@@ -33,10 +34,10 @@ export default function Dashboard() {
   const years = [...new Set([...data.recursos, ...data.proyectos].map((item) => item.anio))].sort((a, b) => b - a);
   const formatValue = (value) => analysis.indicator === "registros" ? new Intl.NumberFormat("es-CL").format(value) : money.format(value);
   const groups = analysis.groups;
-  const chartData = { labels: groups.map((item) => item.nombre), datasets: [{ label: indicatorTitles[analysis.indicator], data: groups.map((item) => item.value), backgroundColor: graph === "distribucion" ? groups.map((item, i) => analysis.grouping === "area" ? item.color : ["#167d8d", "#8973BA", "#3B9965", "#E68B35", "#C077A5"][i % 5]) : groups.map((item) => item.color), borderColor: graph === "distribucion" ? "#fff" : "#167d8d", borderWidth: graph === "distribucion" ? 2 : 0, borderRadius: graph === "barras" ? 5 : undefined, tension: 0.15 }] };
+  const chartData = { labels: groups.map((item) => item.nombre), datasets: [{ label: indicatorTitles[analysis.indicator], data: groups.map((item) => Number(item.value)), backgroundColor: graph === "distribucion" ? groups.map((item, i) => analysis.grouping === "area" ? item.color : ["#167d8d", "#8973BA", "#3B9965", "#E68B35", "#C077A5"][i % 5]) : groups.map((item) => item.color), borderColor: graph === "distribucion" ? "#fff" : "#167d8d", borderWidth: graph === "distribucion" ? 2 : 0, borderRadius: graph === "barras" ? 5 : undefined, tension: 0.15 }] };
   const options = {
     responsive: true, maintainAspectRatio: false, animation: reduced ? false : { duration: 140 },
-    plugins: { legend: { display: graph === "distribucion", position: "bottom" }, tooltip: { callbacks: { label: (context) => formatValue(typeof context.parsed === "number" ? context.parsed : context.parsed.y) } } },
+    plugins: { legend: { display: graph === "distribucion", position: "bottom" }, tooltip: { callbacks: { label: (context) => formatValue(groups[context.dataIndex].value) } } },
     ...(graph === "distribucion" ? { cutout: "65%" } : { scales: { y: { beginAtZero: true, ticks: { precision: analysis.indicator === "registros" ? 0 : undefined, callback: (value) => new Intl.NumberFormat("es-CL", { notation: "compact" }).format(value) }, grid: { color: "#edf1f4" } }, x: { grid: { display: false } } } }),
   };
   const changeArea = (value) => { const next = new URLSearchParams(params); next.delete("categoria"); if (value) next.set("area", value); else next.delete("area"); resetFilters(next); };
@@ -68,7 +69,7 @@ export default function Dashboard() {
       <dl className="dash-summary" aria-label="Indicadores de la selección">
         {analysis.resourceRecords.length > 0 && <div><dt>Recursos</dt><dd>{analysis.resourceRecords.length}</dd></div>}
         {analysis.projects.length > 0 && <div><dt>Proyectos</dt><dd>{analysis.projects.length}</dd></div>}
-        {analysis.totalResource > 0 && <><div><dt>Monto asignado</dt><dd>{money.format(analysis.totalResource)}</dd></div><div><dt>Asignación promedio</dt><dd>{money.format(analysis.totalResource / analysis.resourceRecords.length)}</dd></div></>}
+        {analysis.totalResource > 0 && <><div><dt>Monto asignado</dt><dd>{money.format(analysis.totalResource)}</dd></div><div><dt>Asignación promedio</dt><dd>{money.format(averageClp(analysis.totalResource, analysis.resourceRecords.length))}</dd></div></>}
         {analysis.totalProject > 0 && <div><dt>Presupuesto de proyectos</dt><dd>{money.format(analysis.totalProject)}</dd></div>}
         {resourceZones > 0 && <div><dt>Zonas con recursos</dt><dd>{resourceZones}</dd></div>}
       </dl>

@@ -1,4 +1,5 @@
 import { getRecordPoint, municipalities } from "../data/territory.js";
+import { sumClp } from "../utils/clp.js";
 import { pointInGeometry } from "../utils/geometry.js";
 
 export function territorialRecords(data, { includeCancelled = false } = {}) {
@@ -19,7 +20,7 @@ export function recordsInGeometry(records, geometry) {
 export function summarizeRecords(records) {
   return ["recursos", "proyectos"].flatMap((kind) => {
     const entries = records.filter((record) => record.kind === kind);
-    return entries.length ? [{ kind, count: entries.length, amount: entries.reduce((sum, record) => sum + record.monto, 0) }] : [];
+    return entries.length ? [{ kind, count: entries.length, amount: sumClp(entries, "monto") }] : [];
   });
 }
 

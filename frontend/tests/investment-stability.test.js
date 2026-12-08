@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { submitCreate } from "../src/services/createOperation.js";
+import { buildDashboardAnalysis } from "../src/services/dashboardAnalysis.js";
+import { buildReport } from "../src/services/reporting.js";
+import { summarizeRecords, territorialRecords } from "../src/services/territorialAnalysis.js";
+import { averageClp } from "../src/utils/clp.js";
 
 test("un alta con respuesta perdida conserva la clave, y otra alta confirmada utiliza una distinta", async (t) => {
   const entries = new Map();
@@ -22,4 +26,24 @@ test("un alta con respuesta perdida conserva la clave, y otra alta confirmada ut
   assert.equal(await afterReload("operador", "recursos", body, (_kind, _body, key) => key), first);
   assert.equal(entries.size, 0);
   assert.notEqual(await afterReload("operador", "recursos", body, (_kind, _body, key) => key), first);
+});
+
+test("montos fuera del rango entero de JavaScript coinciden en informes, indicadores y resúmenes", () => {
+  const base = { comunaId: "06301", anio: 2099, categoria_id: 2, estado: "Activo", zona_id: 1 };
+  const limit = Number.MAX_SAFE_INTEGER;
+  const data = {
+    recursos: [{ ...base, id: 1, monto_asignado: limit }, { ...base, id: 2, monto_asignado: 2 },
+      { ...base, id: 3, monto_asignado: 5, estado: "Cancelado" }],
+    proyectos: [{ ...base, id: 1, presupuesto: limit }, { ...base, id: 2, presupuesto: 4 }],
+    areas: [{ id: 2, nombre: "Prueba" }], zonas: [],
+    totalesAnuales: [{ grupo: "2099", recursos: 2, proyectos: 2, monto: "9007199254740993", presupuesto: "9007199254740995" }],
+  };
+  const report = buildReport(data, { anio: "2099" });
+  assert.equal(report.current.monto, 9007199254740993n);
+  assert.equal(report.current.presupuesto, 9007199254740995n);
+  assert.equal(buildReport(data, { anio: "2099", comuna: "06301" }).current.monto, report.current.monto);
+  assert.equal(buildDashboardAnalysis(data).totalResource, report.current.monto);
+  assert.equal(buildDashboardAnalysis(data, { indicador: "presupuesto" }).groups[0].value, report.current.presupuesto);
+  assert.equal(summarizeRecords(territorialRecords(data))[0].amount, report.current.monto);
+  assert.equal(averageClp(report.current.monto, 2), 4503599627370497);
 });

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { access, mkdtemp, readFile, rm } from "node:fs/promises";
@@ -393,4 +394,26 @@ test("el formulario registra un proyecto con fechas y la consulta conserva sus f
   assert.equal(await browser.evaluate('new URLSearchParams(location.search).get("buscar")'), "peatonal");
   await navigate(browser, "/?indicador=presupuesto&anio=2026");
   await browser.waitForText("$250.000");
+});
+
+test("un total fuera del rango entero de JavaScript se muestra igual en consultas e indicadores", { timeout: 60_000 }, async (t) => {
+  const browser = await openChrome(t);
+  await logIn(browser, "admin", "/gestion/recursos");
+  await browser.waitForText("Gestión de recursos");
+  const { cookies } = await browser.send("Network.getCookies", { urls: [new URL("/api/auth/session", origin).href] });
+  const session = cookies.find((entry) => entry.name === "sigat_session");
+  for (const monto_asignado of [Number.MAX_SAFE_INTEGER, 2]) {
+    const response = await fetch(new URL("/api/recursos", origin), {
+      method: "POST",
+      headers: { Cookie: `${session.name}=${session.value}`, "Content-Type": "application/json", "Idempotency-Key": randomUUID() },
+      body: JSON.stringify({ nombre: "Monto de prueba exacto", comunaId: "06301", categoria_id: 2,
+        subareaId: "espacios-plazas", zona_id: 1, anio: 2099, prioridad: "Media", monto_asignado }),
+    });
+    assert.equal(response.status, 201);
+  }
+  const total = "$9.007.199.254.740.993";
+  for (const path of ["/?anio=2099", "/reportes?anio=2099", "/recursos?anio=2099", "/mapa?municipio=06301&anio=2099"]) {
+    await navigate(browser, path);
+    await browser.waitForText(total);
+  }
 });

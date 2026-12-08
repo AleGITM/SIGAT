@@ -52,7 +52,9 @@ function createInvestmentsRepository(pool) {
       'areas', coalesce((SELECT jsonb_agg(to_jsonb(a)||jsonb_build_object(
         'subareas',coalesce((SELECT jsonb_agg(to_jsonb(s) ORDER BY s.orden) FROM sigat_api.subareas s
           WHERE s.area_id=a.id),'[]')) ORDER BY a.orden) FROM sigat_api.areas a),'[]'),
-      'zonas', coalesce((SELECT jsonb_agg(to_jsonb(z) ORDER BY z.id) FROM sigat_api.zonas_referencia z),'[]')
+      'zonas', coalesce((SELECT jsonb_agg(to_jsonb(z) ORDER BY z.id) FROM sigat_api.zonas_referencia z),'[]'),
+      'totalesAnuales', coalesce((SELECT jsonb_agg(to_jsonb(t) ORDER BY t.grupo)
+        FROM sigat_api.resumen(NULL,NULL,NULL,NULL,'anual') t),'[]')
     ) AS data`),
     create: (session, key, kind, input) => call(
       "SELECT sigat_api.alta_inversion($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb) AS data",

@@ -175,6 +175,11 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   const { data: users } = await call("/usuarios", { cookie: admin });
   assert.ok(users.some((user) => user.role === "consultor"));
   await call("/usuarios", { cookie: newStaff, status: 403 });
+  const max = { ...fields, anio: 2100, monto_asignado: Number.MAX_SAFE_INTEGER };
+  await create("recursos", max, newStaff);
+  await create("recursos", { ...max, monto_asignado: 2 }, newStaff);
+  const totals = (await call("/inversiones")).data.totalesAnuales.find((item) => item.grupo === "2100");
+  assert.equal(totals.monto, "9007199254740993");
   assert.equal((await create("recursos", fields, newStaff, key)).id, resource.id);
   await assert.rejects(pool.query("DELETE FROM sigat.altas_inversion"), { code: "42501" });
   await assert.rejects(pool.query("DELETE FROM sigat.solicitudes_inversion"), { code: "42501" });

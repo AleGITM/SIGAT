@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { usePortfolio } from "../context/portfolioState";
 import useRouteFilters from "../hooks/useRouteFilters";
 import { communeName } from "../data/territory";
+import { sumClp } from "../utils/clp";
 import { money, registeredDate } from "../utils/format";
 import { AreaLabel, Badge, DataTable, Dialog, FilteredEmpty, ModuleHeader } from "../components/workspace/Workspace";
 
@@ -26,8 +27,8 @@ export default function Recursos() {
   const records = data[kind];
   const { matching, rows, page, pages } = recordListing(records, kind, params, "categoria");
   const amount = isResource ? "monto_asignado" : "presupuesto";
-  const total = matching.reduce((sum, item) => sum + item[amount], 0);
-  const currentTotal = matching.reduce((sum, item) => item.estado === "Cancelado" ? sum : sum + item[amount], 0);
+  const total = sumClp(matching, amount);
+  const currentTotal = sumClp(matching.filter((item) => item.estado !== "Cancelado"), amount);
   const tabUrl = (value) => {
     const next = new URLSearchParams(params);
     next.set("vista", value);
