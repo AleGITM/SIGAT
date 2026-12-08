@@ -10,7 +10,7 @@ export default function CatalogoDistritos() {
   const { params, setFilter, clearFilters } = useRouteFilters("zonas-admin");
   const rows = districts.filter((zone) => normalizeText(`${zone.nombre} ${zone.codigo}`).includes(normalizeText(params.get("buscar"))) && (!params.get("tipo") || zone.tipo === params.get("tipo"))).map((zone) => ({ ...zone, id: zone.codigo }));
   return <section className="sigat-workspace">
-    <ModuleHeader eyebrow="Administración" title="Administrar zonas" description="Revisa el catálogo territorial de San Fernando y consulta la ficha de cada distrito." />
+    <ModuleHeader eyebrow="Administración" title="Catálogo de distritos" description="Revisa el catálogo territorial de San Fernando y consulta la ficha de cada distrito." />
     <Filters {...{ params, setFilter, clearFilters }} searchLabel="Buscar nombre o código" fields={[{ name: "tipo", label: "Tipo de distrito", options: Object.entries(districtTypes).map(([value, label]) => ({ value, label })) }]} />
     <DataTable rows={rows} empty={<FilteredEmpty onClear={clearFilters} />} caption="Catálogo de distritos censales" columns={[
       { label: "Distrito", render: (zone) => <strong>{zone.nombre}</strong> },

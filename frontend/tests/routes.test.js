@@ -56,7 +56,7 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
         ["/gestion/proyectos", "Gestión de proyectos", [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role)],
         ["/gestion/solicitudes", "Solicitudes", [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role)],
         ["/gestion/historial", "Historial de modificaciones", [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role)],
-        ["/gestion/zonas", "Administrar zonas", role === ROLES.ADMIN],
+        ["/gestion/zonas", "Catálogo de distritos", role === ROLES.ADMIN],
         ["/gestion/categorias", "Áreas y subáreas", role === ROLES.ADMIN],
         ["/gestion/usuarios", "Usuarios y permisos", role === ROLES.ADMIN],
       ]) {

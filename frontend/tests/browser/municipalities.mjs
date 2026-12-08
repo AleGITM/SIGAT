@@ -396,6 +396,29 @@ test("el formulario registra un proyecto con fechas y la consulta conserva sus f
   await browser.waitForText("$250.000");
 });
 
+test("un alta guardada se distingue de una recarga fallida y reintenta solo la lectura", { timeout: 60_000 }, async (t) => {
+  const browser = await openChrome(t);
+  const name = "Alta con actualización interrumpida";
+  await logIn(browser, "funcionario", "/gestion/recursos");
+  await browser.waitForText(records.local);
+  await clickText(browser, "button", "Registrar recurso");
+  for (const [field, value] of Object.entries({
+    nombre: name, categoria_id: "2", subareaId: "espacios-plazas", zona_id: "1", monto_asignado: "250",
+  })) await setField(browser, `dialog [name="${field}"]`, value);
+  await clickText(browser, "dialog button", "Guardar registro");
+  await browser.waitForText("Confirma el alta");
+  await browser.intercept("/api/inversiones");
+  await clickText(browser, "dialog button", "Confirmar alta");
+  await browser.fail("/api/inversiones");
+  await browser.waitForText("Registro guardado.");
+  await browser.waitForText("El listado todavía no está actualizado.");
+  assert.equal(await browser.evaluate('Boolean(document.querySelector("dialog[open]"))'), false);
+  await clickText(browser, "button", "Reintentar actualización");
+  await browser.waitForText(name);
+  assert.equal(await browser.evaluate(`[...document.querySelectorAll("tbody strong")].filter((item) => item.textContent === ${JSON.stringify(name)}).length`), 1);
+  assert.equal(await browser.evaluate('document.body.innerText.includes("El listado todavía no está actualizado.")'), false);
+});
+
 test("una sesión revocada en el servidor retira la interfaz privada", { timeout: 45_000 }, async (t) => {
   const browser = await openChrome(t);
   await logIn(browser, "admin", "/gestion/usuarios");

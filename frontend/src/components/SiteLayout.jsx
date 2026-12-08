@@ -37,14 +37,14 @@ const grupos = [
   ] },
   { nombre: "Administración", enlaces: [
     { ruta: "/gestion/categorias", filtros: "areas", nombre: "Áreas y subáreas", Icono: Settings, permiso: P.MANAGE_CATEGORIES },
-    { ruta: "/gestion/zonas", filtros: "zonas-admin", nombre: "Administrar zonas", Icono: MapPin, permiso: P.MANAGE_ZONES },
+    { ruta: "/gestion/zonas", filtros: "zonas-admin", nombre: "Catálogo de distritos", Icono: MapPin, permiso: P.MANAGE_ZONES },
     { ruta: "/gestion/usuarios", filtros: "usuarios", nombre: "Usuarios y permisos", Icono: Users, permiso: P.MANAGE_USERS },
   ] },
 ];
 
 export default function SiteLayout() {
   const { user, loading, sessionEnded, logout, hasPermission } = useAuth();
-  const { portfolioLoading, portfolioError, refreshPortfolio } = usePortfolio();
+  const { portfolioLoading, portfolioError, portfolioAwaitingSync, refreshPortfolio, requestsAwaitingSync, requestsError, refreshRequests } = usePortfolio();
   const location = useLocation();
   const navigate = useNavigate();
   const mapOrigin = location.pathname === "/mapa" ? createPath(location) : null;
@@ -103,8 +103,18 @@ export default function SiteLayout() {
         <main className="site-content" ref={mainRef} tabIndex={-1} onClickCapture={rememberLink}>
           {error && <p role="alert">{error}</p>}
           {sessionEnded && <p role="status">La sesión terminó. Vuelve a iniciar sesión para continuar.</p>}
-          {portfolioLoading && <p role="status">Actualizando información de inversiones…</p>}
-          {portfolioError && <div role="alert">No se pudo cargar la información de inversiones. {portfolioError} <button type="button" onClick={refreshPortfolio}>Reintentar</button></div>}
+          {portfolioLoading && <p role="status">{portfolioAwaitingSync
+            ? "Los cambios se guardaron. Actualizando los datos visibles…"
+            : "Actualizando información de inversiones…"}</p>}
+          {portfolioError && <div role="alert">
+            {portfolioAwaitingSync ? "Los cambios se guardaron. El listado todavía no está actualizado."
+              : "No se pudo actualizar la información de inversiones. Los datos visibles pueden estar desactualizados."}
+            {" "}{portfolioError} <button type="button" onClick={() => refreshPortfolio()}>Reintentar actualización</button>
+          </div>}
+          {requestsAwaitingSync && requestsError && <div role="alert">
+            Los cambios de solicitudes se guardaron. La bandeja todavía no está actualizada.{" "}
+            <button type="button" onClick={() => refreshRequests()}>Actualizar bandeja</button>
+          </div>}
           <div className="page-content">
             <PageLoadBoundary key={location.pathname}>
               <Outlet />

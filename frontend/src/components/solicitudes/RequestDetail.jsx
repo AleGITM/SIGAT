@@ -84,7 +84,7 @@ export default function RequestDetail({ request, user, data, history, onClose })
       }}>{requestPriorities.map((priority) => <option key={priority}>{priority}</option>)}</select></label>
       <p className="ws-note">Sugerencia inicial: {request.prioridadSugerida.toLowerCase()}.</p>
       <div className="ws-actions">
-        <button className="ws-button" type="button" disabled={conflict || busy || data.portfolioLoading} onClick={() => setDecision("Aprobar")}>Aprobar</button>
+        <button className="ws-button" type="button" disabled={conflict || busy || data.portfolioLoading || Boolean(data.portfolioError) || data.requestsAwaitingSync} onClick={() => setDecision("Aprobar")}>Aprobar</button>
         <button className="ws-button ws-danger" type="button" disabled={busy} onClick={() => setDecision("Rechazar")}>Rechazar</button>
       </div>
     </div>}

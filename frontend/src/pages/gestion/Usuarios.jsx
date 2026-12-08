@@ -9,8 +9,8 @@ import { municipalityName } from "../../data/territory";
 const permissionLabels = {
   VIEW_PUBLIC: "Consultar información pública", VIEW_REPORTS: "Consultar reportes", ADVANCED_FILTERS: "Filtros avanzados",
   CREATE_RESOURCE: "Registrar recursos", EDIT_RESOURCE: "Editar recursos", DELETE_RESOURCE: "Solicitar cancelación de recursos",
-  CREATE_PROJECT: "Registrar proyectos", EDIT_PROJECT: "Editar proyectos", DELETE_PROJECT: "Eliminar proyectos",
-  MANAGE_ZONES: "Administrar zonas", MANAGE_CATEGORIES: "Administrar áreas y subáreas", MANAGE_USERS: "Administrar usuarios",
+  CREATE_PROJECT: "Registrar proyectos", EDIT_PROJECT: "Editar proyectos", DELETE_PROJECT: "Solicitar cancelación de proyectos",
+  MANAGE_ZONES: "Consultar el catálogo de distritos", MANAGE_CATEGORIES: "Administrar áreas y subáreas", MANAGE_USERS: "Administrar usuarios",
 };
 
 export default function Usuarios() {

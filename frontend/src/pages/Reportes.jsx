@@ -38,7 +38,7 @@ export default function Reportes() {
       <button className="ws-button ws-secondary" type="button" disabled aria-describedby="report-export-note"><Download size={15} aria-hidden="true" />CSV</button>
     </ModuleHeader>
     {anios.length > 0 && <form className="ws-filters" aria-label="Filtros de reportes" onSubmit={(event) => event.preventDefault()}>
-      <label>Comuna<select value={params.get("comuna") ?? ""} onChange={(event) => setFilter("comuna", event.target.value)}><option value="">Todas las comunas de la muestra</option>{communes.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></label>
+      <label>Comuna<select value={params.get("comuna") ?? ""} onChange={(event) => setFilter("comuna", event.target.value)}><option value="">Todas las comunas</option>{communes.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></label>
       <label>Área<select value={params.get("area") ?? ""} onChange={(event) => setFilter("area", event.target.value)}><option value="">Todas las áreas</option>{data.areas.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></label>
       <label>Año de análisis<select value={anio} onChange={(event) => setFilter("anio", event.target.value)}>{anios.map((year) => <option key={year}>{year}</option>)}</select></label>
       {anios.length > 1 && <label>Comparar con<select value={comparar} onChange={(event) => setFilter("comparar", event.target.value)}>{anios.map((year) => <option key={year} disabled={String(year) === anio}>{year}</option>)}</select></label>}

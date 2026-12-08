@@ -5,41 +5,44 @@ import { investments } from "../services/investments";
 import { canUseRequests } from "../services/requestRules";
 
 const emptyPortfolio = { recursos: [], proyectos: [], areas: [], zonas: [] };
-const idleRequests = { solicitudes: [], requestsError: "", requestsLoading: false };
+const idleRequests = { solicitudes: [], requestsError: "", requestsLoading: false, requestsAwaitingSync: false };
 
 export default function PortfolioProvider({ children }) {
   const { user } = useAuth();
   const scope = canUseRequests(user) ? `${user.id}/${user.role}/${user.comunaId}` : null;
   const [data, setData] = useState(emptyPortfolio);
-  const [portfolioStatus, setPortfolioStatus] = useState({ portfolioLoading: true, portfolioError: "" });
+  const [portfolioStatus, setPortfolioStatus] = useState({ portfolioLoading: true, portfolioError: "", portfolioAwaitingSync: false });
   const [privateData, setPrivateData] = useState(null);
   const activeScope = useRef(null);
   const publicRead = useRef(null);
   const privateRead = useRef(null);
-  const refreshPortfolio = useCallback(async () => {
+  const refreshPortfolio = useCallback(async (afterWrite = false) => {
     publicRead.current?.abort();
     const controller = new AbortController();
     publicRead.current = controller;
-    setPortfolioStatus({ portfolioLoading: true, portfolioError: "" });
+    setPortfolioStatus((previous) => ({ portfolioLoading: true, portfolioError: "",
+      portfolioAwaitingSync: afterWrite === true || previous.portfolioAwaitingSync }));
     try {
       const result = await investments.portfolio(controller.signal);
       if (!controller.signal.aborted) {
         setData(result);
-        setPortfolioStatus({ portfolioLoading: false, portfolioError: "" });
+        setPortfolioStatus({ portfolioLoading: false, portfolioError: "", portfolioAwaitingSync: false });
       }
     } catch (error) {
-      if (!controller.signal.aborted) setPortfolioStatus({ portfolioLoading: false, portfolioError: error.message });
+      if (!controller.signal.aborted) setPortfolioStatus((previous) => ({ ...previous, portfolioLoading: false, portfolioError: error.message }));
     }
   }, []);
-  const refreshRequests = useCallback(async () => {
+  const refreshRequests = useCallback(async (afterWrite = false) => {
     if (!scope || activeScope.current !== scope) return;
     privateRead.current?.abort();
     const controller = new AbortController();
     privateRead.current = controller;
-    setPrivateData((previous) => ({ scope, solicitudes: previous?.scope === scope ? previous.solicitudes : [], requestsLoading: true, requestsError: "" }));
+    setPrivateData((previous) => ({ scope, solicitudes: previous?.scope === scope ? previous.solicitudes : [],
+      requestsLoading: true, requestsError: "",
+      requestsAwaitingSync: afterWrite === true || (previous?.scope === scope && previous.requestsAwaitingSync) }));
     try {
       const solicitudes = await investments.requests(controller.signal);
-      if (!controller.signal.aborted) setPrivateData({ scope, solicitudes, requestsLoading: false, requestsError: "" });
+      if (!controller.signal.aborted) setPrivateData({ scope, solicitudes, requestsLoading: false, requestsError: "", requestsAwaitingSync: false });
     } catch (error) {
       if (!controller.signal.aborted) setPrivateData((previous) => ({ ...previous, requestsLoading: false, requestsError: error.message }));
     }
@@ -70,7 +73,8 @@ export default function PortfolioProvider({ children }) {
 
   const mutate = (operation, updatePortfolio, updateRequests) => async (...args) => {
     const result = await operation(...args);
-    await Promise.all([updatePortfolio && refreshPortfolio(), updateRequests && refreshRequests()]);
+    if (updatePortfolio) void refreshPortfolio(true);
+    if (updateRequests) void refreshRequests(true);
     return result;
   };
   const privateView = privateData?.scope === scope ? privateData : { ...idleRequests, requestsLoading: Boolean(scope) };

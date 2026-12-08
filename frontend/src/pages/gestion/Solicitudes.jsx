@@ -32,7 +32,7 @@ export default function Solicitudes({ history = false }) {
     if (unreadId === null) return;
     let active = true;
     markRequestRead(unreadId).then(() => {
-      if (active) refreshRequests();
+      if (active) refreshRequests(true);
     }).catch((error) => {
       if (active) setReadFailure({ id: unreadId, attempt: readAttempt, message: error.message });
     });
@@ -60,7 +60,7 @@ export default function Solicitudes({ history = false }) {
     <p className="ws-note">{history ? "Cambios aprobados y aplicados a los registros." : "Solicitudes de modificación y cancelación."}</p>
     {record && <p className="ws-note">{recordKind[kind]} #{record} · <Link to={pathname}>Ver historial general</Link></p>}
     {requestsLoading && <p role="status">Actualizando solicitudes…</p>}
-    {requestsError && <p role="alert">{requestsError} <button type="button" onClick={refreshRequests}>Reintentar</button></p>}
+    {requestsError && <p role="alert">La bandeja puede estar desactualizada. {requestsError} <button type="button" onClick={refreshRequests}>Reintentar</button></p>}
     {unreadId && readFailure?.id === unreadId && readFailure.attempt === readAttempt && <p role="alert">No se pudo marcar la notificación como leída. {readFailure.message} <button type="button" onClick={() => setReadAttempt(readAttempt + 1)}>Reintentar</button></p>}
     {requests.length > 0 ? <>
       <RequestFilters {...{ params, setFilter, setFilters, clearFilters, requests, areas: data.areas, history }} />

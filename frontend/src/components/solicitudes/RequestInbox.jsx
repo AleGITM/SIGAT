@@ -45,7 +45,7 @@ export default function RequestInbox() {
     {open && <section id="request-inbox-panel" className="request-inbox-panel sigat-workspace" aria-label={label}>
       <h2>{admin ? "Bandeja de solicitudes" : "Notificaciones recientes"}</h2>
       {requestsLoading && <p role="status">Actualizando bandeja…</p>}
-      {requestsError && <p role="alert">{requestsError} <button type="button" onClick={refreshRequests}>Reintentar</button></p>}
+      {requestsError && <p role="alert">La bandeja puede estar desactualizada. {requestsError} <button type="button" onClick={refreshRequests}>Reintentar</button></p>}
       {entries.length ? <ul>{entries.slice(0, 5).map((item) => <li key={item.id}>
         <Link to={`/gestion/solicitudes?detalle=${item.id}`} onClick={() => setOpenedAt(null)}>
           <strong>{item.original.nombre}</strong>
