@@ -7,7 +7,10 @@ function authController(auth) {
       res.set("Cache-Control", "no-store");
       const session = await auth.login(req.input.body);
       res.cookie("sigat_session",session.token,{...cookie,maxAge:session.expiresIn*1000});
-      send(res, session);
+      res.vary("X-SIGAT-Session");
+      send(res, req.get("X-SIGAT-Session") === "cookie"
+        ? { user: session.user, expiresIn: session.expiresIn }
+        : session);
     },
     async logout(req,res) {
       await auth.logout(req.user.id,req.sessionId);

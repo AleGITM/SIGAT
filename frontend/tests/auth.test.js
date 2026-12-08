@@ -53,7 +53,32 @@ test("la sesión y sus errores proceden de la API", async (t) => {
   assert.equal(session, "/api/auth/session");
   assert.equal(options.credentials, "same-origin");
   assert.equal(login, "/api/auth/login");
+  assert.equal(credentials.headers["X-SIGAT-Session"], "cookie");
   assert.deepEqual(JSON.parse(credentials.body), { email: "funcionario@fixtures.invalid", password: "fixture" });
   assert.equal(logout, "/api/auth/logout");
   assert.equal(close.method, "POST");
+});
+
+test("una respuesta 401 invalida operaciones privadas, excepto si pertenece a otra sesión", async (t) => {
+  const { api, beginSessionChange, sessionSignals } = await import("../src/services/api.js");
+  let notificationCount = 0;
+  const expired = () => { notificationCount++; };
+  sessionSignals.addEventListener("expired", expired);
+  t.after(() => sessionSignals.removeEventListener("expired", expired));
+  let resolveRequest;
+  t.mock.method(globalThis, "fetch", () => new Promise((resolve) => { resolveRequest = resolve; }));
+  const status401 = () => Response.json({ code: "INVALID_TOKEN" }, { status: 401 });
+  const old = api("/solicitudes");
+  beginSessionChange();
+  resolveRequest(status401());
+  await assert.rejects(old, { status: 401 });
+  assert.equal(notificationCount, 0);
+  const current = api("/solicitudes");
+  resolveRequest(status401());
+  await assert.rejects(current, { status: 401 });
+  assert.equal(notificationCount, 1);
+  const login = api("/auth/login");
+  resolveRequest(status401());
+  await assert.rejects(login, { status: 401 });
+  assert.equal(notificationCount, 1);
 });

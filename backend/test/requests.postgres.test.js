@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
+const jwt = require("jsonwebtoken");
 const { once } = require("node:events");
 const { createApp } = require("../app");
 const { loadConfig } = require("../config/env");
@@ -10,7 +11,7 @@ const { createPool } = require("../config/database");
 test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", {
   skip: process.env.SIGAT_REQUESTS_POSTGRES !== "1",
 }, async (t) => {
-  const config = loadConfig();
+  const config = { ...loadConfig(), secureCookies: true };
   assert.match(config.database.database, /^sigat_pruebas_[a-z0-9_]+$/);
   assert.ok(path.isAbsolute(config.database.host), "Se requiere un socket PostgreSQL local");
   assert.equal(config.database.user, "sigat_app");
@@ -45,16 +46,22 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
     return { data: result.data, response, code: result.code, details: result.details };
   }
   async function login(account) {
-    const { response } = await call("/auth/login", { method: "POST", body: {
+    const { data, response } = await call("/auth/login", { method: "POST", headers: { "X-SIGAT-Session": "cookie" }, body: {
       email: `${account}@fixtures.invalid`, password: process.env.SIGAT_FIXTURE_PASSWORD,
     } });
     const cookie = response.headers.get("set-cookie");
     assert.match(cookie, /HttpOnly/);
+    assert.match(cookie, /Secure/);
+    assert.match(cookie, /SameSite=Strict/);
+    assert.equal(data.token, undefined);
     return cookie.split(";")[0];
   }
   const admin = await login("admin");
   const staff = await login("funcionario");
   const reader = await login("consultor");
+  const claims = jwt.decode(admin.split("=")[1]);
+  const expired = jwt.sign({ ...claims, exp: Math.floor(Date.now() / 1000) - 1 }, config.jwtSecret, { algorithm: "HS256" });
+  await call("/auth/session", { cookie: `sigat_session=${expired}`, status: 401 });
   const fields = { nombre: "Recurso para solicitudes", descripcion: "", comunaId: "06301", categoria_id: 1,
     subareaId: "infra-equipamiento", anio: 2026, prioridad: "Media", monto_asignado: 150000, zona_id: 1 };
   const create = async (kind, body, cookie = staff, key = randomUUID()) => (await call(`/${kind}`, {

@@ -396,6 +396,22 @@ test("el formulario registra un proyecto con fechas y la consulta conserva sus f
   await browser.waitForText("$250.000");
 });
 
+test("una sesión revocada en el servidor retira la interfaz privada", { timeout: 45_000 }, async (t) => {
+  const browser = await openChrome(t);
+  await logIn(browser, "admin", "/gestion/usuarios");
+  await browser.waitForText("Usuarios y permisos");
+  const { cookies } = await browser.send("Network.getCookies", { urls: [new URL("/api/auth/session", origin).href] });
+  const session = cookies.find((entry) => entry.name === "sigat_session");
+  assert.ok(session?.httpOnly);
+  const revoked = await fetch(new URL("/api/auth/logout", origin), {
+    method: "POST", headers: { Cookie: `${session.name}=${session.value}` },
+  });
+  assert.equal(revoked.status, 200);
+  await browser.evaluate('window.dispatchEvent(new Event("focus"))');
+  await browser.waitForText("La sesión terminó.");
+  assert.equal(await browser.evaluate('document.body.innerText.includes("Usuarios y permisos")'), false);
+});
+
 test("un total fuera del rango entero de JavaScript se muestra igual en consultas e indicadores", { timeout: 60_000 }, async (t) => {
   const browser = await openChrome(t);
   await logIn(browser, "admin", "/gestion/recursos");

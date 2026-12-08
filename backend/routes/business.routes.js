@@ -4,6 +4,7 @@ const { HttpError } = require("../middleware/http");
 const { validate } = require("../validators/request");
 const v = require("../validators/contracts");
 const { P, ROLES } = require("../config/permissions");
+const { createLoginLimit } = require("../middleware/login-limit");
 const { authController } = require("../controllers/auth.controller");
 
 const unavailable = (module) => new HttpError(501, "NOT_IMPLEMENTED", `Operación de ${module} pendiente de implementación`);
@@ -24,7 +25,7 @@ function businessRoutes({ auth, records }) {
   };
 
   const sessions = authController(auth);
-  router.post("/auth/login", validate({ body: v.login }), sessions.login);
+  router.post("/auth/login", validate({ body: v.login }), createLoginLimit(), sessions.login);
   router.get("/auth/session", identify, validate(), sessions.session);
   router.post("/auth/logout", identify, validate(), sessions.logout);
 
