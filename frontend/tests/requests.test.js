@@ -131,6 +131,17 @@ test("aprobar una ubicación propuesta conserva la fuente sin declararla verific
   assert.equal(getRecordPoint(record), null);
 });
 
+test("las revisiones pueden filtrarse por rol y quedan fuera del historial oficial", () => {
+  const original = { nombre: "Plaza", comunaId: "06301" };
+  const base = { estado: "Aprobada", original, propuesto: original, prioridad: "Media", fecha: "2026-12-01T12:00:00Z",
+    resolucion: { fecha: "2026-12-02T12:00:00Z", administrador: null }, registroId: 1 };
+  const review = { ...base, id: 1, tipo: "revision", solicitante: { id: "c", role: "consultor", nombre: "Consulta" }, propia: true };
+  const change = { ...base, id: 2, tipo: "modificacion", solicitante: null, propia: false };
+  assert.deepEqual(filterRequests([review, change], { rol: "consultor" }).map(({ id }) => id), [1]);
+  assert.deepEqual(filterRequests([review, change], {}, { history: true }).map(({ id }) => id), [2]);
+  assert.deepEqual(inboxItems([review, change], consultant).map(({ id }) => id), [1]);
+});
+
 test("el contrato comunal acepta identidades reservadas y usa el destino aplicado en el historial", () => {
   const original = { nombre: "Plaza", comunaId: "06101" };
   const aplicado = { nombre: "Plaza trasladada", comunaId: "06301" };

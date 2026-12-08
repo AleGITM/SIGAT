@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import CancellationDialog from "./Cancelaciones";
 import ListadoGestion from "./ListadoGestion";
 import { canAccessRecord } from "../../config/permissions";
@@ -12,11 +12,15 @@ import { changePermission } from "../../services/requestRules";
 export default function GestionRegistros({ kind }) {
   const { user } = useAuth();
   const { [kind]: records, areas, zonas, solicitudes, createRecord, createRequest, portfolioLoading } = usePortfolio();
+  const [params] = useSearchParams();
   const [message, setMessage] = useState("");
   const [selected, setSelected] = useState(null);
   const formalRequests = solicitudes.filter((request) => request.kind === kind && request.tipo !== "revision");
   const pending = new Set(formalRequests.filter((request) => request.estado === "Pendiente").map((request) => request.registroId));
   const latest = new Map(formalRequests.reverse().map((request) => [request.registroId, request]));
+
+  const originReview = solicitudes.find((entry) => String(entry.id) === params.get("revisionOrigen")
+    && entry.kind === kind && entry.tipo === "revision" && entry.estado === "Aprobada");
 
   function blocked(item) {
     if (item.estado === "Cancelado") return "Registro cancelado";
@@ -25,12 +29,13 @@ export default function GestionRegistros({ kind }) {
   }
 
   async function request(item, tipo, justificacion, draft) {
-    await createRequest(kind, item, tipo, justificacion, draft);
+    const revisionOrigenId = tipo === "modificacion" && originReview?.registroId === item.id ? originReview.id : null;
+    await createRequest(kind, item, tipo, justificacion, draft, revisionOrigenId ? { revisionOrigenId } : {});
     setMessage("Solicitud enviada a revisión administrativa.");
   }
 
   return <ListadoGestion
-    {...{ kind, records, areas, zonas, user, message }}
+    {...{ kind, records, areas, zonas, user, message, originReview }}
     loading={portfolioLoading}
     onCreate={async (draft) => {
       await submitCreate(user.id, kind, investmentFields(kind, draft), createRecord);

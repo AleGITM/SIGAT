@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import useSubmission from "../../hooks/useSubmission";
-import { ROLE_LABELS, ROLES } from "../../config/permissions";
-import { recordChanges, recordKind, requestPriorities, requestTypes } from "../../services/requestRules";
+import { canAccessRecord, hasPermission, PERMISSIONS as P, ROLE_LABELS } from "../../config/permissions";
+import { changePermission, recordChanges, recordKind, requestPriorities, requestTypes } from "../../services/requestRules";
 import FormDialog from "../workspace/FormDialog";
 import { DataTable } from "../workspace/Workspace";
 import { RequestPriority, RequestState } from "./RequestLabels";
@@ -42,7 +42,9 @@ export default function RequestDetail({ request, user, data, history, onClose })
   const { original, propuesto, kind, registroId, solicitante, resolucion } = request;
   const current = data[kind].find((item) => item.id === registroId);
   const review = request.tipo === "revision";
-  const canReview = !history && user.role === ROLES.ADMIN && request.estado === "Pendiente";
+  const canReview = !history && hasPermission(user, P.REVIEW_REQUESTS) && request.estado === "Pendiente";
+  const canManage = canAccessRecord(user, changePermission(kind, "modificacion"), current ?? original);
+  const canFollowUp = review && request.estado === "Aprobada" && canManage && current && current.estado !== "Cancelado";
   const changes = recordChanges(original, history ? request.aplicado ?? propuesto : propuesto).map((row) => ({ ...row, id: row.name }));
   const conflict = !review && canReview && !data.portfolioLoading && (!current || current.version !== original.version);
   const value = (name, input) => requestValue(name, input, data);
@@ -77,9 +79,11 @@ export default function RequestDetail({ request, user, data, history, onClose })
       { label: history ? "Valor aplicado" : "Valor propuesto", render: (row) => value(row.name, row.next) },
     ]} />}
     <div className="ws-actions request-detail-actions">
-      <Link className="ws-button ws-secondary" to={`/gestion/${kind}?registro=${registroId}`}>Ver {recordKind[kind].toLowerCase()}</Link>
+      <Link className="ws-button ws-secondary" to={canManage ? `/gestion/${kind}?registro=${registroId}` : `/recursos?vista=${kind}&comuna=${original.comunaId}&registro=${registroId}`}>Ver {recordKind[kind].toLowerCase()}</Link>
+      {canFollowUp && <Link className="ws-button ws-secondary" to={`/gestion/${kind}?registro=${registroId}&revisionOrigen=${request.id}`}>Preparar modificación vinculada</Link>}
+      {request.revisionOrigenId && <Link className="ws-button ws-secondary" to={`/gestion/solicitudes?detalle=${request.revisionOrigenId}`}>Ver revisión de origen</Link>}
       {history ? <Link className="ws-button ws-secondary" to={`/gestion/solicitudes?detalle=${request.id}`}>Ver solicitud de origen</Link>
-        : !review && request.estado === "Aprobada" && <Link className="ws-button ws-secondary" to={`/gestion/historial?detalle=${request.id}`}>Ver cambio aplicado</Link>}
+        : !review && request.estado === "Aprobada" && hasPermission(user, P.VIEW_HISTORY) && <Link className="ws-button ws-secondary" to={`/gestion/historial?detalle=${request.id}`}>Ver cambio aplicado</Link>}
     </div>
     {canReview && <div className="request-review">
       <label>Prioridad de revisión<select value={request.prioridad} disabled={busy} onChange={(event) => {

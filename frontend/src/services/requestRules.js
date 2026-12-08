@@ -1,4 +1,4 @@
-import { canAccessRecord, normalizeComuna, PERMISSIONS as P, ROLES } from "../config/permissions.js";
+import { canAccessRecord, hasPermission, normalizeComuna, PERMISSIONS as P, ROLES } from "../config/permissions.js";
 import { normalizeText } from "../utils/normalizeText.js";
 
 export const requestPriorities = ["Alta", "Media", "Baja"];
@@ -6,7 +6,7 @@ export const requestTypes = { modificacion: "Modificación", cancelacion: "Cance
 export const requestStates = ["Pendiente", "Aprobada", "Rechazada"];
 export const requestPriorityRank = (value) => ({ Alta: 3, Media: 2, Baja: 1 })[value] ?? 0;
 export const recordKind = { recursos: "Recurso", proyectos: "Proyecto" };
-export const canUseRequests = (user) => [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(user?.role);
+export const canUseRequests = (user) => hasPermission(user, P.VIEW_REQUESTS);
 export const isOwnRequest = (request, user) => Boolean(user?.id)
   && (request.propia ?? request.solicitante?.id === user.id);
 export const isAppliedChange = (request) => request.estado === "Aprobada" && request.tipo !== "revision";

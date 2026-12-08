@@ -10,7 +10,7 @@ import { usePortfolio } from "../context/portfolioState";
 import { useAuth } from "../context/useAuth";
 import { PERMISSIONS as P, ROLE_LABELS } from "../config/permissions";
 import {
-  History,
+  History, Inbox,
   LayoutDashboard,
   Map,
   FolderOpen,
@@ -28,12 +28,13 @@ const grupos = [
     { ruta: "/", filtros: "dashboard", nombre: "Dashboard", Icono: LayoutDashboard },
     { ruta: "/mapa", filtros: "mapa-regional", nombre: "Mapa territorial", Icono: Map },
     { ruta: "/recursos", filtros: "consulta-recursos", nombre: "Recursos y proyectos", Icono: FolderOpen },
+    { ruta: "/gestion/solicitudes", filtros: "solicitudes", nombre: "Solicitudes", Icono: Inbox, permiso: P.VIEW_REQUESTS },
     { ruta: "/reportes", filtros: "reportes", nombre: "Reportes", Icono: FileBarChart, permiso: P.VIEW_REPORTS },
   ] },
   { nombre: "Gestión municipal", enlaces: [
     { ruta: "/gestion/recursos", filtros: "gestion-recursos", nombre: "Gestionar recursos", Icono: Settings, permiso: P.CREATE_RESOURCE },
     { ruta: "/gestion/proyectos", filtros: "gestion-proyectos", nombre: "Gestionar proyectos", Icono: FolderOpen, permiso: P.CREATE_PROJECT },
-    { ruta: "/gestion/historial", filtros: "historial", nombre: "Historial de cambios", Icono: History, permiso: P.EDIT_RESOURCE },
+    { ruta: "/gestion/historial", filtros: "historial", nombre: "Historial de cambios", Icono: History, permiso: P.VIEW_HISTORY },
   ] },
   { nombre: "Administración", enlaces: [
     { ruta: "/gestion/categorias", filtros: "areas", nombre: "Áreas y subáreas", Icono: Settings, permiso: P.MANAGE_CATEGORIES },

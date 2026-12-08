@@ -58,8 +58,8 @@ export default function App() {
         {[
           ["recursos", P.CREATE_RESOURCE, <GestionRecursos />],
           ["proyectos", P.CREATE_PROJECT, <GestionProyectos />],
-          ["solicitudes", P.EDIT_RESOURCE, <Solicitudes />],
-          ["historial", P.EDIT_RESOURCE, <Solicitudes history />],
+          ["solicitudes", P.VIEW_REQUESTS, <Solicitudes />],
+          ["historial", P.VIEW_HISTORY, <Solicitudes history />],
           ["zonas", P.MANAGE_ZONES, <CatalogoDistritos />],
           ["categorias", P.MANAGE_CATEGORIES, <Areas />],
           ["usuarios", P.MANAGE_USERS, <Usuarios />],

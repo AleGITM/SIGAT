@@ -484,3 +484,53 @@ test("las solicitudes con identidades restringidas conservan la bandeja y la ges
   await staff.waitForText("Solicitar modificación");
   assert.equal(await staff.evaluate('document.querySelector("dialog").innerText.includes("Hay una solicitud pendiente")'), false);
 });
+
+test("consultor reporta, funcionario ve un resumen comunal y administración resuelve", { timeout: 70_000 }, async (t) => {
+  const reader = await openChrome(t);
+  const staff = await openChrome(t);
+  const admin = await openChrome(t);
+  await logIn(reader, "consultor", "/recursos");
+  await reader.waitForText(records.local);
+  assert.equal(await reader.evaluate('Boolean(document.querySelector(\'a[href="/gestion/usuarios"]\'))'), false);
+  await reader.evaluate(`document.querySelector(${JSON.stringify(`[aria-label="Ver detalle de ${records.local}"]`)}).click()`);
+  await reader.waitForText("Reportar inconsistencia");
+  await clickText(reader, "dialog a", "Reportar inconsistencia");
+  await reader.waitForText("Descripción de la inconsistencia");
+  await setField(reader, 'dialog textarea[name="inconsistencia"]', "Antecedente reservado del consultor.");
+  await setField(reader, 'dialog textarea:not([name])', "Sugerencia de corrección de prueba.");
+  await clickText(reader, "dialog button", "Enviar revisión");
+  await reader.waitForText("Revisión enviada a administración.");
+  const id = await waitFor(() => reader.evaluate('new URLSearchParams(location.search).get("detalle")'), "El detalle de revisión no se abrió");
+  assert.ok(id);
+
+  await logIn(staff, "funcionario", `/gestion/solicitudes?detalle=${id}`);
+  await staff.waitForText("Vista comunal");
+  assert.equal(await staff.evaluate('document.body.innerText.includes("Antecedente reservado")'), false);
+  assert.equal(await staff.evaluate('document.body.innerText.includes("Confirmar aprobación")'), false);
+  await navigate(staff, "/gestion/usuarios");
+  await staff.waitForText("Acceso denegado");
+
+  await logIn(admin, "admin", `/gestion/solicitudes?detalle=${id}`);
+  await admin.waitForText("Antecedente reservado del consultor.");
+  await admin.waitForText("Rol del solicitante");
+  await clickText(admin, "button", "Aprobar");
+  await setField(admin, "dialog textarea", "Revisión confirmada con los antecedentes de prueba.");
+  await clickText(admin, "dialog button", "Confirmar aprobación");
+  await admin.waitForText("Revisión aceptada.");
+  await admin.waitForText("Preparar modificación vinculada");
+  await clickText(admin, "a", "Preparar modificación vinculada");
+  await admin.waitForText("La modificación se vinculará");
+  await clickText(admin, "dialog button", "Solicitar modificación");
+  await setField(admin, 'dialog input[name="nombre"]', "Plaza corregida a partir de una revisión");
+  await setField(admin, 'dialog textarea[name="justificacion"]', "Corrección vinculada de prueba.");
+  await clickText(admin, "dialog button", "Enviar solicitud");
+  await admin.waitForText("Solicitud enviada a revisión administrativa.");
+  await waitFor(() => admin.evaluate('!document.querySelector("dialog[open]")'), "El formulario vinculado no se cerró");
+
+  await navigate(reader, `/gestion/solicitudes?detalle=${id}`);
+  await reader.waitForText("Revisión confirmada con los antecedentes de prueba.");
+  await waitFor(() => reader.evaluate('Boolean(document.querySelector(\'[aria-label="Notificaciones no leídas: 0"]\'))'), "La lectura de la revisión no se actualizó");
+  assert.equal(await reader.evaluate('document.body.innerText.includes("Ver cambio aplicado")'), false);
+  await navigate(reader, "/gestion/usuarios");
+  await reader.waitForText("Acceso denegado");
+});

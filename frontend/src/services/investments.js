@@ -17,10 +17,10 @@ export const investments = {
   requests: (signal) => api("/solicitudes", { signal }),
   users: (signal) => api("/usuarios", { signal }),
   createRecord: (kind, body, key) => api(`/${kind}`, { method: "POST", body, headers: { "Idempotency-Key": key } }),
-  createRequest: (kind, record, tipo, justificacion, draft) => api("/solicitudes", {
+  createRequest: (kind, record, tipo, justificacion, draft, extra = {}) => api("/solicitudes", {
     method: "POST",
     body: {
-      kind, registroId: record.id, version: record.version, tipo, justificacion,
+      kind, registroId: record.id, version: record.version, tipo, justificacion, ...extra,
       ...(draft && { campos: {
         ...investmentFields(kind, draft),
         ...(draft.cambiarUbicacion && { ubicacion: {

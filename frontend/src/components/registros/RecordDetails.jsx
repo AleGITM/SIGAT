@@ -1,14 +1,20 @@
 import { Link } from "react-router-dom";
+import { canAccessRecord, PERMISSIONS as P } from "../../config/permissions";
+import { useAuth } from "../../context/useAuth";
 import { calendarDate, money, registeredDate } from "../../utils/format";
 import { communeName, getRecordPoint, municipalityName } from "../../data/territory";
 import { AreaLabel, Badge } from "../workspace/Workspace";
 
 export default function RecordDetails({ item, kind, areas, zonas }) {
+  const { user } = useAuth();
   const resource = kind === "recursos";
   const point = getRecordPoint(item);
   const municipality = `/mapa?municipio=${encodeURIComponent(item.comunaId)}`;
   const mapLink = `${municipality}&pestana=registros&tipoRegistro=${kind}&registro=${item.id}`;
   return <div className="ws-record-details">
+    {canAccessRecord(user, P.REPORT_INCONSISTENCY, item) && <p>
+      <Link className="ws-button ws-secondary" to={`/gestion/solicitudes?kind=${kind}&revision=${item.id}`} state={{ rememberFilters: false }}>Reportar inconsistencia</Link>
+    </p>}
     <section>
       <h3>Información general</h3>
       <dl className="ws-details">

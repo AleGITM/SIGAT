@@ -11,7 +11,7 @@ test("administrador accede a todos los permisos", () => {
   for (const permission of Object.values(P)) assert.equal(hasPermission({ role: ROLES.ADMIN }, permission), true);
 });
 test("consultor consulta, reporta y usa filtros avanzados sin modificar", () => {
-  for (const permission of Object.values(P)) assert.equal(hasPermission({ role: ROLES.CONSULTOR }, permission), [P.VIEW_PUBLIC, P.VIEW_REPORTS, P.ADVANCED_FILTERS].includes(permission));
+  for (const permission of Object.values(P)) assert.equal(hasPermission({ role: ROLES.CONSULTOR }, permission), [P.VIEW_PUBLIC, P.VIEW_REPORTS, P.ADVANCED_FILTERS, P.VIEW_REQUESTS, P.REPORT_INCONSISTENCY].includes(permission));
 });
 test("funcionario consulta regionalmente y modifica solo su comuna", () => {
   assert.equal(hasPermission(funcionario, P.VIEW_PUBLIC), true);
@@ -81,4 +81,16 @@ test("una respuesta 401 invalida operaciones privadas, excepto si pertenece a ot
   resolveRequest(status401());
   await assert.rejects(login, { status: 401 });
   assert.equal(notificationCount, 1);
+});
+
+test("el reporte de inconsistencias sigue los permisos efectivos de cada perfil", () => {
+  const consultant = { role: ROLES.CONSULTOR };
+  const local = { comunaId: "06301" };
+  const other = { comunaId: "06101" };
+  assert.equal(canAccessRecord(funcionario, P.REPORT_INCONSISTENCY, local), true);
+  assert.equal(canAccessRecord(funcionario, P.REPORT_INCONSISTENCY, other), false);
+  assert.equal(canAccessRecord(consultant, P.REPORT_INCONSISTENCY, other), true);
+  assert.equal(canAccessRecord(null, P.REPORT_INCONSISTENCY, local), false);
+  assert.equal(hasPermission(consultant, P.VIEW_HISTORY), false);
+  assert.equal(hasPermission(funcionario, P.VIEW_HISTORY), true);
 });

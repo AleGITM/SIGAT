@@ -54,7 +54,7 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
         ["/reportes", "Reportes e indicadores", Boolean(role)],
         ["/gestion/recursos", "Gestión de recursos", [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role)],
         ["/gestion/proyectos", "Gestión de proyectos", [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role)],
-        ["/gestion/solicitudes", "Solicitudes", [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role)],
+        ["/gestion/solicitudes", "Solicitudes", Boolean(role)],
         ["/gestion/historial", "Historial de modificaciones", [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role)],
         ["/gestion/zonas", "Catálogo de distritos", role === ROLES.ADMIN],
         ["/gestion/categorias", "Áreas y subáreas", role === ROLES.ADMIN],
@@ -73,8 +73,9 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
       assert.equal(menu.includes('href="/gestion/proyectos"'), [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role));
       for (const path of ["zonas", "categorias"]) assert.equal(menu.includes(`href="/gestion/${path}"`), role === ROLES.ADMIN);
       assert.equal(menu.includes('href="/reportes"'), Boolean(role));
+      assert.equal(menu.includes('href="/gestion/solicitudes"'), Boolean(role));
       assert.equal(menu.includes("/gestion/historial"), [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role));
-      assert.equal(menu.includes("Notificaciones no leídas: 0"), role === ROLES.FUNCIONARIO);
+      assert.equal(menu.includes("Notificaciones no leídas: 0"), [ROLES.FUNCIONARIO, ROLES.CONSULTOR].includes(role));
       assert.equal(menu.includes("Solicitudes pendientes: 0"), role === ROLES.ADMIN);
       const recursos = await render("/recursos?buscar=plaza&zona=1&categoria=2", user);
       assert.ok(recursos.includes("Mejoramiento de plaza"));

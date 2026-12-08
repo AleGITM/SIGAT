@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Plus } from "lucide-react";
 import useRouteFilters from "../../hooks/useRouteFilters";
 import { communeName, municipalityName } from "../../data/territory";
@@ -11,18 +12,24 @@ import RecordDetails from "./RecordDetails";
 import { RecordFilters, RecordPagination } from "./RecordQueryControls";
 import { recordListing } from "./recordListing";
 
-export default function ListadoGestion({ kind, records, areas, zonas, user, message, loading, onCreate, onModify, editBlockReason, renderStatus, renderActions, children }) {
+export default function ListadoGestion({ kind, records, areas, zonas, user, message, loading, onCreate, onModify, editBlockReason, renderStatus, renderActions, originReview, children }) {
   const { params, setFilter, setFilters, resetFilters } = useRouteFilters(`gestion-${kind}`);
+  const { key: locationKey } = useLocation();
   const [explicitModal, setModal] = useState(null);
+  const [closedAt, setClosedAt] = useState(null);
   const linkedRecord = records.find((item) => String(item.id) === params.get("registro"));
-  const modal = explicitModal ?? (linkedRecord ? { mode: "detail", item: linkedRecord } : null);
+  const modal = explicitModal ?? (linkedRecord && closedAt !== locationKey ? { mode: "detail", item: linkedRecord } : null);
   const detail = modal?.mode === "detail" ? records.find((item) => item.id === modal.item.id) : null;
   const isResource = kind === "recursos";
+  const hasLink = params.has("registro");
+  useEffect(() => {
+    if (hasLink && closedAt === locationKey) setFilters({ registro: null, revisionOrigen: null });
+  }, [closedAt, hasLink, locationKey, setFilters]);
   const close = () => {
     setModal(null);
-    if (params.has("registro")) setFilter("registro", null);
+    if (hasLink) setClosedAt(locationKey);
   };
-  const clearFilters = () => resetFilters(params.has("registro") ? { registro: params.get("registro") } : {});
+  const clearFilters = () => resetFilters(params.has("registro") ? Object.fromEntries([...params].filter(([key]) => ["registro", "revisionOrigen"].includes(key))) : {});
   const { matching, rows, page, pages } = recordListing(records, kind, params, "area");
   const formTitle = `${modal?.mode === "edit" ? "Solicitar modificación de" : "Registrar"} ${isResource ? "recurso" : "proyecto"}`;
   const permission = isResource ? P.EDIT_RESOURCE : P.EDIT_PROJECT;
@@ -61,6 +68,7 @@ export default function ListadoGestion({ kind, records, areas, zonas, user, mess
     {detail && <Dialog onClose={close} title="Detalle del registro">
       <RecordDetails item={detail} kind={kind} areas={areas} zonas={zonas} />
       {renderStatus?.(detail)}
+      {originReview?.registroId === detail.id && <p className="ws-note">La modificación se vinculará con la revisión de origen.</p>}
       <div className="ws-actions">
         {canAccessRecord(user, permission, detail) && !editBlockReason?.(detail) && <button className="ws-button" type="button" onClick={() => setModal({ item: detail, mode: "edit" })}>Solicitar modificación</button>}
         {renderActions?.(detail, close)}

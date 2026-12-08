@@ -6,19 +6,23 @@ import useRouteFilters from "../../hooks/useRouteFilters";
 import { filterRequests, isAppliedChange, isOwnRequest, recordKind, requestTypes } from "../../services/requestRules";
 import { DataTable, FilteredEmpty, ModuleHeader } from "../../components/workspace/Workspace";
 import RequestFilters from "../../components/solicitudes/RequestFilters";
-import { ROLE_LABELS, ROLES } from "../../config/permissions";
+import ReviewReportForm from "../../components/solicitudes/ReviewReportForm";
+import { canAccessRecord, hasPermission, PERMISSIONS as P, ROLE_LABELS, ROLES } from "../../config/permissions";
 import RequestDetail from "../../components/solicitudes/RequestDetail";
 import { RequestPriority, RequestState } from "../../components/solicitudes/RequestLabels";
 import { requestDate, requestValue } from "../../components/solicitudes/requestPresentation";
 
 export default function Solicitudes({ history = false }) {
   const { user } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, key: locationKey } = useLocation();
   const data = usePortfolio();
   const { requestsLoading, requestsError, refreshRequests, markRequestRead } = data;
   const { params, setFilter, setFilters, resetFilters } = useRouteFilters(history ? "historial" : "solicitudes");
   const kind = params.get("kind");
   const record = params.get("registro");
+  const revision = !history && params.get("revision");
+  const target = revision && ["recursos", "proyectos"].includes(kind) && data[kind].find((item) => String(item.id) === revision);
+  const reportable = target && canAccessRecord(user, P.REPORT_INCONSISTENCY, target);
   const requests = data.solicitudes.filter((item) => (!history || isAppliedChange(item))
     && (!kind || item.kind === kind) && (!record || String(item.registroId) === record));
   const filters = Object.fromEntries(params);
@@ -34,6 +38,12 @@ export default function Solicitudes({ history = false }) {
   const unreadId = !history && selected?.resolucion && !selected.leidaEn && isOwnRequest(selected, user)
     ? selected.id : null;
   const [readFailure, setReadFailure] = useState(null);
+  const [closedReport, setClosedReport] = useState(null);
+  const reportClosed = closedReport?.locationKey === locationKey;
+  // Desmonta el formulario antes de navegar para retirar su protección de borrador.
+  useEffect(() => {
+    if (reportClosed && revision) setFilters({ revision: null, kind: null, detalle: closedReport.id });
+  }, [closedReport, reportClosed, revision, setFilters]);
   const [readAttempt, setReadAttempt] = useState(0);
   useEffect(() => {
     if (unreadId === null) return;
@@ -64,9 +74,19 @@ export default function Solicitudes({ history = false }) {
 
   return <section className="sigat-workspace">
     <ModuleHeader eyebrow="Gestión municipal" title={title}>
-      <Link className="ws-button ws-secondary" to={history ? "/gestion/solicitudes" : "/gestion/historial"}>{history ? "Solicitudes" : "Historial de cambios"}</Link>
+      {hasPermission(user, P.VIEW_HISTORY) && <Link className="ws-button ws-secondary" to={history ? "/gestion/solicitudes" : "/gestion/historial"}>{history ? "Solicitudes" : "Historial de cambios"}</Link>}
+      {!history && <Link className="ws-button ws-secondary" to="/recursos">Seleccionar registro para reportar</Link>}
     </ModuleHeader>
     <p className="ws-note">{history ? "Cambios aprobados y aplicados a los registros." : "Consulta y seguimiento de solicitudes según tu perfil."}</p>
+    {closedReport?.id && <p className="ws-feedback" role="status">Revisión enviada a administración.</p>}
+    {reportable && !reportClosed && <ReviewReportForm key={`${kind}/${revision}`} record={target}
+      onClose={() => setClosedReport({ locationKey })}
+      onSend={async (justificacion, correccionSugerida) => {
+        const result = await data.createRequest(kind, target, "revision", justificacion, null,
+          correccionSugerida ? { correccionSugerida } : {});
+        setClosedReport({ locationKey, id: String(result.id) });
+      }} />}
+    {revision && !reportable && !data.portfolioLoading && <p role="status">El registro no está disponible para reportar.</p>}
     {record && <p className="ws-note">{recordKind[kind]} #{record} · <Link to={pathname}>Ver historial general</Link></p>}
     {requestsLoading && <p role="status">Actualizando solicitudes…</p>}
     {requestsError && <p role="alert">La bandeja puede estar desactualizada. {requestsError} <button type="button" onClick={refreshRequests}>Reintentar</button></p>}

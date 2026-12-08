@@ -18,11 +18,17 @@ export default function Recursos() {
   const { user } = useAuth();
   const { params, setFilters, resetFilters } = useRouteFilters("consulta-recursos");
   const [selection, setSelected] = useState(null);
-  const selected = selection && data[selection.kind].find((item) => item.id === selection.id);
+
   const availableKinds = ["recursos", "proyectos"].filter((type) => data[type].length > 0);
   const requestedKind = params.get("vista") === "proyectos" ? "proyectos" : "recursos";
   const kind = data[requestedKind].length ? requestedKind : availableKinds[0] ?? requestedKind;
   const isResource = kind === "recursos";
+  const selectedKind = selection?.kind ?? kind;
+  const selected = data[selectedKind].find((item) => selection ? item.id === selection.id : String(item.id) === params.get("registro"));
+  const closeDetail = () => {
+    setSelected(null);
+    if (params.has("registro")) setFilters({ registro: null });
+  };
   const clearFilters = () => resetFilters({ vista: kind });
   const records = data[kind];
   const { matching, rows, page, pages } = recordListing(records, kind, params, "categoria");
@@ -32,7 +38,7 @@ export default function Recursos() {
   const tabUrl = (value) => {
     const next = new URLSearchParams(params);
     next.set("vista", value);
-    for (const key of ["pagina", "estado", "zona"]) next.delete(key);
+    for (const key of ["pagina", "estado", "zona", "registro"]) next.delete(key);
     return `?${next}`;
   };
   return <section className="sigat-workspace">
@@ -59,9 +65,9 @@ export default function Recursos() {
       { label: "Detalle", render: (item) => <button type="button" className="ws-button ws-secondary" aria-haspopup="dialog" aria-label={`Ver detalle de ${item.nombre}`} onClick={() => setSelected({ id: item.id, kind })}>Ver detalle</button> },
     ]} />
     <RecordPagination {...{ page, pages }} onPage={(value) => setFilters({ pagina: value === 1 ? null : value })} />
-    {selected && <Dialog title={selection.kind === "recursos" ? "Detalle del recurso" : "Detalle del proyecto"} onClose={() => setSelected(null)}>
-      <RecordDetails item={selected} kind={selection.kind} areas={data.areas} zonas={data.zonas} />
-      <div className="ws-actions"><RecordHistoryLink user={user} kind={selection.kind} item={selected} /><button type="button" className="ws-button ws-secondary" onClick={() => setSelected(null)}>Cerrar detalle</button></div>
+    {selected && <Dialog title={selectedKind === "recursos" ? "Detalle del recurso" : "Detalle del proyecto"} onClose={closeDetail}>
+      <RecordDetails item={selected} kind={selectedKind} areas={data.areas} zonas={data.zonas} />
+      <div className="ws-actions"><RecordHistoryLink user={user} kind={selectedKind} item={selected} /><button type="button" className="ws-button ws-secondary" onClick={closeDetail}>Cerrar detalle</button></div>
     </Dialog>}
   </section>;
 }
