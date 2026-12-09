@@ -13,7 +13,7 @@ export default function RequestFilters({ params, setFilter, setFilters, clearFil
   const people = [...new Map(requestUsers.filter(Boolean).map((person) => [person.id, { value: person.id, label: person.nombre }])).values()];
   const fields = [
     { name: "comuna", label: "Comuna", options: communes.map((item) => ({ value: item.id, label: item.nombre })) },
-    { name: "area", label: "Área", options: areas.map((item) => ({ value: item.id, label: item.nombre })) },
+    { name: "area", label: "Área", areas },
     { name: "subarea", label: "Subárea", options: subareas.map((item) => ({ value: item.id, label: item.nombre })) },
     ...(admin ? [
       { name: "solicitante", label: history ? "Usuario" : "Solicitante", options: people },

@@ -1,3 +1,4 @@
+import { AreaLabel } from "../components/areas/AreaIdentity";
 import RecordHistoryLink from "../components/registros/RecordHistoryLink";
 import { useAuth } from "../context/useAuth";
 import RecordDetails from "../components/registros/RecordDetails";
@@ -8,7 +9,7 @@ import useRouteFilters from "../hooks/useRouteFilters";
 import { communeName } from "../data/territory";
 import { sumClp } from "../utils/clp";
 import { money, registeredDate } from "../utils/format";
-import { AreaLabel, Badge, DataTable, Dialog, FilteredEmpty, ModuleHeader } from "../components/workspace/Workspace";
+import { Badge, DataTable, Dialog, FilteredEmpty, ModuleHeader } from "../components/workspace/Workspace";
 
 import { RecordFilters, RecordPagination } from "../components/registros/RecordQueryControls";
 import { recordListing } from "../components/registros/recordListing";

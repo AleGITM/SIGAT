@@ -1,3 +1,4 @@
+import { AreaFilter, AreaLabel } from "../components/areas/AreaIdentity";
 import ChartPanel from "../components/charts/ChartPanel";
 import useReducedMotion from "../hooks/useReducedMotion";
 import { Bar } from "react-chartjs-2";
@@ -39,7 +40,7 @@ export default function Reportes() {
     </ModuleHeader>
     {anios.length > 0 && <form className="ws-filters" aria-label="Filtros de reportes" onSubmit={(event) => event.preventDefault()}>
       <label>Comuna<select value={params.get("comuna") ?? ""} onChange={(event) => setFilter("comuna", event.target.value)}><option value="">Todas las comunas</option>{communes.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></label>
-      <label>Área<select value={params.get("area") ?? ""} onChange={(event) => setFilter("area", event.target.value)}><option value="">Todas las áreas</option>{data.areas.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></label>
+      <AreaFilter areas={data.areas} value={params.get("area") ?? ""} onChange={(value) => setFilter("area", value)} />
       <label>Año de análisis<select value={anio} onChange={(event) => setFilter("anio", event.target.value)}>{anios.map((year) => <option key={year}>{year}</option>)}</select></label>
       {anios.length > 1 && <label>Comparar con<select value={comparar} onChange={(event) => setFilter("comparar", event.target.value)}>{anios.map((year) => <option key={year} disabled={String(year) === anio}>{year}</option>)}</select></label>}
       <button className="ws-button ws-secondary" type="button" onClick={clearFilters}>Limpiar filtros</button>
@@ -80,7 +81,7 @@ export default function Reportes() {
       { label: "Presupuesto", render: (row) => <span className="ws-money">{positiveMoney(row.presupuesto)}</span> },
     ]} /></section>}
     {byArea.length > 0 && <section className="ws-section"><h2>Detalle de comparación por área</h2><DataTable rows={byArea} caption="Montos por área y año de comparación" columns={[
-      { label: "Área", render: (row) => row.nombre },
+      { label: "Área", render: (row) => <AreaLabel areas={data.areas} id={row.id} /> },
       { label: `Asignación ${anio}`, render: (row) => positiveMoney(row.actual) },
       { label: `Comparación ${comparar}`, render: (row) => positiveMoney(row.anterior) },
     ]} /></section>}

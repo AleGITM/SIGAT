@@ -10,6 +10,7 @@ import { territorialRecords } from "../services/territorialAnalysis";
 import { useAuth } from "../context/useAuth";
 import { usePortfolio } from "../context/portfolioState";
 import { normalizeText } from "../utils/normalizeText";
+import { AreaLegend } from "../components/areas/AreaIdentity";
 import { ModuleHeader } from "../components/workspace/Workspace";
 import MunicipalityCard from "../components/territory/MunicipalityCard";
 import AnalysisPanel from "../components/territory/AnalysisPanel";
@@ -57,6 +58,12 @@ export default function MapaTerritorial() {
   }, [linked, linkedKind, scope]);
   const activeTarget = target?.scope === scope ? target : linkedTarget;
   const records = territorialRecords(data, { includeCancelled: mode === "explorar" });
+  const locatedRecords = mode === "analizar" ? records.flatMap((record) => {
+    const point = getRecordPoint(record);
+    return point ? [{ record, point }] : [];
+  }) : activeTarget?.record ? [{ record: activeTarget.record, point: activeTarget.point }] : [];
+  const markerAreas = new Set(locatedRecords.map(({ record }) => record.categoria_id));
+  const areasOnMap = data.areas.filter((area) => markerAreas.has(area.id));
   const visible = municipalities.filter((item) => normalizeText(`${item.nombre} ${item.municipalidad} ${item.id} ${(item.aliases ?? []).join(" ")}`).includes(normalizeText(params.get("buscar"))) && (!params.get("provincia") || item.provincia === params.get("provincia")));
   const municipalityFilters = { pestana: null, area: null, estado: null, anio: null, tipoRegistro: null, registro: null };
   const select = (id) => {
@@ -110,8 +117,9 @@ export default function MapaTerritorial() {
       <div className="regional-map-panel">
         <div className="regional-map-toolbar"><div className="map-modes" role="group" aria-label="Modo del mapa"><button type="button" aria-pressed={mode === "explorar"} onClick={() => changeMode("explorar")}>Explorar</button><button type="button" aria-pressed={mode === "analizar"} onClick={() => changeMode("analizar")}>Analizar zona</button></div><button className="ws-button ws-secondary" type="button" onClick={showRegion}><Maximize2 size={15} aria-hidden="true" />Ver región completa</button></div>
         <div className="regional-map-frame" ref={mapRef} tabIndex={-1} role="region" aria-label="Mapa interactivo de las comunas de O’Higgins">
-          <Suspense fallback={<div className="regional-map-loading" role="status">Cargando el mapa territorial…</div>}><RegionalMap municipalities={municipalities} selectedId={selectedCut} scope={scope} target={activeTarget} onSelect={select} mode={mode} records={records} zones={zones} selectedZoneId={selectedZone?.id} onAnalysisError={setAnalysisError} onSelectZone={selectZone} onRemoveZone={removeZone} /></Suspense>
+          <Suspense fallback={<div className="regional-map-loading" role="status">Cargando el mapa territorial…</div>}><RegionalMap municipalities={municipalities} selectedId={selectedCut} scope={scope} target={activeTarget} onSelect={select} mode={mode} locatedRecords={locatedRecords} areas={data.areas} zones={zones} selectedZoneId={selectedZone?.id} onAnalysisError={setAnalysisError} onSelectZone={selectZone} onRemoveZone={removeZone} /></Suspense>
         </div>
+        <AreaLegend areas={areasOnMap} />
         {analysisError && <p className="map-status" role="alert">{analysisError}</p>}
       </div>
       <aside className="territorial-browser" aria-label="Catálogo y ficha de municipalidades">

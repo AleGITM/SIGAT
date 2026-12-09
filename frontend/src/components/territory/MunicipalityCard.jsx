@@ -1,3 +1,4 @@
+import { AreaFilter, AreaLabel } from "../areas/AreaIdentity";
 import RecordHistoryLink from "../registros/RecordHistoryLink";
 import RecordDetails from "../registros/RecordDetails";
 import { useId, useState } from "react";
@@ -5,7 +6,7 @@ import { Building2, Copy, Globe, Mail, MapPin, Phone } from "lucide-react";
 import { getMunicipalBuildingPoint, getRecordPoint } from "../../data/territory";
 import { summarizeRecords, territorialRecords } from "../../services/territorialAnalysis";
 import MapDashboardLink from "./MapDashboardLink";
-import { AreaLabel, Badge, Dialog } from "../workspace/Workspace";
+import { Badge, Dialog } from "../workspace/Workspace";
 import { money } from "../../utils/format";
 
 function BuildingPhoto({ municipality }) {
@@ -61,7 +62,7 @@ export default function MunicipalityCard({ user, municipality, data, records, pa
       {tab === "contacto" && <ul className="municipality-contact-list"><Contact title="Dirección" field={municipality.direccion} Icon={MapPin} /><Contact title="Teléfono institucional" field={municipality.telefono} type="phone" Icon={Phone} /><Contact title="Correo de contacto" field={municipality.correo} type="email" Icon={Mail} /><Contact title="Sitio web" field={municipality.sitioWeb} type="web" Icon={Globe} /></ul>}
       {tab === "registros" && allRecords.length > 0 && <section className="municipality-records">
         <form className="municipality-record-filters" onSubmit={(event) => event.preventDefault()} aria-label="Filtrar registros municipales">
-          <label>Área<select value={params.get("area") ?? ""} onChange={(event) => setFilter("area", event.target.value)}><option value="">Todas las áreas</option>{data.areas.map((area) => <option key={area.id} value={area.id}>{area.nombre}</option>)}</select></label>
+          <AreaFilter areas={data.areas} value={params.get("area") ?? ""} onChange={(value) => setFilter("area", value)} />
           <label>Estado<select value={params.get("estado") ?? ""} onChange={(event) => setFilter("estado", event.target.value)}><option value="">Todos los estados</option>{states.map((state) => <option key={state}>{state}</option>)}</select></label>
           <label>Año<select value={params.get("anio") ?? ""} onChange={(event) => setFilter("anio", event.target.value)}><option value="">Todos los años</option>{years.map((year) => <option key={year}>{year}</option>)}</select></label>
           <button type="button" className="ws-button ws-secondary" onClick={onClearFilters}>Limpiar filtros</button>

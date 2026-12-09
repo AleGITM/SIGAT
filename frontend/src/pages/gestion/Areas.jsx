@@ -1,9 +1,10 @@
+import { AreaLabel } from "../../components/areas/AreaIdentity";
 import { useState } from "react";
 import { usePortfolio } from "../../context/portfolioState";
 import useSubmission from "../../hooks/useSubmission";
 import useRouteFilters from "../../hooks/useRouteFilters";
 import { normalizeText } from "../../utils/normalizeText";
-import { AreaLabel, Badge, DataTable, FilteredEmpty, Dialog, Filters, ModuleHeader } from "../../components/workspace/Workspace";
+import { Badge, DataTable, FilteredEmpty, Dialog, Filters, ModuleHeader } from "../../components/workspace/Workspace";
 
 export default function Areas() {
   const data = usePortfolio();

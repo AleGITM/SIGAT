@@ -1,3 +1,4 @@
+import { AreaFilter, AreaLabel, AreaLegend } from "../components/areas/AreaIdentity";
 import ChartPanel from "../components/charts/ChartPanel";
 import useReducedMotion from "../hooks/useReducedMotion";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -10,7 +11,7 @@ import { territorialRecords } from "../services/territorialAnalysis";
 import { buildDashboardAnalysis } from "../services/dashboardAnalysis";
 import { averageClp } from "../utils/clp";
 import { money } from "../utils/format";
-import { AreaLabel, Badge, DataTable, ModuleHeader } from "../components/workspace/Workspace";
+import { Badge, DataTable, ModuleHeader } from "../components/workspace/Workspace";
 import "./Dashboard.css";
 
 const titles = { area: "Inversión por área", comuna: "Comparación entre comunas", anual: "Evolución anual", zona: "Inversión por zona" };
@@ -55,7 +56,7 @@ export default function Dashboard() {
     {regionalRecords.length > 0 && <form className="ws-filters dashboard-filters" onSubmit={(event) => event.preventDefault()} aria-label="Filtros del Dashboard">
       <label>Territorio<select name="comuna" value={filters.comuna ?? ""} onChange={(event) => setFilter("comuna", event.target.value)}><option value="">Región de O’Higgins</option>{municipalities.map((item) => <option key={item.id} value={item.id}>{item.nombre} · {item.id}</option>)}</select></label>
       {territorial.length > 0 && <>
-      <label>Área<select name="area" value={filters.area} onChange={(event) => changeArea(event.target.value)}><option value="">Todas las áreas</option>{data.areas.map((area) => <option key={area.id} value={area.id}>{area.nombre}</option>)}</select></label>
+      <AreaFilter areas={data.areas} value={filters.area} onChange={changeArea} name="area" />
       <label>Año<select name="anio" value={filters.anio ?? ""} onChange={(event) => setFilter("anio", event.target.value)}><option value="">Todos los años</option>{years.map((year) => <option key={year}>{year}</option>)}</select></label>
       <label>Indicador<select value={analysis.indicator} onChange={(event) => setFilter("indicador", event.target.value)}>{Object.entries(indicatorTitles).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label>Agrupar por<select value={analysis.grouping} onChange={(event) => setFilter("vista", event.target.value)}><option value="area">Área</option><option value="comuna">Comuna</option><option value="anual">Evolución anual</option>{analysis.groupings.includes("zona") && <option value="zona">Zona de referencia local</option>}</select></label>
@@ -81,7 +82,8 @@ export default function Dashboard() {
         chartClass={`dash-chart ${graph === "distribucion" ? "dashboard-doughnut" : ""}`}
         chart={graph === "distribucion" ? <Doughnut role="img" aria-label="Distribución de los registros seleccionados; detalle en la tabla" data={chartData} options={options} /> : graph === "linea" ? <Line role="img" aria-label="Evolución anual de los registros seleccionados; detalle en la tabla" data={chartData} options={options} /> : <Bar role="img" aria-label="Comparación de los registros seleccionados; detalle en la tabla" data={chartData} options={options} />}
       >
-        <DataTable caption="Detalle del indicador por agrupación" rows={groups} columns={[{ label: analysis.grouping === "anual" ? "Año" : "Agrupación", render: (item) => item.nombre }, { label: indicatorTitles[analysis.indicator], render: (item) => formatValue(item.value) }]} />
+        {analysis.grouping === "area" && graph !== "distribucion" && <AreaLegend areas={data.areas.filter((area) => groups.some((group) => group.id === area.id))} />}
+        <DataTable caption="Detalle del indicador por agrupación" rows={groups} columns={[{ label: analysis.grouping === "anual" ? "Año" : "Agrupación", render: (item) => analysis.grouping === "area" ? <AreaLabel areas={data.areas} id={item.id} /> : item.nombre }, { label: indicatorTitles[analysis.indicator], render: (item) => formatValue(item.value) }]} />
       </ChartPanel>}
       <section className="ws-section"><h2>Registros de la selección</h2><DataTable rows={analysis.records} caption="Recursos y proyectos del análisis" columns={[
         { label: "Registro", render: (item) => <><strong>{item.nombre}</strong><small>{item.descripcion}</small></> },

@@ -1,9 +1,10 @@
+import { AreaLabel } from "../areas/AreaIdentity";
 import { Link } from "react-router-dom";
 import { canAccessRecord, PERMISSIONS as P } from "../../config/permissions";
 import { useAuth } from "../../context/useAuth";
 import { calendarDate, money, registeredDate } from "../../utils/format";
 import { communeName, getRecordPoint, municipalityName } from "../../data/territory";
-import { AreaLabel, Badge } from "../workspace/Workspace";
+import { Badge } from "../workspace/Workspace";
 
 export default function RecordDetails({ item, kind, areas, zonas }) {
   const { user } = useAuth();

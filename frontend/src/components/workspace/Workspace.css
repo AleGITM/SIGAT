@@ -35,8 +35,6 @@
 .ws-badge-warning { background: #fff3dc; color: #805b1d; }
 .ws-badge-positive { background: #edf5f3; color: #246658; }
 .ws-badge-muted { background: #eef1f5; color: #5f7182; }
-.ws-area { display: inline-flex; align-items: center; gap: 7px; }
-.ws-area i { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
 .ws-summary, .ws-note { font-size: 12px; color: var(--sigat-muted); line-height: 1.7; }
 .ws-summary { margin: 12px 0; }
 .ws-note { margin: 16px 0; }

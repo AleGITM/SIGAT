@@ -1,3 +1,4 @@
+import { AreaLabel } from "../areas/AreaIdentity";
 import RecordHistoryLink from "../registros/RecordHistoryLink";
 import RecordDetails from "../registros/RecordDetails";
 import { useState } from "react";
@@ -5,7 +6,7 @@ import { Trash2 } from "lucide-react";
 import { recordsInGeometry, summarizeRecords } from "../../services/territorialAnalysis";
 import MapDashboardLink from "./MapDashboardLink";
 import { getRecordPoint } from "../../data/territory";
-import { AreaLabel, Badge, Dialog } from "../workspace/Workspace";
+import { Badge, Dialog } from "../workspace/Workspace";
 import { money } from "../../utils/format";
 
 export default function AnalysisPanel({ user, data, records, zones, zone, missingZone, onSelect, onRemove, onLocateRecord }) {

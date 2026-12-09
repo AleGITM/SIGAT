@@ -374,6 +374,18 @@ test("el formulario registra un proyecto con fechas y la consulta conserva sus f
   await setField(browser, 'dialog [name="descripcion"]', "Calendario peatonal de verificación");
   await setField(browser, 'dialog [name="categoria_id"]', "2");
   await setField(browser, 'dialog [name="subareaId"]', "espacios-plazas");
+  const selectedArea = await browser.evaluate(`(() => {
+    const selector = document.querySelector('dialog select[name="categoria_id"]');
+    const icon = selector.previousElementSibling;
+    return [icon.querySelector("svg").classList.contains("lucide-trees"),
+      icon.style.getPropertyValue("--area-color"), document.querySelector("dialog details").open];
+  })()`);
+  assert.deepEqual(selectedArea, [true, "#3B9965", false]);
+  await clickText(browser, "dialog summary", "Acerca del área seleccionada");
+  await browser.waitForText("Comprende la construcción, recuperación y mantenimiento");
+  assert.equal(await browser.evaluate(`document.querySelector('dialog [name="nombre"]').value`), name);
+  assert.equal(await browser.evaluate(`document.querySelector('dialog [name="subareaId"]').value`), "espacios-plazas");
+  await clickText(browser, "dialog summary", "Acerca del área seleccionada");
   await setField(browser, 'dialog [name="anio"]', "2026");
   await setField(browser, 'dialog [name="presupuesto"]', "-1");
   await setField(browser, 'dialog [name="fechaInicio"]', "2026-08-01");
@@ -459,6 +471,11 @@ test("un total fuera del rango entero de JavaScript se muestra igual en consulta
   for (const path of ["/?anio=2099", "/reportes?anio=2099", "/recursos?anio=2099", "/mapa?municipio=06301&anio=2099"]) {
     await navigate(browser, path);
     await browser.waitForText(total);
+    if (path.startsWith("/reportes")) {
+      await browser.waitForText("Detalle de comparación por área");
+      assert.equal(await browser.evaluate(`Boolean(document.querySelector('.report-charts .area-legend'))`), false);
+      assert.equal(await browser.evaluate(`Boolean(document.querySelector('[aria-label="Montos por área y año de comparación"] .lucide-trees'))`), true);
+    }
   }
 });
 
@@ -732,4 +749,34 @@ test("el catálogo de áreas es público, accesible por perfil y refleja la API"
     assert.equal(catalogue.svg, true);
     assert.equal(catalogue.overflows, false);
   }
+});
+
+test("la leyenda del mapa identifica las áreas de las inversiones con puntos verificados", { timeout: 45_000 }, async (t) => {
+  const browser = await openChrome(t);
+  const portfolio = await (await fetch(new URL("/api/inversiones", origin))).json();
+  const verified = portfolio.data.recursos.find((item) => item.nombre === records.local);
+  const unverified = portfolio.data.recursos.find((item) => item.nombre === records.outside);
+  const point = { type: "Point", coordinates: [-70.984, -34.582], fuente: "https://fixtures.invalid/ubicacion" };
+  verified.ubicacion = { ...point, verificada: true };
+  unverified.ubicacion = { ...point, verificada: false };
+  unverified.categoria_id = 3;
+  async function openWithPortfolio(path) {
+    await browser.intercept("/api/inversiones");
+    await navigate(browser, path);
+    const { requestId } = await browser.take("/api/inversiones");
+    await browser.send("Fetch.fulfillRequest", {
+      requestId, responseCode: 200, responseHeaders: [{ name: "Content-Type", value: "application/json" }],
+      body: Buffer.from(JSON.stringify(portfolio)).toString("base64"),
+    });
+    await browser.send("Fetch.disable");
+  }
+  const categories = () => browser.evaluate('[...document.querySelectorAll(".regional-map-panel .area-legend li")].map(li => li.innerText)');
+  await openWithPortfolio("/mapa?modo=analizar");
+  await waitFor(async () => (await categories()).length > 0, "La leyenda de los puntos verificados no apareció");
+  assert.deepEqual(await categories(), ["Áreas verdes y espacios públicos"]);
+
+  await openWithPortfolio(`/mapa?municipio=06301&tipoRegistro=recursos&registro=${verified.id}`);
+  await waitFor(() => browser.evaluate(`Boolean(document.querySelector(".leaflet-tooltip .lucide-trees"))`),
+    "El punto enfocado no mostró el icono de su área");
+  assert.deepEqual(await categories(), ["Áreas verdes y espacios públicos"]);
 });

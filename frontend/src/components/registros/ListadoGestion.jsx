@@ -1,10 +1,11 @@
+import { AreaLabel } from "../areas/AreaIdentity";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Plus } from "lucide-react";
 import useRouteFilters from "../../hooks/useRouteFilters";
 import { communeName, municipalityName } from "../../data/territory";
 import { canAccessRecord, PERMISSIONS as P, ROLES } from "../../config/permissions";
-import { AreaLabel, Badge, DataTable, Dialog, FilteredEmpty, ModuleHeader } from "../workspace/Workspace";
+import { Badge, DataTable, Dialog, FilteredEmpty, ModuleHeader } from "../workspace/Workspace";
 import { money, registeredDate } from "../../utils/format";
 import RecordEditor from "./RecordEditor";
 import RecordHistoryLink from "./RecordHistoryLink";

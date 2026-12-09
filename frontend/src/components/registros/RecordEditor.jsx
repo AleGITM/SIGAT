@@ -1,3 +1,4 @@
+import { AreaIcon } from "../areas/AreaIdentity";
 import { cloneElement, useId, useState } from "react";
 import { communes } from "../../data/territory";
 import { ROLES } from "../../config/permissions";
@@ -45,14 +46,15 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
     }));
   }
 
-  function field(name, label, control, { required = false, wide = false } = {}) {
+  function field(name, label, control, { required = false, wide = false, leading = null } = {}) {
     const errorId = `${formId}-${name}-error`;
+    const input = cloneElement(control, {
+      name, required, value: name === "justificacion" ? reason : draft[name],
+      onChange: (event) => update(name, event.target.value),
+      "aria-invalid": Boolean(errors[name]), "aria-describedby": errors[name] ? errorId : undefined,
+    });
     return <label className={wide ? "ws-full" : undefined}>{label}{required && " *"}
-      {cloneElement(control, {
-        name, required, value: name === "justificacion" ? reason : draft[name],
-        onChange: (event) => update(name, event.target.value),
-        "aria-invalid": Boolean(errors[name]), "aria-describedby": errors[name] ? errorId : undefined,
-      })}
+      {leading ? <span className="area-filter">{leading}{input}</span> : input}
       {errors[name] && <small className="ws-error" id={errorId}>{errors[name]}</small>}
     </label>;
   }
@@ -92,7 +94,11 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
       </fieldset>
       <fieldset disabled={busy || unconfirmed} className="ws-form-group ws-full"><legend>Territorio y clasificación</legend>
         {field("comunaId", "Comuna", <select disabled={staff}><option value="">Selecciona una comuna</option>{communes.map((comuna) => <option key={comuna.id} value={comuna.id}>{comuna.nombre}</option>)}</select>, { required: true })}
-        {field("categoria_id", "Área", <select><option value="">Selecciona un área</option>{areas.filter((entry) => entry.activa || entry.id === item?.categoria_id).map((entry) => <option key={entry.id} value={entry.id}>{entry.nombre}{!entry.activa && " (inactiva)"}</option>)}</select>, { required: true })}
+        {field("categoria_id", "Área", <select><option value="">Selecciona un área</option>{areas.filter((entry) => entry.activa || entry.id === item?.categoria_id).map((entry) => <option key={entry.id} value={entry.id}>{entry.nombre}{!entry.activa && " (inactiva)"}</option>)}</select>, { required: true, leading: area && <AreaIcon area={area} /> })}
+        {area?.descripcion && <details className="area-description ws-full">
+          <summary>Acerca del área seleccionada</summary>
+          <p>{area.descripcion}</p>
+        </details>}
         {field("subareaId", "Subárea", <select disabled={!area}><option value="">{area ? "Selecciona una subárea" : "Selecciona un área primero"}</option>{subareas.map((entry) => <option key={entry.id} value={entry.id}>{entry.nombre}{!entry.activa && " (inactiva)"}</option>)}</select>, { required: true })}
         {area && !subareas.length && <p className="ws-note ws-full">Esta área no tiene subáreas disponibles.</p>}
         {resource && field("zona_id", "Zona de referencia", <select><option value="">Selecciona una zona</option>{availableZones.map((zone) => <option key={zone.id} value={zone.id}>{zone.nombre}</option>)}</select>, { required: true })}

@@ -11,7 +11,7 @@ export function RecordFilters({ kind, records, areas, zonas = [], params, setFil
   const years = [...new Set(records.map((item) => item.anio))].sort((a, b) => b - a);
   const fields = [
     { name: "comuna", label: "Comuna", options: catalog(communes) },
-    { name: areaKey, label: "Área", options: catalog(areas) },
+    { name: areaKey, label: "Área", areas },
     ...(area ? [{ name: "subarea", label: "Subárea", options: catalog(area.subareas) }] : []),
     { name: "prioridad", label: "Prioridad del registro", options: options(prioridades) },
     { name: "estado", label: "Estado", options: options(resource ? ["Activo", "Cancelado"] : [...estadosProyecto, "Cancelado"]) },
