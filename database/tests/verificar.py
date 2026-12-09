@@ -7,9 +7,13 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import time
 
 DATABASE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(DATABASE / "scripts"))
+from migrar import load_migrations
+
 ADMIN = "10000000-0000-0000-0000-000000000001"
 FUNCIONARIO = "10000000-0000-0000-0000-000000000002"
 CONSULTOR = "10000000-0000-0000-0000-000000000003"
@@ -71,7 +75,33 @@ class Suite:
             + ");"
         )
 
+    def check_migration_history(self):
+        expected = {version: (name, digest) for version, name, digest, _ in load_migrations()}
+        # El migrador aplica por versión. El reloj puede registrar el mismo instante.
+        applied = json.loads(self.execute("""
+        SELECT coalesce(json_agg(json_build_array(version,archivo,sha256)
+            ORDER BY aplicada_en,version), '[]'::json)
+        FROM sigat_migraciones.historial;
+        """, role=None))
+        assert len(applied) == len(expected), (
+            f"Cantidad de migraciones: se esperaban {len(expected)} y hay {len(applied)} aplicadas"
+        )
+        versions = [version for version, _, _ in applied]
+        applied_versions = set(versions)
+        assert len(versions) == len(applied_versions), "El historial contiene versiones duplicadas"
+        missing = sorted(expected.keys() - applied_versions)
+        unknown = sorted(applied_versions - expected.keys())
+        assert not missing and not unknown, f"Migraciones faltantes: {missing}; desconocidas: {unknown}"
+
+        for version, name, digest in applied:
+            expected_name, expected_digest = expected[version]
+            assert name == expected_name, f"{version}: se esperaba el archivo {expected_name!r}, figura {name!r}"
+            assert digest == expected_digest, f"{version}: la huella SHA-256 aplicada difiere del archivo"
+
+        assert versions == list(expected), f"Orden de aplicación incorrecto: {', '.join(versions)}"
+
     def check_foundation(self):
+        self.check_migration_history()
         sql = """
         SELECT jsonb_build_object(
             'comunas', (SELECT count(*) FROM sigat.comunas),
@@ -84,14 +114,13 @@ class Suite:
             'areas', (SELECT array_agg(id ORDER BY orden) FROM sigat.areas),
             'subareas', (SELECT count(*) FROM sigat.subareas),
             'tablas', (SELECT count(*) FROM pg_tables WHERE schemaname='sigat'),
-            'migraciones', (SELECT count(*) FROM sigat_migraciones.historial),
             'operativas', (SELECT count(*) FROM sigat.usuarios) + (SELECT count(*) FROM sigat.zonas_referencia)
                 + (SELECT count(*) FROM sigat.recursos) + (SELECT count(*) FROM sigat.proyectos)
         );
         """
         assert json.loads(self.execute(sql, role=None)) == {
             "comunas": 33, "provincias": [17,6,10], "limites": 33, "distritos": 13, "sedes": 30,
-            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 16, "tablas": 23, "migraciones": 15,
+            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 16, "tablas": 23,
             "operativas": 0,
         }
         count = self.execute("""
