@@ -43,11 +43,12 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     assert.ok(!pendingPage.includes("Inversión por área"));
     for (const role of [null, ROLES.ADMIN, ROLES.FUNCIONARIO, ROLES.CONSULTOR]) {
       const user = role ? { role, name: "Cuenta de prueba", comunaId: "06301", comunaNombre: "San Fernando" } : null;
-      for (const [path, title] of [["/", "Dashboard"], ["/mapa", "Mapa territorial"], ["/recursos", "Recursos y proyectos"], ["/zonas", "Zonas Territoriales"]]) {
+      for (const [path, title] of [["/", "Dashboard"], ["/mapa", "Mapa territorial"], ["/recursos", "Recursos y proyectos"], ["/areas-inversion", "Áreas de inversión"], ["/zonas", "Zonas Territoriales"]]) {
         const html = await render(path, user);
         assert.ok(new RegExp(`<h1[^>]*>${title}</h1>`).test(html));
         assert.ok(html.includes(user ? "Cerrar sesión" : "Acceso público"));
         assert.ok(html.includes('href="/mapa"'));
+        assert.ok(html.includes('href="/areas-inversion"'));
         assert.ok(!html.includes('href="/zonas-preview.html"'));
       }
       for (const [path, title, allowed] of [

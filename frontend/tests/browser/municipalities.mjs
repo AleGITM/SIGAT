@@ -694,3 +694,42 @@ test("foco y campana comparten la lectura sin conservar datos al cambiar de cuen
   assert.ok(!authorized.includes(seeded.data.id));
   assert.equal(await browser.evaluate(`document.querySelector("#open-request-${seeded.data.id}") !== null`), false);
 });
+
+test("el catálogo de áreas es público, accesible por perfil y refleja la API", { timeout: 90_000 }, async (t) => {
+  for (const profile of [null, "admin", "funcionario", "consultor"]) {
+    const browser = await openChrome(t);
+    if (profile === "consultor") await browser.send("Emulation.setDeviceMetricsOverride",
+      { width: 768, height: 1024, deviceScaleFactor: 1, mobile: true });
+    if (profile) await logIn(browser, profile, "/");
+    else {
+      await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+      await navigate(browser, "/");
+      await browser.waitForText("Acceso público");
+      await clickText(browser, "button", "Secciones");
+    }
+    if (profile) {
+      await browser.waitForText("Cerrar sesión");
+      if (await browser.evaluate('Boolean(document.querySelector(".nav-toggle")?.offsetWidth)')) {
+        await clickText(browser, "button", "Secciones");
+      }
+    }
+    await clickText(browser, "nav a", "Áreas de inversión");
+    await waitFor(() => browser.evaluate('location.pathname === "/areas-inversion" && document.querySelectorAll(".investment-area-card").length === 8'),
+      "Las ocho tarjetas no aparecieron en la página de áreas");
+    const catalogue = await browser.evaluate(`(async () => {
+      const { data } = await (await fetch("/api/inversiones")).json();
+      const cards = [...document.querySelectorAll(".investment-area-card")];
+      return { expected: data.areas.map(({ nombre, color, descripcion }) => [nombre,color,descripcion]),
+        rendered: cards.map((card) => [card.querySelector("h2").innerText,card.style.getPropertyValue("--area-color"),card.querySelector("p").innerText]),
+        svg: cards.every((card, index) => {
+          const expected = data.areas[index].icono.replace(/[A-Z]/g, (letter, offset) => (offset ? "-" : "") + letter.toLowerCase());
+          return card.querySelector('svg.lucide-' + expected + '[focusable="false"]')?.closest('[aria-hidden="true"]');
+        }),
+        overflows: document.documentElement.scrollWidth > innerWidth };
+    })()`, true);
+    assert.equal(catalogue.expected.length, 8);
+    assert.deepEqual(catalogue.rendered, catalogue.expected);
+    assert.equal(catalogue.svg, true);
+    assert.equal(catalogue.overflows, false);
+  }
+});

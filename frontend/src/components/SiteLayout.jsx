@@ -10,7 +10,7 @@ import { usePortfolio } from "../context/portfolioState";
 import { useAuth } from "../context/useAuth";
 import { PERMISSIONS as P, ROLE_LABELS } from "../config/permissions";
 import {
-  History, Inbox,
+  History, Inbox, Layers,
   LayoutDashboard,
   Map,
   FolderOpen,
@@ -28,6 +28,7 @@ const grupos = [
     { ruta: "/", filtros: "dashboard", nombre: "Dashboard", Icono: LayoutDashboard },
     { ruta: "/mapa", filtros: "mapa-regional", nombre: "Mapa territorial", Icono: Map },
     { ruta: "/recursos", filtros: "consulta-recursos", nombre: "Recursos y proyectos", Icono: FolderOpen },
+    { ruta: "/areas-inversion", filtros: "areas-inversion", nombre: "Áreas de inversión", Icono: Layers },
     { ruta: "/gestion/solicitudes", filtros: "solicitudes", nombre: "Solicitudes", Icono: Inbox, permiso: P.VIEW_REQUESTS },
     { ruta: "/reportes", filtros: "reportes", nombre: "Reportes", Icono: FileBarChart, permiso: P.VIEW_REPORTS },
   ] },
