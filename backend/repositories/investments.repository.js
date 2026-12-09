@@ -38,6 +38,10 @@ function mapError(error) {
   return error;
 }
 
+const areaCatalog = `SELECT coalesce(jsonb_agg(to_jsonb(a)||jsonb_build_object(
+  'subareas',coalesce((SELECT jsonb_agg(to_jsonb(s) ORDER BY s.orden) FROM sigat_api.subareas s
+    WHERE s.area_id=a.id),'[]')) ORDER BY a.orden),'[]') FROM sigat_api.areas a`;
+
 function createInvestmentsRepository(pool) {
   if (!pool) return null;
   const query = async (sql, args = []) => {
@@ -46,12 +50,11 @@ function createInvestmentsRepository(pool) {
   };
   const call = async (sql, args) => (await query(sql, args))[0].data;
   return {
+    readAreas: (active) => call(`SELECT (${areaCatalog} WHERE $1::boolean IS NULL OR a.activa=$1) AS data`, [active]),
     readPortfolio: () => call(`SELECT jsonb_build_object(
       'recursos', coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY r.id) FROM sigat_api.recursos r),'[]'),
       'proyectos', coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY p.id) FROM sigat_api.proyectos p),'[]'),
-      'areas', coalesce((SELECT jsonb_agg(to_jsonb(a)||jsonb_build_object(
-        'subareas',coalesce((SELECT jsonb_agg(to_jsonb(s) ORDER BY s.orden) FROM sigat_api.subareas s
-          WHERE s.area_id=a.id),'[]')) ORDER BY a.orden) FROM sigat_api.areas a),'[]'),
+      'areas', (${areaCatalog}),
       'zonas', coalesce((SELECT jsonb_agg(to_jsonb(z) ORDER BY z.id) FROM sigat_api.zonas_referencia z),'[]'),
       'totalesAnuales', coalesce((SELECT jsonb_agg(to_jsonb(t) ORDER BY t.grupo)
         FROM sigat_api.resumen(NULL,NULL,NULL,NULL,'anual') t),'[]')

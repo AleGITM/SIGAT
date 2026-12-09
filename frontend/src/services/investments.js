@@ -25,6 +25,7 @@ export function requestFields(kind, record, tipo, justificacion, draft, extra) {
 
 const patch = (path, body) => api(path, { method: "PATCH", body });
 export const investments = {
+  areas: (signal) => api("/areas", { signal }),
   portfolio: (signal) => api("/inversiones", { signal }),
   requests: (signal) => api("/solicitudes", { signal }),
   users: (signal) => api("/usuarios", { signal }),

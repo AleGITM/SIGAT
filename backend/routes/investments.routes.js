@@ -54,6 +54,12 @@ function investmentsRoutes(auth, repo) {
   const admin = authorize({ roles:[ROLES.ADMIN] });
   const privateResponse = (_req,res,next) => { res.set("Cache-Control","no-store"); next(); };
 
+  router.get("/areas", validate({ query: contracts.areasQuery }), async (req, res) => {
+    const { buscar, estado } = req.input.query;
+    const active = estado === undefined ? null : estado === "true";
+    const areas = await repo.readAreas(active);
+    send(res, buscar ? areas.filter(({ nombre }) => nombre.toLowerCase().includes(buscar.toLowerCase())) : areas);
+  });
   router.get("/inversiones", async (_req,res) => send(res,await repo.readPortfolio()));
   router.get("/solicitudes", identify,member,privateResponse,async (req,res) => send(res,await repo.readRequests(req.sessionId)));
   router.post("/solicitudes",identify,member,privateResponse,validate({body:requestBody}),async (req,res) => {

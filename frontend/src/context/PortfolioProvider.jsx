@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useMatch } from "react-router-dom";
+import usePublicRead from "../hooks/usePublicRead";
 import { useAuth } from "./useAuth";
 import { PortfolioContext } from "./portfolioState";
 import { investments, requestFields } from "../services/investments";
@@ -6,35 +8,23 @@ import { submitRequest } from "../services/createOperation";
 import { canUseRequests } from "../services/requestRules";
 
 const emptyPortfolio = { recursos: [], proyectos: [], areas: [], zonas: [] };
+const emptyAreas = [];
 const requestReuseMs = 5000;
 const idleRequests = { solicitudes: [], requestsError: "", requestsLoading: false, requestsAwaitingSync: false };
 
 export default function PortfolioProvider({ children }) {
   const { user, sessionVersion, isSessionUsable } = useAuth();
   const scope = canUseRequests(user) ? `${sessionVersion}/${user.id}/${user.role}/${user.comunaId}` : null;
-  const [data, setData] = useState(emptyPortfolio);
-  const [portfolioStatus, setPortfolioStatus] = useState({ portfolioLoading: true, portfolioError: "", portfolioAwaitingSync: false });
+  const publicCatalog = useMatch("/areas-inversion");
+  const managedCatalog = useMatch("/gestion/categorias");
+  const catalogOnly = Boolean(publicCatalog || managedCatalog);
+  const loginPage = useMatch("/login");
+  const portfolio = usePublicRead(investments.portfolio, emptyPortfolio, !catalogOnly && !loginPage);
+  const catalog = usePublicRead(investments.areas, emptyAreas, catalogOnly, { revalidateAfterRecentFocus: true });
   const [privateData, setPrivateData] = useState(null);
   const activeScope = useRef(null);
-  const publicRead = useRef(null);
   const privateRead = useRef(null);
   const lastRequestRead = useRef(null);
-  const refreshPortfolio = useCallback(async (afterWrite = false) => {
-    publicRead.current?.abort();
-    const controller = new AbortController();
-    publicRead.current = controller;
-    setPortfolioStatus((previous) => ({ portfolioLoading: true, portfolioError: "",
-      portfolioAwaitingSync: afterWrite === true || previous.portfolioAwaitingSync }));
-    try {
-      const result = await investments.portfolio(controller.signal);
-      if (!controller.signal.aborted) {
-        setData(result);
-        setPortfolioStatus({ portfolioLoading: false, portfolioError: "", portfolioAwaitingSync: false });
-      }
-    } catch (error) {
-      if (!controller.signal.aborted) setPortfolioStatus((previous) => ({ ...previous, portfolioLoading: false, portfolioError: error.message }));
-    }
-  }, []);
   const refreshRequests = useCallback(({ afterWrite = false, reuseRecent = false } = {}) => {
     if (!scope || activeScope.current !== scope || !isSessionUsable(sessionVersion)) return;
     if (privateRead.current?.scope === scope && !afterWrite) return privateRead.current.promise;
@@ -64,16 +54,9 @@ export default function PortfolioProvider({ children }) {
   }, [scope, sessionVersion, isSessionUsable]);
 
   useEffect(() => {
-    refreshPortfolio();
-    return () => publicRead.current?.abort();
-  }, [refreshPortfolio]);
-  useEffect(() => {
     activeScope.current = scope;
     if (scope) refreshRequests();
-    const onFocus = () => {
-      refreshPortfolio();
-      refreshRequests({ reuseRecent: true });
-    };
+    const onFocus = () => refreshRequests({ reuseRecent: true });
     window.addEventListener("focus", onFocus);
     const interval = scope ? window.setInterval(() => {
       if (document.visibilityState === "visible") refreshRequests();
@@ -86,7 +69,7 @@ export default function PortfolioProvider({ children }) {
       window.removeEventListener("focus", onFocus);
       if (interval !== null) window.clearInterval(interval);
     };
-  }, [refreshPortfolio, refreshRequests, scope]);
+  }, [refreshRequests, scope]);
 
   const checkPrivateSession = useCallback(() => {
     if (activeScope.current !== scope || !scope || !isSessionUsable(sessionVersion)) {
@@ -101,19 +84,25 @@ export default function PortfolioProvider({ children }) {
   const mutate = (operation, updatePortfolio, updateRequests) => async (...args) => {
     checkPrivateSession();
     const result = await operation(...args);
-    if (updatePortfolio) void refreshPortfolio(true);
+    if (updatePortfolio) void portfolio.invalidateAfterWrite();
     if (updateRequests) void refreshRequests({ afterWrite: true });
     return result;
   };
   const sendRequest = mutate(investments.createRequest, false, true);
   const privateView = scope && privateData?.scope === scope ? privateData : { ...idleRequests, requestsLoading: Boolean(scope) };
+  const current = catalogOnly ? catalog : portfolio;
   return <PortfolioContext.Provider value={{
-    ...data, ...portfolioStatus, ...privateView, refreshPortfolio, refreshRequests,
+    ...portfolio.data, ...(catalogOnly && { areas: catalog.data }), ...privateView,
+    catalogOnly, portfolioLoading: current.loading, portfolioError: current.error, portfolioAwaitingSync: current.awaitingSync,
+    refreshPortfolio: current.refresh, refreshRequests,
     createRecord: mutate(investments.createRecord, true, false),
     createRequest: (...args) => submitRequest(user.id, requestFields(...args), sendRequest),
     resolveRequest: mutate(investments.resolve, true, true),
     reclassifyRequest: mutate(investments.prioritize, false, true),
     markRequestRead,
-    setAreaActive: mutate(investments.setAreaActive, true, false),
+    setAreaActive: mutate(async (...args) => {
+      await investments.setAreaActive(...args);
+      void catalog.invalidateAfterWrite();
+    }, true, false),
   }}>{children}</PortfolioContext.Provider>;
 }
