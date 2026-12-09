@@ -31,13 +31,17 @@ npm run build
 npm run preview -- --host 127.0.0.1
 ```
 
-La prueba de navegador requiere Express y la vista previa de Vite en ejecución. `CHROME_BIN` contiene la ruta al ejecutable local de Chrome o Chromium. La prueba verifica la recuperación del catálogo cuando falla de forma independiente y el cambio rápido entre códigos CUT.
+### Pruebas de navegador
+
+Desde `frontend/`, con las dependencias de frontend y backend instaladas:
 
 ```sh
-CHROME_BIN="/ruta/al/ejecutable" SIGAT_BROWSER_URL=http://127.0.0.1:4173 node --test tests/browser/municipalities.mjs
+npm run test:browser
 ```
 
-La verificación de la primera etapa registró 30 pruebas de frontend, 8 pruebas de backend contra la base aislada y ocho grupos SQL en un clúster temporal. En Chrome se comprobaron el acceso temporal, la navegación protegida, los mapas, las fichas y la recuperación tras errores de carga y conexión.
+La suite requiere Node.js, Python 3, PostgreSQL 18 (incluidos `initdb`, `postgres`, `pg_isready` y `psql`), PostGIS y Chrome o Chromium. Usa `CHROME_BIN` si el ejecutable no está en la ubicación predeterminada de macOS o disponible como `google-chrome` en Linux. En Windows, ejecuta la suite en WSL con herramientas Linux. La ejecución nativa de Windows se rechaza porque el aislamiento requiere un socket Unix privado.
+
+La suite inicia sus propias instancias temporales de PostgreSQL, Express y Vite, aplica las migraciones y carga sus datos de prueba. Verifica la identidad del clúster, la base y el socket antes de usar las conexiones. Deja `SIGAT_BROWSER_URL` sin definir. No hace falta iniciar Express o Vite de antemano ni preparar una base de datos.
 
 ## Carga por página
 
