@@ -14,6 +14,7 @@ import { AreaLegend } from "../components/areas/AreaIdentity";
 import { ModuleHeader } from "../components/workspace/Workspace";
 import MunicipalityCard from "../components/territory/MunicipalityCard";
 import AnalysisPanel from "../components/territory/AnalysisPanel";
+import TerritorialTools from "../components/territory/TerritorialTools";
 import TerritorialSources from "../components/territory/TerritorialSources";
 import "./MapaTerritorial.css";
 
@@ -28,6 +29,8 @@ export default function MapaTerritorial() {
   const navigate = useNavigate();
   const { zones } = useAnalysisZones();
   const [target, setTarget] = useState(null);
+  const [navigationVersion, setNavigationVersion] = useState(0);
+  const toolContext = useMemo(() => ({ location, navigationVersion }), [location, navigationVersion]);
   const [analysisError, setAnalysisError] = useState("");
   const mapRef = useRef(null);
   const pickerRef = useRef(null);
@@ -78,7 +81,10 @@ export default function MapaTerritorial() {
     detail.retry();
     if (catalog.status === "error") catalog.retry();
   };
-  const showRegion = () => setTarget({ scope, type: "region" });
+  const showRegion = () => {
+    setNavigationVersion((version) => version + 1);
+    setTarget({ scope, type: "region" });
+  };
   const returnToCatalog = () => {
     setTarget(null);
     if (location.state?.fromCatalog) navigate(-1);
@@ -86,6 +92,7 @@ export default function MapaTerritorial() {
   };
   const locate = (point, record) => {
     if (!point) return;
+    setNavigationVersion((version) => version + 1);
     setTarget({ scope, point, record, type: "point" });
     mapRef.current?.scrollIntoView({ block: window.matchMedia("(max-width: 1150px)").matches ? "start" : "nearest" });
     mapRef.current?.focus({ preventScroll: true });
@@ -123,6 +130,13 @@ export default function MapaTerritorial() {
         {analysisError && <p className="map-status" role="alert">{analysisError}</p>}
       </div>
       <aside className="territorial-browser" aria-label="Catálogo y ficha de municipalidades">
+        <TerritorialTools context={toolContext} zones={zones} selectedZone={selectedZone}
+          onDraw={() => { changeMode("analizar"); mapRef.current?.scrollIntoView({ block: "nearest" }); }}
+          onSelectCommune={(cut) => {
+            if (mode === "explorar") return select(cut);
+            setTarget({ scope: cut, type: "municipality" });
+            setFilters({ ...municipalityFilters, municipio: cut, modo: null }, { replace: false });
+          }} />
         {mode === "analizar" ? <AnalysisPanel user={user} data={data} records={records} zones={zones} zone={selectedZone} missingZone={Boolean(requestedZoneId && !selectedZone)} onSelect={selectZone} onRemove={removeZone} onLocateRecord={(record) => locate(getRecordPoint(record), record)} /> : <>
           <div className="municipality-picker">
             <label>Municipalidad<select ref={pickerRef} value={catalogSelection?.id ?? ""} disabled={catalog.status !== "ready"} onChange={(event) => event.target.value ? select(event.target.value) : returnToCatalog()}>

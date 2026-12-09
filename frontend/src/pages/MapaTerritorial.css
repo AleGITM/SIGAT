@@ -86,3 +86,25 @@
   color: #70340f;
   border-color: #c58a56;
 }
+
+.territorial-workspace .geo-tools {
+  border-bottom: 1px solid #dce6e9;
+  padding: 0.75rem 0;
+  margin-bottom: 0.75rem;
+}
+.territorial-workspace .geo-tools summary { color: #146765; cursor: pointer; font-weight: 700; }
+.territorial-workspace .geo-form,
+.territorial-workspace .geo-coordinates,
+.territorial-workspace .geo-zones { display: grid; gap: 0.65rem; margin: 0.65rem 0; }
+.territorial-workspace .geo-form > .ws-button,
+.territorial-workspace .geo-form fieldset .ws-button { justify-self: start; }
+.territorial-workspace .geo-form label { min-width: 0; }
+.territorial-workspace .geo-form label:has(input:not([type="checkbox"])),
+.territorial-workspace .geo-form label:has(select) { display: grid; gap: 0.25rem; }
+.territorial-workspace .geo-form select,
+.territorial-workspace .geo-form input[type="number"] { width: 100%; min-width: 0; font: inherit; padding: 0.35rem; }
+.territorial-workspace .geo-zones input { margin-right: 0.4rem; }
+.territorial-workspace .geo-results { display: grid; gap: 0.4rem; margin: 0.6rem 0; }
+.territorial-workspace .geo-results li > span { display: block; }
+.territorial-workspace .geo-results dd { margin: 0; }
+.territorial-workspace .geo-source { display: block; margin-block: 0.5rem; }
