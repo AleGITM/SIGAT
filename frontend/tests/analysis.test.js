@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { demoData } from "../src/data/demoData.js";
+import { demoData } from "./fixtures/demoData.js";
 import { municipalities, regionBounds } from "../src/data/territory.js";
 import { createAnalysisStore } from "../src/services/analysisStore.js";
 import { buildDashboardAnalysis } from "../src/services/dashboardAnalysis.js";

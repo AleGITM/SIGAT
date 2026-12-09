@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { municipalities, regionMetadata, getMunicipalBuildingPoint, getRecordPoint } from "../src/data/territory.js";
-import { areaCatalog, reconcileAreaCatalog } from "../src/data/areaCatalog.js";
-import { demoData } from "../src/data/demoData.js";
-import { createDemoStore } from "../src/services/demoStore.js";
+import { areaCatalog, reconcileAreaCatalog } from "./fixtures/areaCatalog.js";
+import { demoData } from "./fixtures/demoData.js";
+import { createDemoStore } from "./fixtures/demoStore.js";
 
 const read = (file) => JSON.parse(fs.readFileSync(new URL(file, import.meta.url), "utf8"));
 const boundaries = read("../public/territory/ohiggins-comunas.geojson");
@@ -114,7 +114,7 @@ test("ubicación de edificios y registros separadas: no se geolocaliza un proyec
 test("ocho áreas con colores exactos y referencias históricas conservadas", () => {
   assert.deepEqual(areaCatalog.map(({ nombre, color }) => [nombre, color]), [
     ["Salud", "#29B6D8"], ["Educación", "#E05B57"], ["Seguridad pública", "#315A87"], ["Áreas verdes y espacios públicos", "#3B9965"],
-    ["Deportes y recreación", "#E68B35"], ["Infraestructura y obras públicas", "#8973BA"], ["Desarrollo social", "#C077A5"], ["Medioambiente y servicios municipales", "#648B82"],
+    ["Deportes y recreación", "#E68B35"], ["Infraestructura y obras públicas", "#8973BA"], ["Desarrollo social", "#C077A5"], ["Medioambiente y servicios municipales", "#0D9488"],
   ]);
   assert.equal(new Set(areaCatalog.map((item) => item.id)).size, 8);
   const migrated = reconcileAreaCatalog([{ id: 1, nombre: "Infraestructura", color: "#167d8d", activa: true }, { id: 2, nombre: "Espacios públicos", color: "#4c9575", activa: false }]);

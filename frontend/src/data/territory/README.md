@@ -2,7 +2,7 @@
 
 Revisión documental: **16 de noviembre de 2026**. Código regional CUT `06`.
 Los contactos y ubicaciones son datos institucionales; los recursos y proyectos
-de `demoData.js` siguen siendo una muestra ficticia independiente.
+de `frontend/tests/fixtures/demoData.js` siguen siendo una muestra ficticia independiente.
 
 ## Cobertura y fuentes
 
@@ -80,9 +80,8 @@ documental de su sede. Los tres archivos fotográficos anteriores no se modifica
   El mapa nunca copia las coordenadas del edificio a un recurso. La muestra local
   no incluye ubicaciones de proyectos y no muestra botones de localización falsos.
   Al cambiar de comuna un registro se invalida su ubicación anterior.
-- Las ocho áreas principales están en `areaCatalog.js`, con IDs estables para
-  Infraestructura (`1`) y Espacios públicos (`2`). Se conservan las cuatro
-  subáreas históricas; las subáreas adicionales son controladas y provisionales.
+- El catálogo oficial de las ocho áreas y sus subáreas procede de PostgreSQL.
+  La muestra de `frontend/tests/fixtures/areaCatalog.js` se usa en las pruebas.
 
 Regeneración offline de los archivos derivados:
 

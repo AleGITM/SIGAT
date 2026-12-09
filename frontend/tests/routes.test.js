@@ -25,7 +25,7 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     const { default: Zonas } = await server.ssrLoadModule("/src/pages/Zonas.jsx");
     const { AuthContext } = await server.ssrLoadModule("/src/context/authState.js");
     const { PortfolioContext } = await server.ssrLoadModule("/src/context/portfolioState.js");
-    const { demoData } = await server.ssrLoadModule("/src/data/demoData.js");
+    const { demoData } = await server.ssrLoadModule("/tests/fixtures/demoData.js");
     const portfolio = { ...demoData, solicitudes: [], portfolioLoading: false, requestsLoading: false };
     function routeTree(path, user, component, loading) {
       const value = { user, loading, hasPermission: (permission) => hasPermission(user, permission) };

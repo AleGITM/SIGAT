@@ -1,11 +1,11 @@
-import { demoData } from "../data/demoData.js";
-import { communes } from "../data/territory.js";
-import { estadosProyecto, prioridades } from "../data/recordCatalog.js";
-import { areaCatalog, reconcileAreaCatalog } from "../data/areaCatalog.js";
-import { canAccessRecord, hasPermission, normalizeComuna, PERMISSIONS as P } from "../config/permissions.js";
+import { demoData } from "./demoData.js";
+import { communes } from "../../src/data/territory.js";
+import { estadosProyecto, prioridades } from "../../src/data/recordCatalog.js";
+import { areaCatalog, reconcileAreaCatalog } from "./areaCatalog.js";
+import { canAccessRecord, hasPermission, normalizeComuna, PERMISSIONS as P } from "../../src/config/permissions.js";
 
-import { proposedLocation } from "./recordLocation.js";
-import { createRequestWorkflow } from "./requestWorkflow.js";
+import { proposedLocation } from "../../src/services/recordLocation.js";
+import { createRequestWorkflow } from "../../src/services/requestWorkflow.js";
 
 const requireCondition = (condition, message) => { if (!condition) throw new Error(message); };
 const text = (value) => String(value ?? "").trim();

@@ -1,4 +1,4 @@
-// Áreas principales fijas. Los IDs 1 y 2 y las cuatro subáreas históricas
+// Catálogo sintético usado por las pruebas. Los IDs 1 y 2 y las cuatro subáreas históricas
 // conservan las referencias utilizadas por los registros anteriores de SIGAT.
 // Las subáreas son una propuesta controlada, pendiente de validar con datasets.
 export const areaCatalog = [
@@ -30,7 +30,7 @@ export const areaCatalog = [
     { id: "social-apoyo", nombre: "Apoyo comunitario", activa: true },
     { id: "social-inclusion", nombre: "Inclusión social", activa: true },
   ] },
-  { id: 8, nombre: "Medioambiente y servicios municipales", color: "#648B82", activa: true, subareas: [
+  { id: 8, nombre: "Medioambiente y servicios municipales", color: "#0D9488", activa: true, subareas: [
     { id: "ambiente-residuos", nombre: "Gestión de residuos", activa: true },
     { id: "ambiente-servicios", nombre: "Servicios municipales", activa: true },
   ] },

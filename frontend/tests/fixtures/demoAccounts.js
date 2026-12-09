@@ -1,4 +1,4 @@
-import { ROLES } from "../config/permissions.js";
+import { ROLES } from "../../src/config/permissions.js";
 
 export const demoAccounts = [
   { id: "demo-admin", name: "Ana Administradora", email: "admin@sigat.example", password: "DemoAdmin2026!", role: ROLES.ADMIN, comunaId: null, comunaNombre: null },

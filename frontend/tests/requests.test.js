@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { ROLES } from "../src/config/permissions.js";
 import { getRecordPoint } from "../src/data/territory.js";
-import { createDemoStore } from "../src/services/demoStore.js";
+import { createDemoStore } from "./fixtures/demoStore.js";
 import { createRequestWorkflow } from "../src/services/requestWorkflow.js";
 import { filterRequests, inboxItems, recordChanges, suggestRequestPriority, visibleRequests } from "../src/services/requestRules.js";
 import { buildReport } from "../src/services/reporting.js";

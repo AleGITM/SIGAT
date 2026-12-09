@@ -60,6 +60,16 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
     assert.ok(session.data.serverTime >= data.serverTime);
     return cookie.split(";")[0];
   }
+  const { data: portfolio } = await call("/inversiones");
+  const { rows: areas } = await pool.query("SELECT * FROM sigat_api.areas ORDER BY orden");
+  assert.deepEqual(portfolio.areas.map(({ subareas, ...area }) => {
+    assert.ok(subareas.length > 0);
+    return { ...area, id: String(area.id) };
+  }), areas);
+  assert.equal(areas.length, 8);
+  assert.equal(areas.at(-1).icono, "Leaf");
+  assert.equal(areas.at(-1).color, "#0D9488");
+  assert.match(areas.at(-1).descripcion, /saneamiento comunal/);
   const admin = await login("admin");
   const staff = await login("funcionario");
   const reader = await login("consultor");

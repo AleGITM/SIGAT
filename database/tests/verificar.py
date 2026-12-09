@@ -91,7 +91,7 @@ class Suite:
         """
         assert json.loads(self.execute(sql, role=None)) == {
             "comunas": 33, "provincias": [17,6,10], "limites": 33, "distritos": 13, "sedes": 30,
-            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 16, "tablas": 23, "migraciones": 14,
+            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 16, "tablas": 23, "migraciones": 15,
             "operativas": 0,
         }
         count = self.execute("""
@@ -113,6 +113,14 @@ class Suite:
         assert self.execute(privileges) == "t|f|f|f|f|f|f|t"
         self.execute("SELECT password_hash FROM sigat.usuarios;", expected="42501")
         self.execute("SELECT * FROM sigat_api.usuarios;", expected="42501")
+        identity = self.execute("""
+        SELECT string_agg(id || ':' || icono || ':' || color, ',' ORDER BY orden)
+        FROM sigat_api.areas WHERE length(descripcion) > 60;
+        """)
+        assert identity == (
+            "3:HeartPulse:#29B6D8,4:GraduationCap:#E05B57,5:ShieldCheck:#315A87,2:Trees:#3B9965,"
+            "6:Trophy:#E68B35,1:Construction:#8973BA,7:HandHeart:#C077A5,8:Leaf:#0D9488"
+        )
         self.execute("UPDATE sigat_api.areas SET nombre='Prohibida';", expected="42501")
         self.execute("SELECT * FROM sigat.eventos_auditoria;", expected="42501")
         self.execute("CREATE TEMP TABLE prohibida (id int);", expected="42501")

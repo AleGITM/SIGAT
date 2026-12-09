@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { regionBounds } from "../src/data/territory.js";
-import { demoData } from "../src/data/demoData.js";
+import { demoData } from "./fixtures/demoData.js";
 import { buildDashboardAnalysis } from "../src/services/dashboardAnalysis.js";
 import { buildReport } from "../src/services/reporting.js";
 

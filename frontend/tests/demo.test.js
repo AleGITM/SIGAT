@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDemoStore } from "../src/services/demoStore.js";
+import { createDemoStore } from "./fixtures/demoStore.js";
 import { normalizeText } from "../src/utils/normalizeText.js";
 import { buildReport } from "../src/services/reporting.js";
-import { demoData } from "../src/data/demoData.js";
+import { demoData } from "./fixtures/demoData.js";
 import { ROLES } from "../src/config/permissions.js";
 
 const admin = { id: "demo-admin", name: "Administración", role: ROLES.ADMIN };
