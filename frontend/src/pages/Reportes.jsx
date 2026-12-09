@@ -6,7 +6,7 @@ import { Download } from "lucide-react";
 import { usePortfolio } from "../context/portfolioState";
 import useRouteFilters from "../hooks/useRouteFilters";
 import { communes } from "../data/territory";
-import { buildReport } from "../services/reporting";
+import { buildReport, reportYears } from "../services/reporting";
 import { DataTable, FilteredEmpty, ModuleHeader } from "../components/workspace/Workspace";
 import { money } from "../utils/format";
 import "./Reportes.css";
@@ -19,33 +19,49 @@ export default function Reportes() {
   const data = usePortfolio();
   const { params, setFilter, clearFilters } = useRouteFilters("reportes", defaults);
   const reduced = useReducedMotion();
-  const anios = [...new Set([...data.recursos, ...data.proyectos].map((item) => item.anio))].sort((a, b) => b - a);
-  const anio = anios.includes(Number(params.get("anio"))) ? params.get("anio") : String(anios[0]);
-  const candidate = anios.includes(Number(params.get("comparar"))) ? params.get("comparar") : String(anios[1] ?? anios[0]);
-  const comparar = candidate === anio ? String(anios.find((year) => String(year) !== anio) ?? anio) : candidate;
-  const report = buildReport(data, { comuna: params.get("comuna") ?? "", area: params.get("area") ?? "", anio, comparar });
+  const filters = { comuna: params.get("comuna") ?? "", area: params.get("area") ?? "" };
+  const anios = reportYears(data, filters);
+  const hasRecords = anios.length > 0 || reportYears(data).length > 0;
+  const anio = anios.includes(params.get("anio")) ? params.get("anio") : anios[0] ?? "";
+  const comparisonYears = anios.filter((year) => year !== anio);
+  const comparar = comparisonYears.includes(params.get("comparar")) ? params.get("comparar") : comparisonYears[0] ?? "";
+  const report = buildReport(data, { ...filters, anio, comparar });
   const annual = report.annual.filter((row) => row.recursos > 0 || row.proyectos > 0);
   const byArea = report.byArea.filter((row) => row.actual > 0 || row.anterior > 0);
   const hasAmounts = annual.some((row) => row.monto > 0 || row.presupuesto > 0);
   const hasIndicators = report.current?.monto > 0 || report.current?.presupuesto > 0 || report.variation != null;
+  const areaTitle = comparar ? "Comparación por área" : "Asignación por área";
+  const areaColumns = [
+    { label: "Área", render: (row) => <AreaLabel areas={data.areas} id={row.id} /> },
+    { label: `Asignación ${anio}`, render: (row) => positiveMoney(row.actual) },
+  ];
+  const areaSeries = [
+    { label: anio, data: byArea.map((row) => Number(row.actual) || null), exactAmounts: byArea.map((row) => row.actual), backgroundColor: "#167d8d", borderRadius: 4 },
+  ];
+  if (comparar) {
+    areaColumns.push({ label: `Comparación ${comparar}`, render: (row) => positiveMoney(row.anterior) });
+    areaSeries.push({ label: comparar, data: byArea.map((row) => Number(row.anterior) || null), exactAmounts: byArea.map((row) => row.anterior), backgroundColor: "#e5ac58", borderRadius: 4 });
+  }
   const options = {
     responsive: true, maintainAspectRatio: false, animation: reduced ? false : { duration: 140 },
     plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } }, tooltip: { callbacks: { label: (context) => `${context.dataset.label}: ${money.format(context.dataset.exactAmounts[context.dataIndex])}` } } },
     scales: { y: { beginAtZero: true, ticks: { callback: (value) => new Intl.NumberFormat("es-CL", { notation: "compact" }).format(value) }, grid: { color: "#edf1f4" } }, x: { grid: { display: false } } },
   };
   return <section className="sigat-workspace sigat-reports">
-    <ModuleHeader eyebrow="Consulta regional" title="Reportes e indicadores" description="Compara asignaciones y presupuestos por comuna, área y año. Todos los montos se expresan en CLP.">
+    <ModuleHeader eyebrow="Consulta regional" title="Reportes e indicadores" description="Consulta asignaciones y presupuestos por comuna, área y año. Todos los montos se expresan en CLP.">
       <button className="ws-button ws-secondary" type="button" disabled aria-describedby="report-export-note"><Download size={15} aria-hidden="true" />PDF</button>
       <button className="ws-button ws-secondary" type="button" disabled aria-describedby="report-export-note"><Download size={15} aria-hidden="true" />CSV</button>
     </ModuleHeader>
-    {anios.length > 0 && <form className="ws-filters" aria-label="Filtros de reportes" onSubmit={(event) => event.preventDefault()}>
+    {hasRecords && <form className="ws-filters" aria-label="Filtros de reportes" onSubmit={(event) => event.preventDefault()}>
       <label>Comuna<select value={params.get("comuna") ?? ""} onChange={(event) => setFilter("comuna", event.target.value)}><option value="">Todas las comunas</option>{communes.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></label>
       <AreaFilter areas={data.areas} value={params.get("area") ?? ""} onChange={(value) => setFilter("area", value)} />
-      <label>Año de análisis<select value={anio} onChange={(event) => setFilter("anio", event.target.value)}>{anios.map((year) => <option key={year}>{year}</option>)}</select></label>
-      {anios.length > 1 && <label>Comparar con<select value={comparar} onChange={(event) => setFilter("comparar", event.target.value)}>{anios.map((year) => <option key={year} disabled={String(year) === anio}>{year}</option>)}</select></label>}
+      <label>Año de análisis<select value={anio} disabled={!anios.length} onChange={(event) => setFilter("anio", event.target.value)}>
+        {!anios.length && <option value="">Sin años disponibles</option>}{anios.map((year) => <option key={year}>{year}</option>)}
+      </select></label>
+      {comparar && <label>Comparar con<select value={comparar} onChange={(event) => setFilter("comparar", event.target.value)}>{comparisonYears.map((year) => <option key={year}>{year}</option>)}</select></label>}
       <button className="ws-button ws-secondary" type="button" onClick={clearFilters}>Limpiar filtros</button>
     </form>}
-    {anios.length > 0 && !annual.length && <FilteredEmpty onClear={clearFilters} />}
+    {hasRecords && !annual.length && <FilteredEmpty onClear={clearFilters} />}
     {hasIndicators && <div className="report-indicators" aria-live="polite" aria-atomic="true">
       {report.current?.monto > 0 && <dl><dt>Asignación · {anio}</dt><dd>{money.format(report.current.monto)}</dd></dl>}
       {report.current?.presupuesto > 0 && <dl><dt>Presupuesto de proyectos · {anio}</dt><dd>{money.format(report.current.presupuesto)}</dd></dl>}
@@ -63,14 +79,12 @@ export default function Reportes() {
         ] }} />}
       />}
       {byArea.length > 0 && <ChartPanel
-        title="Comparación por área"
-        description={`Asignación de recursos de ${anio} frente a ${comparar}.`}
+        title={areaTitle}
+        description={comparar ? `Asignación de recursos de ${anio} frente a ${comparar}.` : `Asignación de recursos de ${anio}.`}
         panelClass="report-chart-panel"
         chartClass="report-chart"
-        chart={<Bar role="img" aria-label="Comparación por área; valores disponibles en la tabla inferior" options={options} data={{ labels: byArea.map((row) => row.nombre), datasets: [
-          { label: String(anio), data: byArea.map((row) => Number(row.actual) || null), exactAmounts: byArea.map((row) => row.actual), backgroundColor: "#167d8d", borderRadius: 4 },
-          { label: String(comparar), data: byArea.map((row) => Number(row.anterior) || null), exactAmounts: byArea.map((row) => row.anterior), backgroundColor: "#e5ac58", borderRadius: 4 },
-        ] }} />}
+        chart={<Bar role="img" aria-label={`${areaTitle}. Valores disponibles en la tabla inferior`} options={options}
+          data={{ labels: byArea.map((row) => row.nombre), datasets: areaSeries }} />}
       />}
     </div>}
     {annual.length > 0 && <section className="ws-section"><h2>Detalle anual</h2><DataTable rows={annual} caption="Indicadores por año" columns={[
@@ -80,11 +94,8 @@ export default function Reportes() {
       { label: "Proyectos", render: (row) => row.proyectos || null },
       { label: "Presupuesto", render: (row) => <span className="ws-money">{positiveMoney(row.presupuesto)}</span> },
     ]} /></section>}
-    {byArea.length > 0 && <section className="ws-section"><h2>Detalle de comparación por área</h2><DataTable rows={byArea} caption="Montos por área y año de comparación" columns={[
-      { label: "Área", render: (row) => <AreaLabel areas={data.areas} id={row.id} /> },
-      { label: `Asignación ${anio}`, render: (row) => positiveMoney(row.actual) },
-      { label: `Comparación ${comparar}`, render: (row) => positiveMoney(row.anterior) },
-    ]} /></section>}
+    {byArea.length > 0 && <section className="ws-section"><h2>{comparar ? "Detalle de comparación por área" : "Detalle de asignación por área"}</h2><DataTable rows={byArea}
+      caption={comparar ? "Montos por área y año de comparación" : `Montos por área en ${anio}`} columns={areaColumns} /></section>}
     <p id="report-export-note" className="ws-note">Exportación PDF y CSV no disponible.</p>
   </section>;
 }
