@@ -5,13 +5,28 @@ import { regionBounds } from "../../data/territory";
 
 const views = new Map();
 
-export default function MapViewport({ scope, selectedId, boundaries, target }) {
+export default function MapViewport({ scope, selectedId, boundaries, target, temporaryTarget }) {
   const map = useMap();
   const applied = useRef(null);
   const lastCommand = useRef(null);
+  const temporary = useRef(null);
 
   useEffect(() => {
-    if (applied.current?.scope === scope && applied.current?.target === target) return;
+    if (temporaryTarget) {
+      if (temporary.current?.target === temporaryTarget) return;
+      temporary.current = { scope, target: temporaryTarget };
+      const [longitude, latitude] = temporaryTarget.point;
+      map.setView([latitude, longitude], 15, { animate: false });
+      return;
+    }
+
+    const restore = temporary.current?.scope === scope;
+    temporary.current = null;
+    if (applied.current?.scope === scope && applied.current?.target === target) {
+      const previous = views.get(scope);
+      if (restore && previous) map.setView(previous.center, previous.zoom, { animate: false });
+      return;
+    }
     const command = target === lastCommand.current ? null : target;
     const previous = views.get(scope);
     const feature = boundaries?.features.find((item) => item.properties.codigo === selectedId);
@@ -30,11 +45,11 @@ export default function MapViewport({ scope, selectedId, boundaries, target }) {
       map.fitBounds(bounds, { padding: [24, 24], animate: false });
     }
     views.set(scope, { center: map.getCenter(), zoom: map.getZoom() });
-  }, [map, scope, selectedId, boundaries, target]);
+  }, [map, scope, selectedId, boundaries, target, temporaryTarget]);
 
   useEffect(() => {
     const remember = () => {
-      if (applied.current?.scope === scope) {
+      if (applied.current?.scope === scope && !temporary.current) {
         views.set(scope, { center: map.getCenter(), zoom: map.getZoom() });
       }
     };

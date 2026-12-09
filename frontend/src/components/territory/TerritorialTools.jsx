@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { geospatial } from "../../services/geospatial";
 import { validCoordinates } from "../../utils/geometry";
 
@@ -25,13 +25,14 @@ function CartographicSource({ source }) {
   </small>;
 }
 
-function CoordinateFields({ field, label, value, onChange }) {
+function CoordinateFields({ field, label, value, onChange, onPick }) {
   return <fieldset className="geo-coordinates">
     <legend>{label}</legend>
     <label>Latitud<input type="number" required min="-90" max="90" step="any" value={value.latitud}
       onChange={(event) => onChange(field, "latitud", event.target.value)} /></label>
     <label>Longitud<input type="number" required min="-180" max="180" step="any" value={value.longitud}
       onChange={(event) => onChange(field, "longitud", event.target.value)} /></label>
+    <button type="button" className={secondary} onClick={(event) => onPick(field, event.currentTarget)}>Elegir en el mapa</button>
   </fieldset>;
 }
 
@@ -79,16 +80,37 @@ function AreaResult({ result }) {
   </section>;
 }
 
-export default function TerritorialTools({ context, zones, selectedZone, onDraw, onSelectCommune }) {
+export default function TerritorialTools({ context, zones, selectedZone, onDraw, picking, onPick, onCancelPick, onMarkPoints, onSelectCommune }) {
   const [tool, setTool] = useState("punto");
   const [coordinates, setCoordinates] = useState({ punto: emptyPoint, inicio: emptyPoint, termino: emptyPoint });
   const [zoneIds, setZoneIds] = useState(null);
   const [query, setQuery] = useState({ loading: false, error: "", result: null });
   const pending = useRef(null);
+  const pickTrigger = useRef(null);
 
   useLayoutEffect(() => () => {
     if (pending.current?.context === context) pending.current.controller.abort();
   }, [context]);
+
+  function cancelPick() {
+    onCancelPick();
+    pickTrigger.current?.focus({ preventScroll: true });
+    pickTrigger.current = null;
+  }
+
+  const escapePick = useEffectEvent((event) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    cancelPick();
+  });
+
+  useEffect(() => {
+    if (!picking) return;
+    const handleKey = (event) => escapePick(event);
+    window.addEventListener("keydown", handleKey, true);
+    return () => window.removeEventListener("keydown", handleKey, true);
+  }, [picking]);
 
   const selected = zones.filter((zone) => zoneIds === null ? zone.id === selectedZone?.id : zoneIds.includes(zone.id));
 
@@ -99,29 +121,45 @@ export default function TerritorialTools({ context, zones, selectedZone, onDraw,
   function clearResult() {
     pending.current?.controller.abort();
     setQuery({ loading: false, error: "", result: null });
+    onMarkPoints([]);
   }
 
-  async function run(request, selection) {
+  async function run(request, showPoints, selection) {
     pending.current?.controller.abort();
     const current = new AbortController();
     pending.current = { controller: current, context };
+    onCancelPick();
+    onMarkPoints([]);
     setQuery({ loading: true, error: "", result: null, selection, context });
     try {
       const result = await request(current.signal);
       if (current.signal.aborted) return;
       setQuery({ loading: false, error: "", result, selection, context });
+      if (showPoints) onMarkPoints(showPoints(result));
     } catch (error) {
       if (!current.signal.aborted) setQuery({ loading: false, error: error.message, result: null, selection, context });
     }
   }
 
   function identify(point) {
-    if (point) void run((signal) => geospatial.identify(point, signal));
+    if (point) void run((signal) => geospatial.identify(point, signal),
+      (result) => result.comunas.length > 0 ? [point] : []);
   }
 
   function updateCoordinate(field, axis, value) {
     clearResult();
+    onCancelPick();
     setCoordinates((previous) => ({ ...previous, [field]: { ...previous[field], [axis]: value } }));
+  }
+
+  function pickCoordinate(field, trigger) {
+    clearResult();
+    pickTrigger.current = trigger;
+    onPick((point) => {
+      pickTrigger.current = null;
+      setCoordinates((previous) => ({ ...previous, [field]: { longitud: point[0], latitud: point[1] } }));
+      if (field === "punto") identify(point);
+    });
   }
 
   function submit(event) {
@@ -129,22 +167,25 @@ export default function TerritorialTools({ context, zones, selectedZone, onDraw,
     if (tool === "punto") {
       identify(readPoint(coordinates.punto));
     } else if (tool === "superficie") {
-      void run((signal) => geospatial.measureArea(selected.map((zone) => zone.geometry), signal), selected);
+      void run((signal) => geospatial.measureArea(selected.map((zone) => zone.geometry), signal), null, selected);
     } else {
       const start = readPoint(coordinates.inicio);
       const end = readPoint(coordinates.termino);
-      if (start && end) void run((signal) => geospatial.measureDistance(start, end, signal));
+      if (start && end) void run((signal) => geospatial.measureDistance(start, end, signal), () => [start, end]);
     }
   }
 
   return <details className="geo-tools" onToggle={(event) => {
     if (event.currentTarget.open) return;
+    onCancelPick();
+    pickTrigger.current = null;
     clearResult();
   }}>
     <summary>Consultas y mediciones territoriales</summary>
     <form className="geo-form" onSubmit={submit}>
       <label>Herramienta<select value={tool} onChange={(event) => {
         clearResult();
+        onCancelPick();
         setTool(event.target.value);
       }}>
         <option value="punto">Identificar un punto</option>
@@ -152,10 +193,10 @@ export default function TerritorialTools({ context, zones, selectedZone, onDraw,
         <option value="distancia">Medir distancia</option>
       </select></label>
       {tool === "punto" && <CoordinateFields field="punto" label="Coordenadas WGS 84" value={coordinates.punto}
-        onChange={updateCoordinate} />}
+        onChange={updateCoordinate} onPick={pickCoordinate} />}
       {tool === "distancia" && <>
-        <CoordinateFields field="inicio" label="Punto inicial" value={coordinates.inicio} onChange={updateCoordinate} />
-        <CoordinateFields field="termino" label="Punto final" value={coordinates.termino} onChange={updateCoordinate} />
+        <CoordinateFields field="inicio" label="Punto inicial" value={coordinates.inicio} onChange={updateCoordinate} onPick={pickCoordinate} />
+        <CoordinateFields field="termino" label="Punto final" value={coordinates.termino} onChange={updateCoordinate} onPick={pickCoordinate} />
       </>}
       {tool === "superficie" && <fieldset className="geo-zones">
         <legend>Superficies temporales</legend>
@@ -168,6 +209,9 @@ export default function TerritorialTools({ context, zones, selectedZone, onDraw,
         </label>) : <p>Dibuja una superficie con la herramienta «Analizar zona».</p>}
         <button type="button" className={secondary} onClick={onDraw}>Ir al dibujo de superficies</button>
       </fieldset>}
+      {picking && <div role="status">Selecciona un punto en el mapa.{" "}
+        <button type="button" className={secondary} onClick={cancelPick}>Cancelar selección</button>
+      </div>}
       <button type="submit" className="ws-button" disabled={visibleQuery.loading || (tool === "superficie" && !selected.length)}>
         {tool === "punto" ? "Consultar coordenadas" : "Medir"}
       </button>

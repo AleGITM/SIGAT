@@ -108,3 +108,5 @@
 .territorial-workspace .geo-results li > span { display: block; }
 .territorial-workspace .geo-results dd { margin: 0; }
 .territorial-workspace .geo-source { display: block; margin-block: 0.5rem; }
+.territorial-workspace .geo-picking,
+.territorial-workspace .geo-picking .leaflet-interactive { cursor: crosshair; }

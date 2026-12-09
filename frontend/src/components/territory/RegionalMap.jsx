@@ -87,7 +87,30 @@ function RegionConstraints({ boundaries }) {
   return null;
 }
 
-export default function RegionalMap({ municipalities, selectedId, scope, target, onSelect, mode, locatedRecords, areas, zones, selectedZoneId, onAnalysisError, onSelectZone, onRemoveZone }) {
+function MapPointPicker({ onPick }) {
+  const map = useMap();
+  const pick = useEffectEvent(onPick);
+  const active = Boolean(onPick);
+  useEffect(() => {
+    if (!active) return;
+    const container = map.getContainer();
+    function handleClick(event) {
+      if (event.target.closest(".leaflet-control") || map.dragging.moved()) return;
+      event.stopPropagation();
+      const { lat, lng } = map.mouseEventToLatLng(event);
+      pick([lng, lat]);
+    }
+    container.classList.add("geo-picking");
+    container.addEventListener("click", handleClick, true);
+    return () => {
+      container.classList.remove("geo-picking");
+      container.removeEventListener("click", handleClick, true);
+    };
+  }, [active, map]);
+  return null;
+}
+
+export default function RegionalMap({ municipalities, selectedId, scope, target, onSelect, mode, locatedRecords, areas, zones, selectedZoneId, onAnalysisError, onSelectZone, onRemoveZone, onPick, toolOverlay }) {
   const [boundaries, setBoundaries] = useState(null);
   const [error, setError] = useState(false);
   const [tileError, setTileError] = useState(false);
@@ -117,7 +140,13 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
         return <CircleMarker key={record.key} pmIgnore snapIgnore center={[point[1], point[0]]} radius={6} pathOptions={{ color: "#17324d", fillColor: area?.color ?? "#176b69", fillOpacity: 1 }}><Tooltip>{record.nombre} · <AreaLabel area={area} /></Tooltip></CircleMarker>;
       })}
       {mode === "analizar" && <TemporaryZones zones={zones} selectedId={selectedZoneId} onError={onAnalysisError} onSelect={onSelectZone} onRemove={onRemoveZone} />}
-      <MapViewport scope={scope} selectedId={mode === "explorar" ? selectedId : null} boundaries={boundaries} target={target} />
+      {toolOverlay?.points.map(([longitude, latitude], index) =>
+        <CircleMarker key={index} center={[latitude, longitude]} radius={9} pmIgnore snapIgnore
+          pathOptions={{ color: "#ffffff", weight: 2, fillColor: "#714418", fillOpacity: 1 }}>
+          <Tooltip>{toolOverlay.points.length === 1 ? "Punto consultado" : index === 0 ? "Punto inicial" : "Punto final"}</Tooltip>
+        </CircleMarker>)}
+      <MapPointPicker onPick={onPick} />
+      <MapViewport scope={scope} selectedId={mode === "explorar" ? selectedId : null} boundaries={boundaries} target={target} temporaryTarget={toolOverlay?.target} />
     </MapContainer>
     {error && <p className="map-status" role="status">Límites comunales no disponibles. <button type="button" onClick={() => { setError(false); setAttempt(attempt + 1); }}>Reintentar límites</button></p>}
     {tileError && <p className="map-status" role="status">No se pudo cargar parte del mapa base de OpenStreetMap.</p>}

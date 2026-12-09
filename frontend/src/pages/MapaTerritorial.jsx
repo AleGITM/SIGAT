@@ -29,8 +29,12 @@ export default function MapaTerritorial() {
   const navigate = useNavigate();
   const { zones } = useAnalysisZones();
   const [target, setTarget] = useState(null);
+  const [mapPick, setMapPick] = useState(null);
+  const [toolOverlay, setToolOverlay] = useState(null);
   const [navigationVersion, setNavigationVersion] = useState(0);
   const toolContext = useMemo(() => ({ location, navigationVersion }), [location, navigationVersion]);
+  const activePick = mapPick?.context === toolContext ? mapPick : null;
+  const activeOverlay = toolOverlay?.context === toolContext ? toolOverlay : null;
   const [analysisError, setAnalysisError] = useState("");
   const mapRef = useRef(null);
   const pickerRef = useRef(null);
@@ -98,11 +102,21 @@ export default function MapaTerritorial() {
     mapRef.current?.focus({ preventScroll: true });
   };
   const changeMode = (nextMode) => {
+    setMapPick(null);
     if (mode === nextMode) return;
     setTarget(null);
     setAnalysisError("");
     setFilter("modo", nextMode === "analizar" ? nextMode : null, { replace: false, state: null });
   };
+  function pickOnMap(callback) {
+    setMapPick({ context: toolContext, callback });
+    mapRef.current?.scrollIntoView({ block: "nearest" });
+  }
+  function markToolPoints(points) {
+    setToolOverlay(points.length ? {
+      context: toolContext, points, target: points.length === 1 ? { point: points[0] } : null,
+    } : null);
+  }
   const selectZone = (id) => setFilter("zona", id);
   const removeZone = (id) => {
     try {
@@ -124,13 +138,15 @@ export default function MapaTerritorial() {
       <div className="regional-map-panel">
         <div className="regional-map-toolbar"><div className="map-modes" role="group" aria-label="Modo del mapa"><button type="button" aria-pressed={mode === "explorar"} onClick={() => changeMode("explorar")}>Explorar</button><button type="button" aria-pressed={mode === "analizar"} onClick={() => changeMode("analizar")}>Analizar zona</button></div><button className="ws-button ws-secondary" type="button" onClick={showRegion}><Maximize2 size={15} aria-hidden="true" />Ver región completa</button></div>
         <div className="regional-map-frame" ref={mapRef} tabIndex={-1} role="region" aria-label="Mapa interactivo de las comunas de O’Higgins">
-          <Suspense fallback={<div className="regional-map-loading" role="status">Cargando el mapa territorial…</div>}><RegionalMap municipalities={municipalities} selectedId={selectedCut} scope={scope} target={activeTarget} onSelect={select} mode={mode} locatedRecords={locatedRecords} areas={data.areas} zones={zones} selectedZoneId={selectedZone?.id} onAnalysisError={setAnalysisError} onSelectZone={selectZone} onRemoveZone={removeZone} /></Suspense>
+          <Suspense fallback={<div className="regional-map-loading" role="status">Cargando el mapa territorial…</div>}><RegionalMap municipalities={municipalities} selectedId={selectedCut} scope={scope} target={activeTarget} onSelect={select} mode={mode} locatedRecords={locatedRecords} areas={data.areas} zones={zones} selectedZoneId={selectedZone?.id} onAnalysisError={setAnalysisError} onSelectZone={selectZone} onRemoveZone={removeZone} toolOverlay={activeOverlay}
+            onPick={activePick && ((point) => { setMapPick(null); activePick.callback(point); })} /></Suspense>
         </div>
         <AreaLegend areas={areasOnMap} />
         {analysisError && <p className="map-status" role="alert">{analysisError}</p>}
       </div>
       <aside className="territorial-browser" aria-label="Catálogo y ficha de municipalidades">
-        <TerritorialTools context={toolContext} zones={zones} selectedZone={selectedZone}
+        <TerritorialTools context={toolContext} zones={zones} selectedZone={selectedZone} picking={Boolean(activePick)}
+          onPick={pickOnMap} onCancelPick={() => setMapPick(null)} onMarkPoints={markToolPoints}
           onDraw={() => { changeMode("analizar"); mapRef.current?.scrollIntoView({ block: "nearest" }); }}
           onSelectCommune={(cut) => {
             if (mode === "explorar") return select(cut);
