@@ -330,7 +330,7 @@ test("las solicitudes, el historial y la lectura se conservan entre sesiones del
   await staff.waitForText("Solicitar modificación de recurso");
   await setField(staff, "dialog textarea[maxlength='4000']", "Corregir el nombre del recurso.");
   await clickText(staff, "dialog button", submitLabel);
-  await staff.waitForText("Revisa los valores de la propuesta");
+  await staff.waitForText("La solicitud no contiene cambios efectivos");
   assert.equal(await staff.evaluate('document.querySelector("dialog textarea[maxlength=\'4000\']").value'), "Corregir el nombre del recurso.");
   await setField(staff, "dialog input[maxlength='160']", revised);
   await clickText(staff, "dialog button", submitLabel);

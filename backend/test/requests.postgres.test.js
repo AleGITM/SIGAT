@@ -103,6 +103,28 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   const review = (id, aprobada, cookie = admin, status = 200) => call(`/solicitudes/${id}/resolucion`, {
     cookie, method: "PATCH", body: { aprobada, resolucion: "Resultado de verificación" }, status,
   });
+  const ubicacion = { tipo: "propuesta", latitud: -34.586, longitud: -70.99 };
+  const proyectoUbicado = await create("proyectos", {
+    nombre: "Proyecto con coordenadas declaradas", comunaId: "06301", categoria_id: 1,
+    subareaId: "infra-equipamiento", anio: 2096, prioridad: "Media", presupuesto: 2000,
+    estado: "En formulación", ubicacion,
+  });
+  assert.equal((await row("proyectos", proyectoUbicado.id)).ubicacion, null);
+  const incompatible = { ...ubicacion, latitud: -34.170, longitud: -70.740 };
+  const wrongCommune = await call("/recursos", {
+    cookie: staff, method: "POST", status: 422, headers: { "Idempotency-Key": randomUUID() },
+    body: { ...fields, ubicacion: incompatible },
+  });
+  assert.equal(wrongCommune.code, "INVALID_RECORD_FIELD");
+  assert.equal(wrongCommune.details[0].field, "latitud");
+  await call("/recursos", {
+    cookie: staff, method: "POST", status: 400, headers: { "Idempotency-Key": randomUUID() },
+    body: { ...fields, ubicacion: { ...ubicacion, verificada: true } },
+  });
+  const wrongProposal = await submitRequest("recursos", resource, {
+    ...fields, ubicacion: incompatible,
+  }, { status: 422 });
+  assert.equal(wrongProposal.code, "INVALID_RECORD_FIELD");
   await call("/solicitudes", { status: 401 });
   assert.deepEqual(await requests(reader), []);
   await call("/usuarios", { cookie: reader, status: 403 });
@@ -258,5 +280,30 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   assert.equal(totals.monto, "9007199254740993");
   assert.equal((await create("recursos", fields, newStaff, key)).id, resource.id);
   await assert.rejects(pool.query("DELETE FROM sigat.altas_inversion"), { code: "42501" });
+  const baseProyectoUbicado = { nombre: proyectoUbicado.nombre, comunaId: "06301", categoria_id: 1,
+    subareaId: "infra-equipamiento", anio: 2096, prioridad: "Media", presupuesto: 2000,
+    estado: "En formulación" };
+  const observed = await submitRequest("proyectos", proyectoUbicado, {
+    ...baseProyectoUbicado, ubicacion: { ...ubicacion, verificada: true },
+  }, { cookie: newStaff, status: 400 });
+  assert.equal(observed.details[0].field, "ubicacion");
+  const expectedNoChanges = await submitRequest("proyectos", proyectoUbicado, {
+    ...baseProyectoUbicado, ubicacion,
+  }, { cookie: newStaff, status: 422 });
+  assert.equal(expectedNoChanges.code, "NO_EFFECTIVE_CHANGES");
+  const competing = await Promise.all(["-70.989", "-70.988"].map((longitud) =>
+    submitRequest("proyectos", proyectoUbicado, {
+      ...baseProyectoUbicado, ubicacion: { ...ubicacion, longitud: Number(longitud) },
+    }, { cookie: newStaff, status: null })));
+  assert.deepEqual(competing.map((result) => result.response.status).sort(), [201, 409]);
+  await review(competing.find((result) => result.response.status === 201).data.id, false);
+  const removal = await submitRequest("proyectos", proyectoUbicado, {
+    ...baseProyectoUbicado, ubicacion: null,
+  }, { cookie: newStaff });
+  await review(removal.data.id, true);
+  const withoutLocation = (await requests(newStaff)).find((item) => item.id === removal.data.id);
+  assert.ok(withoutLocation.original.ubicacion);
+  assert.equal(withoutLocation.aplicado.ubicacion, null);
+  assert.equal(withoutLocation.aplicado.version, proyectoUbicado.version + 1);
   await assert.rejects(pool.query("DELETE FROM sigat.solicitudes_inversion"), { code: "42501" });
 });

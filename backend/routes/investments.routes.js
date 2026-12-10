@@ -40,9 +40,7 @@ function validateProposal(input) {
     return;
   }
   const rules = input.kind === "recursos" ? contracts.resource : contracts.project;
-  fields(input.campos, { ...rules, ubicacion: optional((value) => value && value.tipo === "propuesta"
-    && Number.isFinite(value.latitud) && Number.isFinite(value.longitud)
-    && typeof value.fuente === "string" && value.fuente.length <= 2048) }, "Datos de la propuesta");
+  fields(input.campos, { ...rules, ubicacion: contracts.locationChange }, "Datos de la propuesta");
   validateDateOrder(input.campos);
 }
 

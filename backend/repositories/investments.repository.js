@@ -6,6 +6,7 @@ const errors = {
   P0002: [404, "NOT_FOUND", "El registro solicitado no está disponible"],
   SG409: [409, "REQUEST_CONFLICT", "El registro está cancelado o ya tiene una solicitud pendiente o resuelta"],
   SG410: [409, "OPERATION_KEY_CONFLICT", "La clave de esta operación ya fue usada con otros datos"],
+  SG503: [503, "GEO_UNAVAILABLE", "La cartografía comunal vigente no está disponible"],
   SG412: [409, "STALE_RECORD", "El registro cambió. Revisa su estado antes de continuar"],
   "23505": [409, "DUPLICATE_REQUEST", "Ya existe una operación sobre este registro"],
   "23503": [422, "INVALID_REFERENCE", "Revisa la comuna, el área, la subárea o la zona seleccionada"],
@@ -21,11 +22,16 @@ const fieldConstraints = {
   proyectos_comuna_cut_fkey: ["comunaId", "Selecciona una comuna válida"],
   inversion_area: ["categoria_id", "Selecciona un área disponible"],
   inversion_subarea: ["subareaId", "Selecciona una subárea disponible para esta área"],
+  inversion_ubicacion_comuna: ["latitud", "La ubicación no pertenece a la comuna declarada. Elige un punto compatible o indica expresamente que deseas retirar la ubicación"],
+  inversion_ubicacion_formato: ["latitud", "Ingresa coordenadas WGS 84 y un enlace válido si informas una fuente"],
   inversion_zona: ["zona_id", "Selecciona una zona disponible para esta comuna"],
   proyecto_orden_fechas: ["fechaTermino", "Debe ser igual o posterior a la fecha de inicio"],
 };
 
 function mapError(error) {
+  if (error.constraint === "inversion_sin_cambios") {
+    return new HttpError(422, "NO_EFFECTIVE_CHANGES", "La solicitud no contiene cambios efectivos");
+  }
   const invalidField = fieldConstraints[error.constraint];
   if (invalidField) {
     const [field, issue] = invalidField;
@@ -63,10 +69,11 @@ function createInvestmentsRepository(pool) {
         FROM sigat_api.resumen(NULL,NULL,NULL,NULL,'anual') t),'[]')
     ) AS data`),
     create: (session, key, kind, input) => call(
-      "SELECT sigat_api.alta_inversion($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb) AS data",
+      "SELECT sigat_api.alta_inversion($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15::jsonb) AS data",
       [session,key,kind,input.nombre,input.descripcion ?? "",input.comunaId,input.categoria_id,input.subareaId,input.anio,
         input.prioridad,input.monto_asignado ?? input.presupuesto,input.zona_id ?? null,input.estado ?? null,
-        kind === "proyectos" ? { fechaInicio:input.fechaInicio ?? null, fechaTermino:input.fechaTermino ?? null } : null]),
+        kind === "proyectos" ? { fechaInicio:input.fechaInicio ?? null, fechaTermino:input.fechaTermino ?? null } : null,
+        input.ubicacion ?? null]),
     readRequests: async (session) => (await query("SELECT * FROM sigat_api.leer_solicitudes_inversion($1) AS data", [session])).map((row) => row.data),
     createRequest: (session, key, input) => call("SELECT sigat_api.enviar_solicitud_inversion($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) AS data",
       [session,key,input.kind,input.registroId,input.tipo,input.version,input.justificacion,input.campos ?? null,input.correccionSugerida ?? null,input.revisionOrigenId ?? null]),

@@ -26,6 +26,17 @@ const resourceQuery = { ...list, zona: o(positive), estado: o(oneOf("Activo", "C
 const projectQuery = { ...list, estado: o(projectStatus) };
 
 
+function location(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)
+    || Object.keys(value).some((key) => !["tipo", "latitud", "longitud", "fuente"].includes(key))
+    || value.tipo !== "propuesta" || !Number.isFinite(value.latitud) || Math.abs(value.latitud) > 90
+    || !Number.isFinite(value.longitud) || Math.abs(value.longitud) > 180) return false;
+  if (value.fuente == null) return true;
+  if (typeof value.fuente !== "string" || value.fuente.length > 2048 || /\s/.test(value.fuente)) return false;
+  try { return ["http:", "https:"].includes(new URL(value.fuente).protocol) && /^https?:\/\//.test(value.fuente); }
+  catch { return false; }
+}
+
 const record = {
   nombre: r(text(160)),
   descripcion: o((value) => typeof value === "string" && value.length <= 10000),
@@ -34,9 +45,11 @@ const record = {
   subareaId: r((value) => typeof value === "string" && /^[a-z0-9-]{1,80}$/.test(value)),
   anio: r(integer(1900, 2100)),
   prioridad: r(priority),
+  ubicacion: o(location),
 };
 
 module.exports = {
+  locationChange: o((value) => value === null || location(value)),
   officialId, communeParams, districtParams, userParams, subareaParams, resourceQuery, projectQuery,
   login: { email: r((value) => text(254)(value) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())), password: r(validPassword) },
   municipalityQuery: { buscar: o(text(160)), provincia: o(oneOf("Cachapoal", "Cardenal Caro", "Colchagua")) },
