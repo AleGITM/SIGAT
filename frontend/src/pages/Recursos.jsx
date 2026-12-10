@@ -22,8 +22,8 @@ export default function Recursos() {
   const [selection, setSelected] = useState(null);
 
   const availableKinds = ["recursos", "proyectos"].filter((type) => data[type].length > 0);
-  const requestedKind = params.get("vista") === "proyectos" ? "proyectos" : "recursos";
-  const kind = data[requestedKind].length ? requestedKind : availableKinds[0] ?? requestedKind;
+  const requestedKind = params.get("vista");
+  const kind = ["recursos", "proyectos"].includes(requestedKind) ? requestedKind : availableKinds[0] ?? "recursos";
   const isResource = kind === "recursos";
   const selectedKind = selection?.kind ?? kind;
   const selected = data[selectedKind].find((item) => selection ? item.id === selection.id : String(item.id) === params.get("registro"));
@@ -45,16 +45,19 @@ export default function Recursos() {
   };
   return <section className="sigat-workspace">
     <ModuleHeader eyebrow="Consulta territorial" title="Recursos y proyectos" />
-    {availableKinds.length > 1 && <nav className="ws-tabs" aria-label="Tipo de consulta">
+    <nav className="ws-tabs" aria-label="Tipo de consulta">
       <Link to={tabUrl("recursos")} aria-current={isResource ? "page" : undefined}>Recursos</Link>
       <Link to={tabUrl("proyectos")} aria-current={!isResource ? "page" : undefined}>Proyectos</Link>
-    </nav>}
-    {availableKinds.length > 0 && <RecordFilters {...{ kind, records, params, setFilters, clearFilters }} areas={data.areas} zonas={data.zonas} areaKey="categoria" showZone />}
-    {availableKinds.length > 0 && <p className="ws-summary" role="status">{matching.length} de {records.length} registros
+    </nav>
+    {records.length > 0 && <RecordFilters {...{ kind, records, params, setFilters, clearFilters }} areas={data.areas} zonas={data.zonas} areaKey="categoria" showZone />}
+    {matching.length > 0 && <p className="ws-summary" role="status">{matching.length} de {records.length} registros
       {currentTotal > 0 && <> · {isResource ? "Monto vigente" : "Presupuesto vigente"} <strong>{money.format(currentTotal)}</strong></>}
       {currentTotal !== total && <> · Total histórico de la selección <strong>{money.format(total)}</strong></>}
     </p>}
-    <DataTable caption={isResource ? "Recursos territoriales" : "Proyectos municipales"} rows={rows} empty={availableKinds.length > 0 && <FilteredEmpty onClear={clearFilters} />} columns={[
+    <DataTable caption={isResource ? "Recursos territoriales" : "Proyectos municipales"} rows={rows} empty={!data.portfolioLoading && !data.portfolioError && (
+      records.length ? <FilteredEmpty onClear={clearFilters} />
+        : <p className="ws-empty" role="status">{isResource ? "Todavía no hay recursos registrados." : "Todavía no hay proyectos registrados."}</p>
+    )} columns={[
       { label: isResource ? "Recurso" : "Proyecto", render: (item) => <strong>{item.nombre}</strong> },
       { label: "Comuna", render: (item) => communeName(item.comunaId) },
       { label: "Área", render: (item) => <AreaLabel areas={data.areas} id={item.categoria_id} /> },

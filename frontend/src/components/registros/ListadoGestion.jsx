@@ -14,7 +14,7 @@ import { localZoneLabel } from "../../services/localZones";
 import { RecordFilters, RecordPagination } from "./RecordQueryControls";
 import { recordListing } from "./recordListing";
 
-export default function ListadoGestion({ kind, records, areas, zonas, user, message, loading, onCreate, onModify, editBlockReason, renderStatus, renderActions, originReview, children }) {
+export default function ListadoGestion({ kind, records, areas, zonas, user, message, loading, readError, onCreate, onModify, editBlockReason, renderStatus, renderActions, originReview, children }) {
   const { params, setFilter, setFilters, resetFilters } = useRouteFilters(`gestion-${kind}`);
   const { key: locationKey } = useLocation();
   const [explicitModal, setModal] = useState(null);
@@ -61,7 +61,7 @@ export default function ListadoGestion({ kind, records, areas, zonas, user, mess
     </ModuleHeader>
     {message && <p className="ws-feedback" role="status">{message}</p>}
     {children}
-    {records.length === 0 && !loading && <p className="ws-empty" role="status">No hay registros disponibles.</p>}
+    {records.length === 0 && !loading && !readError && <p className="ws-empty" role="status">{isResource ? "Todavía no hay recursos registrados." : "Todavía no hay proyectos registrados."}</p>}
     {records.length > 0 && <>
       <RecordFilters {...{ kind, records, areas, zonas, params, setFilters, clearFilters }} areaKey="area" showZone />
       <p className="ws-summary" role="status">{matching.length} de {records.length} registros{user?.role === ROLES.FUNCIONARIO ? ` · Edición limitada a ${communeName(user.comunaId)}` : ""}</p>

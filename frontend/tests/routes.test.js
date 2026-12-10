@@ -27,12 +27,12 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     const { PortfolioContext } = await server.ssrLoadModule("/src/context/portfolioState.js");
     const { demoData } = await server.ssrLoadModule("/tests/fixtures/demoData.js");
     const portfolio = { ...demoData, solicitudes: [], portfolioLoading: false, requestsLoading: false };
-    function routeTree(path, user, component, loading) {
+    function routeTree(path, user, component, loading, data = portfolio) {
       const value = { user, loading, hasPermission: (permission) => hasPermission(user, permission) };
-      return React.createElement(MemoryRouter, { initialEntries: [path] }, React.createElement(AuthContext.Provider, { value }, React.createElement(PortfolioContext.Provider, { value: portfolio }, React.createElement(component))));
+      return React.createElement(MemoryRouter, { initialEntries: [path] }, React.createElement(AuthContext.Provider, { value }, React.createElement(PortfolioContext.Provider, { value: data }, React.createElement(component))));
     }
-    async function render(path, user, component = App, loading = false) {
-      const tree = routeTree(path, user, component, loading);
+    async function render(path, user, component = App, loading = false, data = portfolio) {
+      const tree = routeTree(path, user, component, loading, data);
       if (component !== App) return renderToStaticMarkup(tree);
       const { prelude } = await prerender(tree);
       return new Response(prelude).text();
@@ -118,8 +118,10 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
       }
     }
     const login = await render("/login?next=%2Freportes", null);
-    for (const texto of ["Correo electrónico", "Contraseña", "Continuar como invitado", "Ingresa con tu cuenta de SIGAT"]) assert.ok(login.includes(texto));
+    for (const texto of ["Correo electrónico", "Contraseña", "Continuar como invitado", "Iniciar sesión"]) assert.ok(login.includes(texto));
     assert.ok(!login.includes("<select"));
+    assert.equal((login.match(/>SIGAT</g) ?? []).length, 1);
+    assert.equal((login.match(/<button[^>]*class="login-guest"[^>]*>Continuar como invitado<\/button>/g) ?? []).length, 1);
     const checkingSession = await render("/reportes", null, App, true);
     assert.ok(checkingSession.includes("Comprobando sesión"));
     assert.ok(!checkingSession.includes("Evolución anual"));
@@ -186,6 +188,15 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
       assert.ok(!emptyDashboard.includes("<canvas"));
       assert.ok(!emptyDashboard.includes('class="dash-panel"'));
     }
+    const emptyPortfolio = { ...portfolio, recursos: [], proyectos: [] };
+    for (const [path, message] of [["/", "Todavía no hay recursos ni proyectos registrados."],
+      ["/recursos", "Todavía no hay recursos registrados."], ["/recursos?vista=proyectos", "Todavía no hay proyectos registrados."]]) {
+      assert.ok((await render(path, null, App, false, emptyPortfolio)).includes(message));
+      const failed = await render(path, null, App, false, { ...emptyPortfolio, portfolioError: "API no disponible" });
+      assert.ok(failed.includes("API no disponible"));
+      assert.ok(!failed.includes(message));
+    }
+    assert.ok((await render("/?comuna=06102", null)).includes("No hay coincidencias"));
     const reportsWithoutMatches = await render("/reportes?comuna=06102", { role: ROLES.CONSULTOR });
     assert.ok(reportsWithoutMatches.includes("No hay coincidencias"));
     for (const fragment of ["$0", "<canvas", "report-indicators", "Detalle anual", "Trimestral"]) assert.ok(!reportsWithoutMatches.includes(fragment), fragment);

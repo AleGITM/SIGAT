@@ -73,8 +73,12 @@ function ConventionalReports({ route }) {
       {comparar && <label>Comparar con<select value={comparar} onChange={(event) => setFilter("comparar", event.target.value)}>{comparisonYears.map((year) => <option key={year}>{year}</option>)}</select></label>}
       <button className="ws-button ws-secondary" type="button" onClick={clearFilters}>Limpiar filtros</button>
     </form>}
-    {filters.zona === "sin-zona" && <p className="ws-note">{unassignedZoneScope}</p>}
-    {hasRecords && !annual.length && <FilteredEmpty onClear={clearFilters} />}
+    {hasRecords && filters.zona === "sin-zona" && <p className="ws-note">{unassignedZoneScope}</p>}
+    {!data.portfolioLoading && !data.portfolioError && !annual.length && (
+      hasRecords ? <FilteredEmpty onClear={clearFilters} />
+        : <p className="ws-empty" role="status">{data.recursos.length || data.proyectos.length
+          ? "No hay inversiones vigentes." : "Todavía no hay recursos ni proyectos registrados."}</p>
+    )}
     {hasIndicators && <div className="report-indicators" aria-live="polite" aria-atomic="true">
       {report.current?.monto > 0 && <dl><dt>Asignación · {anio}</dt><dd>{money.format(report.current.monto)}</dd></dl>}
       {report.current?.presupuesto > 0 && <dl><dt>Presupuesto de proyectos · {anio}</dt><dd>{money.format(report.current.presupuesto)}</dd></dl>}

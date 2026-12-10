@@ -255,7 +255,7 @@ test("el funcionario solo edita su comuna desde el detalle y su borrador se prot
   const browser = await openChrome(t);
   const path = "/gestion/recursos";
   await browser.send("Page.navigate", { url: new URL(path, origin).href });
-  await browser.waitForText("Ingresa con tu cuenta de SIGAT.");
+  await waitFor(() => browser.evaluate('Boolean(document.querySelector("#login-email"))'), "El formulario de inicio de sesión no apareció");
   await browser.evaluate(`(() => {
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
     for (const [selector, value] of Object.entries({
@@ -311,11 +311,42 @@ const setField = (browser, selector, text) => browser.evaluate(`(() => {
 })()`);
 async function logIn(browser, account, next, site = environment) {
   await navigate(browser, `/login?next=${encodeURIComponent(next)}`, site.origin);
-  await browser.waitForText("Ingresa con tu cuenta de SIGAT.");
+  await waitFor(() => browser.evaluate('Boolean(document.querySelector("#login-email"))'), "El formulario de inicio de sesión no apareció");
   await setField(browser, "#login-email", `${account}@fixtures.invalid`);
   await setField(browser, "#login-password", site.password);
   await clickText(browser, "button.login-submit", "Iniciar sesión");
 }
+
+test("el acceso como invitado espera el resultado del inicio de sesión", { timeout: 45_000 }, async (t) => {
+  for (const valid of [true, false]) {
+    const browser = await openChrome(t);
+    await navigate(browser, "/login?next=%2Freportes");
+    await waitFor(() => browser.evaluate('Boolean(document.querySelector("#login-email"))'), "El formulario de inicio de sesión no apareció");
+    await browser.interceptResponse("/api/auth/login");
+    await setField(browser, "#login-email", "consultor@fixtures.invalid");
+    await setField(browser, "#login-password", valid ? environment.password : `${environment.password}-incorrecta`);
+    await clickText(browser, "button.login-submit", "Iniciar sesión");
+    const { requestId, responseStatusCode } = await browser.take("/api/auth/login");
+
+    assert.equal(responseStatusCode, valid ? 200 : 401);
+    assert.equal(await browser.evaluate('document.querySelector(".login-guest").disabled'), true);
+    await clickText(browser, ".login-guest", "Continuar como invitado");
+    assert.equal(await browser.evaluate("location.pathname"), "/login");
+
+    await browser.send("Fetch.continueResponse", { requestId });
+    await browser.send("Fetch.disable");
+    if (valid) {
+      await browser.waitForText("Cerrar sesión");
+      assert.equal(await browser.evaluate("location.pathname"), "/reportes");
+    } else {
+      await waitFor(() => browser.evaluate('Boolean(document.querySelector("#login-error"))'), "No apareció el rechazo de autenticación");
+      assert.equal(await browser.evaluate('document.querySelector(".login-guest").disabled'), false);
+      await clickText(browser, ".login-guest", "Continuar como invitado");
+      await browser.waitForText("Acceso público");
+      assert.equal(await browser.evaluate("location.pathname"), "/");
+    }
+  }
+});
 
 test("las solicitudes, el historial y la lectura se conservan entre sesiones del navegador", { timeout: 60_000 }, async (t) => {
   const staff = await openChrome(t);
@@ -649,7 +680,7 @@ test("la sesión conserva el acceso ante un corte breve y oculta las vistas priv
   await network(false);
   await browser.evaluate('window.dispatchEvent(new Event("online"))');
   await browser.waitForText("La sesión terminó.");
-  await browser.waitForText("Ingresa con tu cuenta de SIGAT.");
+  await waitFor(() => browser.evaluate('Boolean(document.querySelector("#login-email"))'), "El formulario de inicio de sesión no apareció");
 });
 
 test("recupera una sesión existente si falla su primera verificación", { timeout: 45_000 }, async (t) => {
@@ -701,7 +732,7 @@ test("foco y campana comparten la lectura sin conservar datos al cambiar de cuen
   assert.equal(await requestCount(), 1);
   await clickText(browser, "button", "Cerrar sesión");
   await waitFor(() => browser.evaluate(`!document.querySelector(".request-inbox-trigger")
-    && (document.body.innerText.includes("Acceso público") || document.body.innerText.includes("Ingresa con tu cuenta de SIGAT."))`),
+    && (document.body.innerText.includes("Acceso público") || Boolean(document.querySelector("#login-email")))`),
   "El cierre no retiró el contenido autenticado");
   assert.equal(await browser.evaluate('Boolean(document.querySelector(".request-inbox-trigger"))'), false);
   await logIn(browser, "consultor", "/gestion/solicitudes");

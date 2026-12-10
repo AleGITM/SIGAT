@@ -14,7 +14,7 @@ import { territorialRecords } from "../services/territorialAnalysis";
 import { buildDashboardAnalysis } from "../services/dashboardAnalysis";
 import { averageClp } from "../utils/clp";
 import { money } from "../utils/format";
-import { Badge, DataTable, ModuleHeader } from "../components/workspace/Workspace";
+import { Badge, DataTable, FilteredEmpty, ModuleHeader } from "../components/workspace/Workspace";
 import "../components/charts/InvestmentCharts.css";
 import "./Dashboard.css";
 
@@ -60,7 +60,12 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
     ...(graph === "distribucion" ? { cutout: "65%" } : { scales: { y: { beginAtZero: true, ticks: { precision: analysis.indicator === "registros" ? 0 : undefined, callback: (value) => new Intl.NumberFormat("es-CL", { notation: "compact" }).format(value) }, grid: { color: "#edf1f4" } }, x: { grid: { display: false } } } }),
   };
   const changeArea = (value) => { const next = new URLSearchParams(params); next.delete("categoria"); if (value) next.set("area", value); else next.delete("area"); resetFilters(next); };
-  const clear = () => { const next = new URLSearchParams(params); ["area", "categoria", "anio", "zona", "indicador", "vista", "grafico"].forEach((key) => next.delete(key)); resetFilters(next); };
+  const clear = () => {
+    const next = new URLSearchParams(params);
+    ["area", "categoria", "anio", "zona", "indicador", "vista", "grafico", "region"].forEach((key) => next.delete(key));
+    if (!territorial.length) next.delete("comuna");
+    resetFilters(next);
+  };
   const back = mapOrigin ?? (filters.comuna ? `/mapa?municipio=${encodeURIComponent(filters.comuna)}` : "/mapa");
   const resourceZones = new Set(analysis.resourceRecords.map((item) => item.zona_id).filter(Boolean)).size;
   return <section className="sigat-dashboard sigat-workspace" aria-label="Análisis territorial">
@@ -77,7 +82,7 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
       <button type="button" className="ws-button ws-secondary" onClick={clear}>Limpiar filtros</button>
       </>}
     </form>}
-    {(analysis.grouping === "zona" || filters.zona === "sin-zona") && <p className="ws-note">{unassignedZoneScope}</p>}
+    {analysis.records.length > 0 && (analysis.grouping === "zona" || filters.zona === "sin-zona") && <p className="ws-note">{unassignedZoneScope}</p>}
     {analysis.records.length > 0 ? <>
       <dl className="dash-summary" aria-label="Indicadores de la selección">
         {analysis.resourceRecords.length > 0 && <div><dt>Recursos</dt><dd>{analysis.resourceRecords.length}</dd></div>}
@@ -107,6 +112,10 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
         { label: "Monto", render: (item) => item.monto > 0 ? money.format(item.monto) : null },
       ]} /></section>
       <p className="dash-footnote">Cálculos sobre los registros vigentes de SIGAT.</p>
-    </> : territorial.length > 0 && <p className="dash-empty" role="status">No hay coincidencias. <button className="ws-text-button" type="button" onClick={clear}>Limpiar filtros</button></p>}
+    </> : !data.portfolioLoading && !data.portfolioError && (
+      regionalRecords.length > 0 ? <FilteredEmpty onClear={clear} />
+        : <p className="ws-empty" role="status">{data.recursos.length || data.proyectos.length
+          ? "No hay inversiones vigentes." : "Todavía no hay recursos ni proyectos registrados."}</p>
+    )}
   </section>;
 }

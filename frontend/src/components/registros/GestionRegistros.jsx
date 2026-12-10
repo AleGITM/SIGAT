@@ -11,7 +11,7 @@ import { changePermission } from "../../services/requestRules";
 
 export default function GestionRegistros({ kind }) {
   const { user } = useAuth();
-  const { [kind]: records, areas, zonas, solicitudes, createRecord, createRequest, portfolioLoading } = usePortfolio();
+  const { [kind]: records, areas, zonas, solicitudes, createRecord, createRequest, portfolioLoading, portfolioError } = usePortfolio();
   const [params] = useSearchParams();
   const [message, setMessage] = useState("");
   const [selected, setSelected] = useState(null);
@@ -36,7 +36,7 @@ export default function GestionRegistros({ kind }) {
 
   return <ListadoGestion
     {...{ kind, records, areas, zonas, user, message, originReview }}
-    loading={portfolioLoading}
+    loading={portfolioLoading} readError={portfolioError}
     onCreate={async (draft) => {
       await submitCreate(user.id, kind, investmentFields(kind, draft), createRecord);
       setMessage("Registro guardado.");
