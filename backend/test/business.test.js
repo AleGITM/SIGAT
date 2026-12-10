@@ -24,7 +24,7 @@ async function expect(request, path, options, status, code) {
   return body;
 }
 
-test("contratos públicos validan CUT, filtros y GeoJSON antes del 501", async (t) => {
+test("contratos públicos validan CUT, filtros y GeoJSON", async (t) => {
   const request = await serve(t, createApp({ config }));
   await expect(request, "/api/municipalidades/06301/registros", {}, 501, "NOT_IMPLEMENTED");
   await expect(request, "/api/municipalidades/6301", {}, 400, "VALIDATION_ERROR");
@@ -33,7 +33,7 @@ test("contratos públicos validan CUT, filtros y GeoJSON antes del 501", async (
   const path = "/api/dashboard/analisis-territorial";
   await expect(request, path, json("POST", { geometry: { type: "Polygon", coordinates: [[null, null, null, null]] } }), 400, "VALIDATION_ERROR");
   const geometry = { type: "Polygon", coordinates: [[[-71, -34], [-71.1, -34], [-71.1, -34.1], [-71, -34]]] };
-  await expect(request, path, json("POST", { geometry }), 501);
+  await expect(request, path, json("POST", { geometry }), 503, "GEO_UNAVAILABLE");
   await expect(request, path, json("POST", { geometry: { ...geometry, crs: { type: "name", properties: { name: "EPSG:3857" } } } }), 400);
   await expect(request, "/api/auth/login", { method: "POST", body: "texto" }, 415, "UNSUPPORTED_BODY");
   await expect(request, "/api/auth/login", json("POST", { email: "u@example.org", password: "x" }), 503);

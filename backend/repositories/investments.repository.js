@@ -51,6 +51,9 @@ function createInvestmentsRepository(pool) {
   const call = async (sql, args) => (await query(sql, args))[0].data;
   return {
     readAreas: (active) => call(`SELECT (${areaCatalog} WHERE $1::boolean IS NULL OR a.activa=$1) AS data`, [active]),
+    readPublicInvestment: (kind, id) => call(kind === "recursos"
+      ? "SELECT (SELECT to_jsonb(r) FROM sigat_api.recursos r WHERE r.id=$1 AND r.estado='Activo') AS data"
+      : "SELECT (SELECT to_jsonb(p) FROM sigat_api.proyectos p WHERE p.id=$1 AND p.estado<>'Cancelado') AS data", [id]),
     readPortfolio: () => call(`SELECT jsonb_build_object(
       'recursos', coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY r.id) FROM sigat_api.recursos r),'[]'),
       'proyectos', coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY p.id) FROM sigat_api.proyectos p),'[]'),

@@ -392,7 +392,8 @@ class Suite:
         assert self.execute("SELECT * FROM sigat_api.resumen(NULL,NULL,NULL,1,'zona');").endswith("|0|0")
         moved = json.loads(self.execute(self.save(admin, record_id=ids[0], version=2, cut="06101")))
         assert moved["version"] == 3 and moved["ubicacion"] is None
-        print("OK PostGIS, huecos, ubicaciones verificadas y agregados CLP exactos")
+        self.execute((DATABASE / "tests" / "regresion_v017.sql").read_text(encoding="utf-8"), role=None)
+        print("OK PostGIS, límites, equivalencia espacial, ubicaciones y agregados CLP exactos")
 
     def check_project_dates(self, admin, funcionario):
         request = self.save(funcionario, kind="proyectos", name="Proyecto con fechas")

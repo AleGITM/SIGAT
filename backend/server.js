@@ -7,7 +7,9 @@ async function start() {
   const pool = createPool(config.database);
   const authPool = config.identity ? createPool({ ...config.database, ...config.identity }) : null;
   const geoPool = createPool({ ...config.database, max: 2, application_name: "sigat_territorio" });
-  const app = createApp({ config, pool, authPool, geoPool });
+  const geoCancellationPool = createPool({ ...config.database, max: 2, connectionTimeoutMillis: 750,
+    application_name: "sigat_territorio_cancelacion" });
+  const app = createApp({ config, pool, authPool, geoPool, geoCancellationPool });
   const server = app.listen(config.port, config.host);
   let stopping = false;
 
@@ -28,7 +30,7 @@ async function start() {
       process.exitCode = 1;
     } finally {
       try {
-        await Promise.all([pool.end(), authPool?.end(), geoPool.end()]);
+        await Promise.all([pool.end(), authPool?.end(), geoPool.end(), geoCancellationPool.end()]);
       } catch (error) {
         console.error("Error al cerrar PostgreSQL:", error.code || error.name);
         process.exitCode = 1;

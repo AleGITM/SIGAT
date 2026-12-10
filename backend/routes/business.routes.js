@@ -66,7 +66,6 @@ function businessRoutes({ auth, records }) {
     [identify, authorize({ roles: [ROLES.ADMIN], permission: P.DELETE_RESOURCE })]);
 
   add("get", "/dashboard", "dashboard", { query: v.dashboardQuery });
-  add("post", "/dashboard/analisis-territorial", "análisis territorial", { query: v.dashboardQuery, body: v.spatialAnalysis });
   add("get", "/reportes", "reportes", { query: v.reportQuery }, [identify, permission(P.VIEW_REPORTS)]);
   return router;
 }

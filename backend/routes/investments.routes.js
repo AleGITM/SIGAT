@@ -1,7 +1,7 @@
 const express = require("express");
 const { authenticate, authorize, municipalScope } = require("../middleware/auth");
 const { HttpError, send } = require("../middleware/http");
-const { fields, validate, required, optional, text, integer, oneOf } = require("../validators/request");
+const { fields, validate, required, optional, text, integer, numeric, oneOf } = require("../validators/request");
 const { P, ROLES } = require("../config/permissions");
 const contracts = require("../validators/contracts");
 
@@ -61,6 +61,14 @@ function investmentsRoutes(auth, repo) {
     send(res, buscar ? areas.filter(({ nombre }) => nombre.toLowerCase().includes(buscar.toLowerCase())) : areas);
   });
   router.get("/inversiones", async (_req,res) => send(res,await repo.readPortfolio()));
+  router.get("/inversiones/:kind/:id", validate({ params: {
+    kind: required(oneOf(...kinds)), id: required(numeric(integer(1))),
+  } }), async (req, res) => {
+    const { kind, id } = req.input.params;
+    const record = await repo.readPublicInvestment(kind, id);
+    if (!record) throw new HttpError(404, "RECORD_NOT_FOUND", "La inversión vigente ya no está disponible");
+    send(res, record);
+  });
   router.get("/solicitudes", identify,member,privateResponse,async (req,res) => send(res,await repo.readRequests(req.sessionId)));
   router.post("/solicitudes",identify,member,privateResponse,validate({body:requestBody}),async (req,res) => {
     if (req.user.role === ROLES.CONSULTOR && req.input.body.tipo !== "revision") {

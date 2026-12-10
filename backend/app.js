@@ -11,7 +11,7 @@ const defaultRecords = require("./repositories/records.repository");
 const healthRoutes = require("./routes/health.routes");
 const { HttpError, notFound, handleError } = require("./middleware/http");
 
-function createApp({ config, pool, authPool, geoPool = pool, users = createUsersRepository(pool, authPool), records = defaultRecords }) {
+function createApp({ config, pool, authPool, geoPool = pool, geoCancellationPool, users = createUsersRepository(pool, authPool), records = defaultRecords }) {
   const app = express();
   app.disable("x-powered-by");
   app.use(cors({
@@ -23,7 +23,7 @@ function createApp({ config, pool, authPool, geoPool = pool, users = createUsers
   app.use(express.json({ limit: "256kb" }));
   app.use("/api", healthRoutes(pool));
   app.use("/api/municipalidades", municipalitiesRoutes(pool));
-  app.use("/api/territorio", geospatialRoutes(geoPool));
+  app.use("/api", geospatialRoutes(geoPool, geoCancellationPool));
   const auth = createAuthService({ config, users });
   if (typeof pool?.query === "function") app.use("/api", investmentsRoutes(auth, createInvestmentsRepository(pool)));
   app.use("/api", businessRoutes({ auth, records }));
