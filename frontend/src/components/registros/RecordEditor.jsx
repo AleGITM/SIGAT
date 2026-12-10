@@ -1,12 +1,16 @@
 import { AreaIcon } from "../areas/AreaIdentity";
-import { cloneElement, useId, useState } from "react";
+import { cloneElement, lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { communes } from "../../data/territory";
 import { ROLES } from "../../config/permissions";
 import { estadosProyecto, prioridades } from "../../data/recordCatalog";
 import useSubmission from "../../hooks/useSubmission";
+import { geospatial } from "../../services/geospatial";
+import { locationCoordinates } from "../../services/recordLocation";
 import FormDialog from "../workspace/FormDialog";
 import { hasDraftChanges } from "../../utils/formDraft";
 import { serverFieldErrors, validateRecordDraft } from "./recordForm";
+
+const TerritoryPointPicker = lazy(() => import("../territory/TerritoryPointPicker"));
 
 export default function RecordEditor({ kind, item, areas, zonas, user, onSave, onSaved, onClose, title }) {
   const resource = kind === "recursos";
@@ -15,7 +19,7 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
   const [initial] = useState(() => ({
     nombre: "", comunaId: staff ? user.comunaId : "", categoria_id: "", subareaId: "",
     zona_id: "", anio: new Intl.DateTimeFormat("es-CL", { year: "numeric", timeZone: "America/Santiago" }).format(new Date()), prioridad: "Media",
-    cambiarUbicacion: false, longitud: "", latitud: "", fuenteUbicacion: "",
+    cambiarUbicacion: false, retirarUbicacion: false, longitud: "", latitud: "", fuenteUbicacion: "",
     estado: resource ? "Activo" : "En formulación", monto_asignado: "", presupuesto: "", ...item,
     descripcion: item?.descripcion ?? "", fechaInicio: item?.fechaInicio ?? "", fechaTermino: item?.fechaTermino ?? "",
   }));
@@ -23,6 +27,31 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
   const [reason, setReason] = useState("");
   const [errors, setErrors] = useState({});
   const [confirmation, setConfirmation] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const pickerButton = useRef(null);
+  const [identified, setIdentified] = useState(null);
+  const [locationRevision, invalidateLocation] = useState(0);
+  const coordinates = draft.cambiarUbicacion ? locationCoordinates(draft) : null;
+  const longitude = coordinates?.[0];
+  const latitude = coordinates?.[1];
+  const declaredCommune = draft.comunaId;
+  const queryKey = coordinates?.join(",");
+  const location = identified?.revision === locationRevision && identified.key === queryKey
+    && identified.commune === declaredCommune ? identified : null;
+  const compatible = location?.result?.comunas.some(({ cut }) => cut === declaredCommune);
+  useEffect(() => {
+    if (longitude == null || latitude == null) return;
+    const request = { revision: locationRevision, key: [longitude, latitude].join(","), commune: declaredCommune };
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      geospatial.identify([longitude, latitude], controller.signal).then(
+        (result) => { if (!controller.signal.aborted) setIdentified({ ...request, result }); },
+        (error) => { if (!controller.signal.aborted) setIdentified({ ...request, error: error.message }); },
+      );
+    }, 250);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [longitude, latitude, declaredCommune, locationRevision]);
+
   const { busy, error, submit, unconfirmed } = useSubmission();
   const area = areas.find((entry) => entry.id === Number(draft.categoria_id));
   const subareas = (area?.subareas ?? []).filter((entry) => entry.activa
@@ -34,12 +63,17 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
   function update(name, value) {
     setConfirmation(false);
     setErrors({});
+    if (["latitud", "longitud", "comunaId", "cambiarUbicacion", "retirarUbicacion"].includes(name)
+      && value !== draft[name]) invalidateLocation((revision) => revision + 1);
+    if ((name === "cambiarUbicacion" && !value) || (name === "retirarUbicacion" && value)) setPicking(false);
     if (name === "justificacion") {
       setReason(value);
       return;
     }
     setDraft((current) => ({
       ...current, [name]: value,
+      ...(name === "cambiarUbicacion" && value && { retirarUbicacion: false }),
+      ...(name === "retirarUbicacion" && value && { cambiarUbicacion: false }),
       ...(name === "categoria_id" && { subareaId: "" }),
       ...(name === "comunaId" && zonas.some((zone) => zone.id === Number(current.zona_id)
         && zone.comunaId && zone.comunaId !== value) && { zona_id: "" }),
@@ -64,6 +98,9 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
     if (unconfirmed) return submit();
     const form = event.currentTarget;
     const localErrors = validateRecordDraft(draft, { resource, original: item, reason, subareas, availableZones, form });
+    if (compatible === false && draft.comunaId) {
+      localErrors.latitud = "La ubicación no pertenece a la comuna declarada.";
+    }
     setErrors(localErrors);
     if (Object.keys(localErrors).length) {
       form.elements.namedItem(Object.keys(localErrors)[0])?.focus();
@@ -113,15 +150,49 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
           {field("fechaTermino", "Fecha de término", <input type="date" max="9999-12-31" />)}
         </>}
       </fieldset>
-      {item && <fieldset disabled={busy || unconfirmed} className="ws-form-group ws-full"><legend>Ubicación propuesta</legend>
-        <label className="ws-checkbox ws-full"><input type="checkbox" checked={draft.cambiarUbicacion} onChange={(event) => update("cambiarUbicacion", event.target.checked)} />Proponer un cambio de ubicación</label>
+      <fieldset disabled={busy || unconfirmed} className="ws-form-group ws-full"><legend>Ubicación geográfica opcional</legend>
+        <label className="ws-checkbox ws-full"><input type="checkbox" checked={draft.cambiarUbicacion}
+          onChange={(event) => update("cambiarUbicacion", event.target.checked)} />
+          {item ? "Proponer un cambio de ubicación" : "Agregar una ubicación"}
+        </label>
+        {item && <>
+          <label className="ws-checkbox ws-full"><input type="checkbox" checked={draft.retirarUbicacion}
+            onChange={(event) => update("retirarUbicacion", event.target.checked)} />Retirar la ubicación existente</label>
+          {item.comunaId !== declaredCommune && !draft.retirarUbicacion && !draft.cambiarUbicacion &&
+            <p className="ws-note ws-full">Si existe una ubicación, se comprobará con la comuna de destino.</p>}
+        </>}
         {draft.cambiarUbicacion && <>
           {field("latitud", "Latitud", <input type="number" min="-90" max="90" step="any" />, { required: true })}
           {field("longitud", "Longitud", <input type="number" min="-180" max="180" step="any" />, { required: true })}
-          {field("fuenteUbicacion", "Enlace de la fuente", <input type="url" maxLength={2048} />, { required: true, wide: true })}
-          <p className="ws-note ws-full">La ubicación propuesta quedará sin verificar.</p>
+          {field("fuenteUbicacion", "Enlace de la fuente (opcional)", <input type="url" maxLength={2048} />, { wide: true })}
+          <div className="ws-full"><button ref={pickerButton} type="button" className="ws-button ws-secondary"
+            aria-expanded={picking} onClick={() => setPicking((open) => !open)}>{picking ? "Cerrar mapa" : "Elegir en el mapa"}</button></div>
+          {picking && <Suspense fallback={<p className="ws-note ws-full" role="status">Cargando el mapa…</p>}>
+            <TerritoryPointPicker coordinates={coordinates} onPick={([longitud, latitud]) => {
+              invalidateLocation((revision) => revision + 1);
+              setDraft((current) => ({ ...current, latitud: String(latitud), longitud: String(longitud) }));
+              setErrors({});
+              setConfirmation(false);
+              setPicking(false);
+              pickerButton.current?.focus();
+            }} />
+          </Suspense>}
+          {queryKey && <div className="ws-full" aria-live="polite">
+            {!location && <p className="ws-note">Identificando comuna y provincia…</p>}
+            {location?.error && <p className="ws-error">No se pudo consultar la cartografía en este momento. La ubicación se comprobará al guardar.</p>}
+            {location?.result && <>
+              {location.result.comunas.length ? <ul>
+                {location.result.comunas.map(({ cut, nombre, provincia }) => <li key={cut}>{nombre} · Provincia de {provincia.nombre}</li>)}
+              </ul> : <p className="ws-error">El punto está fuera de la cobertura cartográfica vigente.</p>}
+              {draft.comunaId && compatible === false && location.result.comunas.length > 0 && <p className="ws-error">La ubicación no pertenece a la comuna declarada.</p>}
+              {compatible && <p className="ws-location-compatible">{location.result.estado === "limite_compartido"
+                ? "Límite compartido compatible con la comuna declarada." : "Ubicación compatible con la comuna declarada."}</p>}
+            </>}
+          </div>}
+          <p className="ws-note ws-full">{item ? "Un cambio efectivo de ubicación quedará sin verificar al aprobarse."
+            : "Las coordenadas se guardarán sin verificar."}</p>
         </>}
-      </fieldset>}
+      </fieldset>
       {item && field("justificacion", "Justificación de la modificación", <textarea maxLength={4000} disabled={busy || unconfirmed} />, { required: true, wide: true })}
       {Object.keys(errors).length > 0 && <p className="ws-error ws-full" role="alert">Revisa los campos indicados.</p>}
       {error && <p className="ws-error ws-full" role="alert">{error}</p>}

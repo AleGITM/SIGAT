@@ -1,3 +1,5 @@
+import { locationCoordinates, proposedLocation } from "../../services/recordLocation.js";
+
 const validDate = (value) => {
   if (!/^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return false;
   const date = new Date(value);
@@ -24,6 +26,13 @@ export function validateRecordDraft(draft, { resource, original, reason, subarea
     }
     if (!errors.fechaInicio && !errors.fechaTermino && draft.fechaInicio && draft.fechaTermino && draft.fechaTermino < draft.fechaInicio) {
       errors.fechaTermino = "Debe ser igual o posterior a la fecha de inicio.";
+    }
+  }
+  if (draft.cambiarUbicacion) {
+    if (!locationCoordinates(draft)) errors.latitud ||= "Ingresa coordenadas dentro del rango WGS 84.";
+    else {
+      try { proposedLocation(draft); }
+      catch (error) { errors.fuenteUbicacion = error.message; }
     }
   }
   if (original && !reason.trim()) errors.justificacion = "Justifica la modificación.";

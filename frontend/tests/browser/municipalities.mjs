@@ -780,3 +780,120 @@ test("la leyenda del mapa identifica las áreas de las inversiones con puntos ve
     "El punto enfocado no mostró el icono de su área");
   assert.deepEqual(await categories(), ["Áreas verdes y espacios públicos"]);
 });
+
+test("un alta con ubicación identifica la comuna y excluye una ubicación incompatible", { timeout: 60000 }, async (t) => {
+  const browser = await openChrome(t);
+  const name = "Proyecto con ubicación informada";
+  await logIn(browser, "funcionario", "/gestion/proyectos");
+  await browser.waitForText("Gestión de proyectos");
+  await waitFor(() => browser.evaluate('Array.from(document.querySelectorAll("button")).some((button) => button.textContent === "Registrar proyecto" && !button.disabled)'), "El alta no quedó disponible");
+  await clickText(browser, "button", "Registrar proyecto");
+  await setField(browser, 'dialog [name="nombre"]', name);
+  await setField(browser, 'dialog [name="categoria_id"]', "2");
+  await setField(browser, 'dialog [name="subareaId"]', "espacios-plazas");
+  await setField(browser, 'dialog [name="presupuesto"]', "1000");
+  await browser.evaluate('Array.from(document.querySelectorAll("dialog label")).find((label) => label.textContent.includes("Agregar una ubicación")).querySelector("input").click()');
+  await clickText(browser, "dialog button", "Elegir en el mapa");
+  await browser.waitForText("Usar el centro del mapa");
+  await browser.evaluate(`(() => {
+    const map = document.querySelector(".ws-point-map");
+    const rect = map.getBoundingClientRect();
+    map.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: rect.left + rect.width / 2,
+      clientY: rect.top + rect.height / 2 }));
+  })()`);
+  assert.ok(await browser.evaluate('document.querySelector(\'dialog [name="latitud"]\').value !== ""'));
+  await setField(browser, 'dialog [name="longitud"]', "-70.740");
+  await setField(browser, 'dialog [name="latitud"]', "-34.170");
+  await browser.waitForText("Rancagua · Provincia de Cachapoal");
+  await clickText(browser, "dialog button", "Guardar registro");
+  await browser.waitForText("Revisa los campos indicados.");
+  assert.ok(await browser.evaluate('!document.querySelector("dialog").innerText.includes("Confirma el alta")'));
+  await setField(browser, 'dialog [name="longitud"]', "-70.990");
+  await setField(browser, 'dialog [name="latitud"]', "-34.586");
+  await browser.waitForText("San Fernando · Provincia de Colchagua");
+  await browser.waitForText("Ubicación compatible con la comuna declarada.");
+  await clickText(browser, "dialog button", "Guardar registro");
+  await browser.waitForText("Confirma el alta");
+  await clickText(browser, "dialog button", "Confirmar alta");
+  await browser.waitForText("Registro guardado.");
+  const record = await browser.evaluate(`fetch("/api/inversiones").then((r) => r.json())
+    .then(({ data }) => data.proyectos.find((item) => item.nombre === ${JSON.stringify(name)}))`, true);
+  assert.ok(record);
+  assert.equal(record.comunaId, "06301");
+  assert.equal(record.ubicacion, null);
+});
+
+test("selector en Chrome móvil, consultas consecutivas y cambio de CUT", { timeout: 65000 }, async (t) => {
+  const browser = await openChrome(t);
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await browser.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await logIn(browser, "admin", "/gestion/proyectos");
+  await browser.waitForText("Gestión de proyectos");
+  await waitFor(() => browser.evaluate('Array.from(document.querySelectorAll("button")).some((b) => b.textContent === "Registrar proyecto" && !b.disabled)'), "El alta no quedó disponible");
+  await clickText(browser, "button", "Registrar proyecto");
+  const lat = 'dialog [name="latitud"]', lon = 'dialog [name="longitud"]', cut = 'dialog [name="comunaId"]';
+  await setField(browser, cut, "06301");
+  await browser.evaluate('Array.from(document.querySelectorAll("dialog label")).find((label) => label.textContent.includes("Agregar una ubicación")).querySelector("input").click()');
+  await clickText(browser, "dialog button", "Elegir en el mapa");
+  await browser.waitForText("Usar el centro del mapa");
+  const [x,y] = await browser.evaluate(`(() => {
+    const map = document.querySelector(".ws-point-map");
+    map.scrollIntoView({ block: "center" });
+    const r = map.getBoundingClientRect();
+    return [Math.round(r.left+r.width/2),Math.round(r.top+r.height/2)];
+  })()`);
+  await browser.send("Input.dispatchTouchEvent", {type:"touchStart",touchPoints:[{x,y}]});
+  await browser.send("Input.dispatchTouchEvent", {type:"touchEnd",touchPoints:[]});
+  await waitFor(() => browser.evaluate(`document.querySelector('${lat}').value && !document.querySelector(".ws-point-map")`),
+    "El toque no seleccionó coordenadas");
+  assert.ok(await browser.evaluate('document.querySelector("dialog").scrollWidth <= document.querySelector("dialog").clientWidth + 1'));
+  assert.ok(await browser.evaluate('document.activeElement.textContent === "Elegir en el mapa"'));
+
+  const path = "/api/territorio/punto";
+  const a = path + "?longitud=-70.99&latitud=-34.586";
+  const b = path + "?longitud=-70.74&latitud=-34.17";
+  async function sanFernando() {
+    await setField(browser, lon, "-70.99");
+    await setField(browser, lat, "-34.586");
+  }
+  async function rancagua() {
+    await setField(browser, lon, "-70.74");
+    await setField(browser, lat, "-34.17");
+  }
+  await browser.interceptResponse(a);
+  await sanFernando();
+  const delayed = await browser.take(path);
+  await rancagua();
+  await setField(browser, cut, "06101");
+  await browser.waitForText("Rancagua · Provincia de Cachapoal");
+  await browser.waitForText("Ubicación compatible con la comuna declarada.");
+  await waitFor(() => browser.canceled.has(delayed.networkId), "La primera consulta no se canceló");
+  assert.equal(await browser.evaluate('document.querySelector("dialog").innerText.includes("San Fernando · Provincia de Colchagua")'),false);
+  await browser.send("Fetch.disable");
+  await setField(browser, cut, "06301");
+  await browser.waitForText("La ubicación no pertenece a la comuna declarada.");
+  await sanFernando();
+  await browser.waitForText("San Fernando · Provincia de Colchagua");
+  await browser.waitForText("Ubicación compatible con la comuna declarada.");
+
+  // Mantiene ambas respuestas pendientes para volver al mismo par de coordenadas.
+  await browser.send("Fetch.enable", {patterns:[a,b].map((query) => ({
+    urlPattern: new URL(query,origin).href,requestStage:"Response",
+  }))});
+  await rancagua();
+  await browser.take(path);
+  await sanFernando();
+  const pending = await browser.take(path);
+  await browser.waitForText("Identificando comuna y provincia…");
+  assert.equal(await browser.evaluate('document.querySelector("dialog").innerText.includes("Ubicación compatible con la comuna declarada.")'), false);
+  await browser.send("Fetch.fulfillRequest", { requestId:pending.requestId,responseCode:503,
+    responseHeaders:[{name:"Content-Type",value:"application/json"}],
+    body:Buffer.from(JSON.stringify({status:"ERROR",code:"GEO_UNAVAILABLE"})).toString("base64"),
+  });
+  await browser.waitForText("No se pudo consultar la cartografía");
+  await browser.send("Fetch.disable");
+  await clickText(browser, "dialog button", "Volver");
+  await clickText(browser, "dialog button", "Descartar cambios");
+  await clickText(browser, "button", "Registrar proyecto");
+  assert.equal(await browser.evaluate(`!!document.querySelector('dialog [name="latitud"]')`), false);
+});

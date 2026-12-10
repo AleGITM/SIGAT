@@ -1,10 +1,13 @@
 import { api } from "./api.js";
 
+import { investmentLocationFields } from "./recordLocation.js";
+
 export function investmentFields(kind, draft) {
   const { nombre, descripcion, comunaId, subareaId, prioridad } = draft;
   return {
     nombre, descripcion, comunaId, subareaId, prioridad, categoria_id: Number(draft.categoria_id),
     anio: Number(draft.anio),
+    ...(draft.cambiarUbicacion && { ubicacion: investmentLocationFields(draft) }),
     ...(kind === "recursos"
       ? { zona_id: Number(draft.zona_id), monto_asignado: Number(draft.monto_asignado) }
       : { estado: draft.estado, presupuesto: Number(draft.presupuesto), fechaInicio: draft.fechaInicio || null, fechaTermino: draft.fechaTermino || null }),
@@ -16,9 +19,7 @@ export function requestFields(kind, record, tipo, justificacion, draft, extra) {
     kind, registroId: record.id, version: record.version, tipo, justificacion, ...extra,
     ...(draft && { campos: {
       ...investmentFields(kind, draft),
-      ...(draft.cambiarUbicacion && { ubicacion: {
-        tipo: "propuesta", latitud: Number(draft.latitud), longitud: Number(draft.longitud), fuente: draft.fuenteUbicacion,
-      } }),
+      ...(draft.retirarUbicacion && { ubicacion: null }),
     } }),
   };
 }

@@ -2,24 +2,12 @@ import { AreaLabel } from "../areas/AreaIdentity";
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Circle, CircleMarker, GeoJSON, MapContainer, Marker, TileLayer, Tooltip, useMap } from "react-leaflet";
 import L from "leaflet";
-import { getMunicipalBuildingPoint, communes, regionBounds } from "../../data/territory";
+import { getMunicipalBuildingPoint, regionBounds } from "../../data/territory";
 import { geometryBounds, regionMinZoom } from "../../utils/geometry";
+import { loadBoundaries } from "./territoryBoundaries";
 import MapViewport from "./MapViewport";
 import TemporaryZones from "./TemporaryZones";
 import "leaflet/dist/leaflet.css";
-
-let boundaryRequest;
-function loadBoundaries() {
-  boundaryRequest ??= fetch(`${import.meta.env.BASE_URL}territory/ohiggins-comunas.geojson`).then((response) => {
-    if (!response.ok) throw new Error("No se pudieron cargar los límites comunales.");
-    return response.json();
-  }).then((data) => {
-    const expected = communes.map((item) => item.id).sort().join();
-    if (data.type !== "FeatureCollection" || data.features?.length !== 33 || data.features.map((feature) => feature.properties.codigo).sort().join() !== expected) throw new Error("La cobertura comunal no coincide con el catálogo.");
-    return data;
-  }).catch((error) => { boundaryRequest = null; throw error; });
-  return boundaryRequest;
-}
 
 const icons = new Map();
 function municipalityIcon(municipality) {

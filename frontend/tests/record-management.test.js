@@ -1,3 +1,4 @@
+import { investmentFields, requestFields } from "../src/services/investments.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { recordListing } from "../src/components/registros/recordListing.js";
@@ -31,4 +32,23 @@ test("formulario permite fechas opcionales y detecta montos y calendarios invál
   }
   assert.ok(validateRecordDraft({ ...draft, fechaInicio: "2027-02-29" }, options).fechaInicio);
   assert.ok(validateRecordDraft({ ...draft, fechaTermino: "2028-02-28" }, options).fechaTermino);
+});
+
+test("alta y modificación comparten coordenadas opcionales sin una marca de verificación", () => {
+  const draft = { comunaId: "06301", categoria_id: "2", zona_id: "1", anio: "2026", monto_asignado: "10",
+    cambiarUbicacion: false, latitud: "-34.586", longitud: "-70.99", fuenteUbicacion: "" };
+  assert.equal(investmentFields("recursos", draft).ubicacion, undefined);
+  const pending = { ...draft, cambiarUbicacion: true };
+  const location = investmentFields("recursos", pending).ubicacion;
+  assert.deepEqual(location, { tipo: "propuesta", latitud: -34.586, longitud: -70.99 });
+  assert.deepEqual(requestFields("recursos", { id: 12, version: 1 }, "modificacion", "Ajustar punto", pending).campos.ubicacion, location);
+});
+
+test("la edición diferencia omitir la ubicación y retirarla explícitamente", () => {
+  const draft = { ...base, zona_id: 1, monto_asignado: 500 };
+  const original = { id: 12, version: 2 };
+  assert.equal(Object.hasOwn(requestFields("recursos", original, "modificacion", "Sin cambios de ubicación", draft).campos, "ubicacion"), false);
+  const removal = { ...draft, retirarUbicacion: true };
+  assert.equal(requestFields("recursos", original, "modificacion", "Retirar ubicación", removal).campos.ubicacion, null);
+  assert.equal(Object.hasOwn(investmentFields("recursos", removal), "ubicacion"), false);
 });

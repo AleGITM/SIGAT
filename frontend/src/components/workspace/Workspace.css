@@ -132,3 +132,8 @@
 .ws-pagination {
   margin-block-start: 1rem;
 }
+
+.ws-point-map { height: clamp(16rem, 43vh, 24rem); isolation: isolate; }
+.ws-point-map:focus-visible { outline: 2px solid #176b69; }
+.ws-point-center { position: absolute; right: 0.5rem; bottom: 1.4rem; z-index: 500; }
+.ws-location-compatible { padding: 10px 12px; border-radius: 6px; background: #edf7f3; color: #175e49; font-size: 13px; }
