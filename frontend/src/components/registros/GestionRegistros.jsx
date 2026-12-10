@@ -52,7 +52,6 @@ export default function GestionRegistros({ kind }) {
         aria-haspopup="dialog" aria-label={`Solicitar cancelación de ${item.nombre}`}>Solicitar cancelación</button>
     )}
   >
-    <p className="ws-note">Sigue el estado de las modificaciones y cancelaciones en <Link to="/gestion/solicitudes">Solicitudes</Link>.</p>
     {selected && <CancellationDialog record={selected} onClose={() => setSelected(null)} onSubmit={async (reason) => {
       await request(selected, "cancelacion", reason);
       setSelected(null);

@@ -8,7 +8,6 @@ import { PERMISSIONS as P } from "./config/permissions";
 import "./App.css";
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
-const AreasInversion = lazy(() => import("./pages/AreasInversion"));
 const Recursos = lazy(() => import("./pages/Recursos"));
 const Zonas = lazy(() => import("./pages/Zonas"));
 const MapaTerritorial = lazy(() => import("./pages/MapaTerritorial"));
@@ -46,7 +45,7 @@ export default function App() {
         />
 
         <Route path="recursos" element={<Recursos />} />
-        <Route path="areas-inversion" element={<AreasInversion />} />
+        <Route path="areas-inversion" element={<Navigate to="/recursos" replace />} />
 
         <Route
           path="zonas"

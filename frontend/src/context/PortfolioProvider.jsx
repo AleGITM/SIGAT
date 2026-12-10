@@ -15,9 +15,7 @@ const idleRequests = { solicitudes: [], requestsError: "", requestsLoading: fals
 export default function PortfolioProvider({ children }) {
   const { user, sessionVersion, isSessionUsable } = useAuth();
   const scope = canUseRequests(user) ? `${sessionVersion}/${user.id}/${user.role}/${user.comunaId}` : null;
-  const publicCatalog = useMatch("/areas-inversion");
-  const managedCatalog = useMatch("/gestion/categorias");
-  const catalogOnly = Boolean(publicCatalog || managedCatalog);
+  const catalogOnly = Boolean(useMatch("/gestion/categorias"));
   const loginPage = useMatch("/login");
   const portfolio = usePublicRead(investments.portfolio, emptyPortfolio, !catalogOnly && !loginPage);
   const catalog = usePublicRead(investments.areas, emptyAreas, catalogOnly, { revalidateAfterRecentFocus: true });

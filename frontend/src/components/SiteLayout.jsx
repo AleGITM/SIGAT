@@ -10,7 +10,7 @@ import { usePortfolio } from "../context/portfolioState";
 import { useAuth } from "../context/useAuth";
 import { PERMISSIONS as P, ROLE_LABELS } from "../config/permissions";
 import {
-  History, Inbox, Layers,
+  History, Inbox,
   LayoutDashboard,
   Map,
   FolderOpen,
@@ -23,18 +23,20 @@ import {
   LogOut
 } from "lucide-react";
 
-const grupos = [
+const solicitudes = { ruta: "/gestion/solicitudes", filtros: "solicitudes", nombre: "Solicitudes", Icono: Inbox, permiso: P.VIEW_REQUESTS };
+
+const grupos = (gestionaInversiones) => [
   { nombre: "Consulta", enlaces: [
     { ruta: "/", filtros: "dashboard", nombre: "Dashboard", Icono: LayoutDashboard },
     { ruta: "/mapa", filtros: "mapa-regional", nombre: "Mapa territorial", Icono: Map },
     { ruta: "/recursos", filtros: "consulta-recursos", nombre: "Recursos y proyectos", Icono: FolderOpen },
-    { ruta: "/areas-inversion", filtros: "areas-inversion", nombre: "Áreas de inversión", Icono: Layers },
-    { ruta: "/gestion/solicitudes", filtros: "solicitudes", nombre: "Solicitudes", Icono: Inbox, permiso: P.VIEW_REQUESTS },
     { ruta: "/reportes", filtros: "reportes", nombre: "Reportes", Icono: FileBarChart, permiso: P.VIEW_REPORTS },
+    ...(!gestionaInversiones ? [solicitudes] : []),
   ] },
   { nombre: "Gestión municipal", enlaces: [
-    { ruta: "/gestion/recursos", filtros: "gestion-recursos", nombre: "Gestionar recursos", Icono: Settings, permiso: P.CREATE_RESOURCE },
-    { ruta: "/gestion/proyectos", filtros: "gestion-proyectos", nombre: "Gestionar proyectos", Icono: FolderOpen, permiso: P.CREATE_PROJECT },
+    { ruta: "/gestion/recursos", filtros: "gestion-recursos", nombre: "Recursos", Icono: Settings, permiso: P.CREATE_RESOURCE },
+    { ruta: "/gestion/proyectos", filtros: "gestion-proyectos", nombre: "Proyectos", Icono: FolderOpen, permiso: P.CREATE_PROJECT },
+    ...(gestionaInversiones ? [solicitudes] : []),
     { ruta: "/gestion/historial", filtros: "historial", nombre: "Historial de cambios", Icono: History, permiso: P.VIEW_HISTORY },
   ] },
   { nombre: "Administración", enlaces: [
@@ -47,6 +49,7 @@ const grupos = [
 export default function SiteLayout() {
   const { user, loading, sessionEnded, logout, hasPermission, suspended, connectionError } = useAuth();
   const { catalogOnly, portfolioLoading, portfolioError, portfolioAwaitingSync, refreshPortfolio, requestsAwaitingSync, requestsError, refreshRequests } = usePortfolio();
+  const gestionaInversiones = hasPermission(P.CREATE_RESOURCE) || hasPermission(P.CREATE_PROJECT);
   const location = useLocation();
   const navigate = useNavigate();
   const mapOrigin = location.pathname === "/mapa" ? createPath(location) : null;
@@ -83,7 +86,7 @@ export default function SiteLayout() {
         <aside className="site-sidebar">
           <button className="nav-toggle" type="button" aria-expanded={menuOpen} aria-controls="main-navigation" onClick={() => setMenuOpen(!menuOpen)}><Menu size={18} aria-hidden="true" />Secciones</button>
           <nav id="main-navigation" className="site-nav" data-open={menuOpen} aria-label="Navegación principal">
-            {grupos.map((grupo) => {
+            {grupos(gestionaInversiones).map((grupo) => {
               const visibles = grupo.enlaces.filter(({ permiso }) => !permiso || (!loading && hasPermission(permiso)));
               if (!visibles.length) return null;
               return <section className="nav-group" key={grupo.nombre} aria-label={grupo.nombre}>
