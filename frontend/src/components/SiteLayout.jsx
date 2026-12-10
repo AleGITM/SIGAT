@@ -34,8 +34,7 @@ const grupos = (gestionaInversiones) => [
     ...(!gestionaInversiones ? [solicitudes] : []),
   ] },
   { nombre: "Gestión municipal", enlaces: [
-    { ruta: "/gestion/recursos", filtros: "gestion-recursos", nombre: "Recursos", Icono: Settings, permiso: P.CREATE_RESOURCE },
-    { ruta: "/gestion/proyectos", filtros: "gestion-proyectos", nombre: "Proyectos", Icono: FolderOpen, permiso: P.CREATE_PROJECT },
+    { ruta: "/gestion/proyectos", filtros: "gestion-proyectos", nombre: "Registro y gestión", Icono: FolderOpen, permiso: P.CREATE_PROJECT },
     ...(gestionaInversiones ? [solicitudes] : []),
     { ruta: "/gestion/historial", filtros: "historial", nombre: "Historial de cambios", Icono: History, permiso: P.VIEW_HISTORY },
   ] },
@@ -89,17 +88,22 @@ export default function SiteLayout() {
             {grupos(gestionaInversiones).map((grupo) => {
               const visibles = grupo.enlaces.filter(({ permiso }) => !permiso || (!loading && hasPermission(permiso)));
               if (!visibles.length) return null;
-              return <section className="nav-group" key={grupo.nombre} aria-label={grupo.nombre}>
-                <h2>{grupo.nombre}</h2>
-                {visibles.map(({ ruta, filtros, nombre, Icono }) => <NavLink key={ruta} to={location.pathname === ruta ? { pathname: location.pathname, search: location.search, hash: location.hash } : savedRoute(ruta, filtros)} end={ruta === "/"}
+              const links = visibles.map(({ ruta, filtros, nombre, Icono }) => <NavLink key={ruta} to={location.pathname === ruta ? { pathname: location.pathname, search: location.search, hash: location.hash } : savedRoute(ruta, filtros)} end={ruta === "/"}
                   state={ruta === "/" && mapOrigin ? { mapOrigin } : undefined}
                   onClick={(event) => {
                     if (location.pathname === ruta && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) event.preventDefault();
                     setMenuOpen(false);
                   }}
-                  className={({ isActive }) => `nav-link ${isActive || (ruta === "/mapa" && location.pathname === "/zonas") ? "active" : ""}`}>
+                  className={({ isActive }) => `nav-link ${isActive || (ruta === "/mapa" && location.pathname === "/zonas") ||
+                    (ruta === "/gestion/proyectos" && location.pathname === "/gestion/recursos") ? "active" : ""}`}>
                   <Icono size={17} aria-hidden="true" /><span>{nombre}</span>
-                </NavLink>)}
+                </NavLink>);
+              return <section className="nav-group" key={grupo.nombre} aria-label={grupo.nombre}>
+                {grupo.nombre === "Administración"
+                  ? <details open={visibles.some(({ ruta }) => ruta === location.pathname)}>
+                    <summary>{grupo.nombre}</summary>{links}
+                  </details>
+                  : <><h2>{grupo.nombre}</h2>{links}</>}
               </section>;
             })}
           </nav>

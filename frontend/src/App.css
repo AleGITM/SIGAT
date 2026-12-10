@@ -51,7 +51,8 @@
   overflow-y: auto;
 }
 
-.nav-group h2 { margin: 0 12px 7px; color: var(--sigat-muted); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; }
+.nav-group h2, .nav-group summary { margin: 0 12px 7px; color: var(--sigat-muted); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; }
+.nav-group summary { cursor: pointer; }
 .nav-group .nav-link + .nav-link { margin-top: 3px; }
 .nav-toggle { display: none; }
 

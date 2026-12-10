@@ -71,7 +71,8 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
       assert.ok(zonas.includes("Cargando distritos censales"));
       const menu = await render("/", user);
       assert.equal(menu.includes('href="/gestion/usuarios"'), role === ROLES.ADMIN);
-      assert.equal(menu.includes('href="/gestion/recursos"'), [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role));
+      assert.ok(!menu.includes('href="/gestion/recursos"'));
+      assert.equal(menu.includes("Registro y gestión"), [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role));
       assert.equal(menu.includes('href="/gestion/proyectos"'), [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role));
       for (const path of ["zonas", "categorias"]) assert.equal(menu.includes(`href="/gestion/${path}"`), role === ROLES.ADMIN);
       assert.equal(menu.includes('href="/reportes"'), Boolean(role));
