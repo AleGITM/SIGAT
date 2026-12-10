@@ -31,14 +31,22 @@ export function submitCreate(actor, kind, body, send) {
   return submitWithKey("alta", [actor, kind, body], (key) => send(kind, body, key));
 }
 
-export function submitRequest(actor, body, send) {
-  return submitWithKey("solicitud", [actor, body], async (key) => {
+function submitConfirmed(namespace, identity, send) {
+  return submitWithKey(namespace, identity, async (key) => {
     try {
-      return await send(body, key);
+      return await send(key);
     } catch (error) {
       if (error.status >= 400 && error.status < 500 && error.status !== 408) throw error;
       throw Object.assign(new Error("Todavía no se pudo confirmar si la solicitud se guardó. Conservamos tus datos. Recupera la confirmación cuando haya conexión.", { cause: error }),
         { code: "REQUEST_UNCONFIRMED" });
     }
   });
+}
+
+export function submitRequest(actor, body, send) {
+  return submitConfirmed("solicitud", [actor, body], (key) => send(body, key));
+}
+
+export function submitFunding(actor, projectId, body, send) {
+  return submitConfirmed("financiamiento", [actor, projectId, body], send);
 }

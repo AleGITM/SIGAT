@@ -5,13 +5,13 @@ import ListadoGestion from "./ListadoGestion";
 import { canAccessRecord } from "../../config/permissions";
 import { useAuth } from "../../context/useAuth";
 import { usePortfolio } from "../../context/portfolioState";
-import { submitCreate } from "../../services/createOperation";
+import { submitCreate, submitFunding } from "../../services/createOperation";
 import { investmentFields } from "../../services/investments";
 import { changePermission } from "../../services/requestRules";
 
 export default function GestionRegistros({ kind }) {
   const { user } = useAuth();
-  const { [kind]: records, areas, zonas, solicitudes, createRecord, createRequest, portfolioLoading, portfolioError } = usePortfolio();
+  const { [kind]: records, areas, zonas, solicitudes, createRecord, editProjectFunding, createRequest, portfolioLoading, portfolioError } = usePortfolio();
   const [params] = useSearchParams();
   const [message, setMessage] = useState("");
   const [selected, setSelected] = useState(null);
@@ -41,6 +41,8 @@ export default function GestionRegistros({ kind }) {
       await submitCreate(user.id, kind, investmentFields(kind, draft), createRecord);
       setMessage("Registro guardado.");
     }}
+    onFundingChange={(project, body) => submitFunding(user.id, project.id, body,
+      (key) => editProjectFunding(project.id, body, key))}
     onModify={(item, draft, reason) => request(item, "modificacion", reason, draft)}
     editBlockReason={blocked}
     renderStatus={(item) => {

@@ -1,3 +1,5 @@
+import { ProjectFundingTable } from "../components/registros/ProjectFunding";
+import { filterTerritorialRecords, territorialRecords } from "../services/territorialAnalysis";
 import { useLocation } from "react-router-dom";
 import { AreaFilter, AreaLabel } from "../components/areas/AreaIdentity";
 import SpatialWorkspace from "../components/territory/SpatialWorkspace";
@@ -113,6 +115,8 @@ function ConventionalReports({ route }) {
     ]} /></section>}
     {byArea.length > 0 && <section className="ws-section"><h2>{comparar ? "Detalle de comparación por área" : "Detalle de asignación por área"}</h2><DataTable rows={byArea}
       caption={comparar ? "Montos por área y año de comparación" : `Montos por área en ${anio}`} columns={areaColumns} /></section>}
+    <ProjectFundingTable projects={anio ? filterTerritorialRecords(territorialRecords(data), { ...filters, anio })
+      .filter(({ kind }) => kind === "proyectos") : []} data={data} />
     <p id="report-export-note" className="ws-note">Exportación PDF y CSV no disponible.</p>
   </section>;
 }

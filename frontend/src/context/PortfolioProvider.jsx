@@ -7,7 +7,7 @@ import { investments, requestFields } from "../services/investments";
 import { submitRequest } from "../services/createOperation";
 import { canUseRequests } from "../services/requestRules";
 
-const emptyPortfolio = { recursos: [], proyectos: [], areas: [], zonas: [] };
+const emptyPortfolio = { recursos: [], proyectos: [], vinculosFinanciamiento: [], areas: [], zonas: [] };
 const emptyAreas = [];
 const requestReuseMs = 5000;
 const idleRequests = { solicitudes: [], requestsError: "", requestsLoading: false, requestsAwaitingSync: false };
@@ -94,6 +94,7 @@ export default function PortfolioProvider({ children }) {
     catalogOnly, portfolioLoading: current.loading, portfolioError: current.error, portfolioAwaitingSync: current.awaitingSync,
     refreshPortfolio: current.refresh, refreshRequests,
     createRecord: mutate(investments.createRecord, true, false),
+    editProjectFunding: mutate(investments.editProjectFunding, true, false),
     createRequest: (...args) => submitRequest(user.id, requestFields(...args), sendRequest),
     resolveRequest: mutate(investments.resolve, true, true),
     reclassifyRequest: mutate(investments.prioritize, false, true),

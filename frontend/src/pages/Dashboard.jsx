@@ -1,3 +1,4 @@
+import { ProjectFundingTable } from "../components/registros/ProjectFunding";
 import { AreaFilter, AreaLabel, AreaLegend } from "../components/areas/AreaIdentity";
 import ChartPanel from "../components/charts/ChartPanel";
 import useReducedMotion from "../hooks/useReducedMotion";
@@ -102,6 +103,7 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
         {analysis.grouping === "area" && graph !== "distribucion" && <AreaLegend areas={data.areas.filter((area) => groups.some((group) => group.id === area.id))} />}
         <DataTable caption="Detalle del indicador por agrupación" rows={groups} columns={[{ label: analysis.grouping === "anual" ? "Año" : "Agrupación", render: (item) => analysis.grouping === "area" ? <AreaLabel areas={data.areas} id={item.id} /> : item.nombre }, { label: indicatorTitles[analysis.indicator], render: (item) => formatValue(item.value) }]} />
       </ChartPanel>}
+      <ProjectFundingTable projects={analysis.projects} data={data} />
       <section className="ws-section"><h2>Registros de la selección</h2><DataTable rows={analysis.records} caption="Recursos y proyectos del análisis" columns={[
         { label: "Registro", render: (item) => <><strong>{item.nombre}</strong><small>{item.descripcion}</small></> },
         { label: "Tipo", render: (item) => item.kind === "recursos" ? "Recurso" : "Proyecto" },

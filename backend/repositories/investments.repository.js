@@ -5,6 +5,8 @@ const errors = {
   "42501": [403, "FORBIDDEN", "No tienes permiso para esta operación"],
   P0002: [404, "NOT_FOUND", "El registro solicitado no está disponible"],
   SG409: [409, "REQUEST_CONFLICT", "El registro está cancelado o ya tiene una solicitud pendiente o resuelta"],
+  SG411: [409, "FUNDING_ALREADY_LINKED", "Un recurso ya está asociado a un proyecto"],
+  SG421: [422, "FUNDING_CONTEXT_MISMATCH", "El recurso y el proyecto deben compartir comuna, área y año"],
   SG410: [409, "OPERATION_KEY_CONFLICT", "La clave de esta operación ya fue usada con otros datos"],
   SG503: [503, "GEO_UNAVAILABLE", "La cartografía comunal vigente no está disponible"],
   SG412: [409, "STALE_RECORD", "El registro cambió. Revisa su estado antes de continuar"],
@@ -17,6 +19,8 @@ const errors = {
 };
 
 const fieldConstraints = {
+  financiamiento_contexto_recurso: ["comunaId", "Retira el vínculo de financiamiento antes de cambiar la comuna, el área o el año del recurso"],
+  financiamiento_contexto_proyecto: ["comunaId", "Retira los vínculos de financiamiento antes de cambiar la comuna, el área o el año del proyecto"],
   inversion_comuna: ["comunaId", "Selecciona una comuna válida"],
   recursos_comuna_cut_fkey: ["comunaId", "Selecciona una comuna válida"],
   proyectos_comuna_cut_fkey: ["comunaId", "Selecciona una comuna válida"],
@@ -63,6 +67,8 @@ function createInvestmentsRepository(pool) {
     readPortfolio: () => call(`SELECT jsonb_build_object(
       'recursos', coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY r.id) FROM sigat_api.recursos r),'[]'),
       'proyectos', coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY p.id) FROM sigat_api.proyectos p),'[]'),
+      'vinculosFinanciamiento', coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY v."proyectoId",v."recursoId")
+        FROM sigat_api.proyecto_recursos v),'[]'),
       'areas', (${areaCatalog}),
       'zonas', coalesce((SELECT jsonb_agg(to_jsonb(z) ORDER BY z.id) FROM sigat_api.zonas_referencia z),'[]'),
       'totalesAnuales', coalesce((SELECT jsonb_agg(to_jsonb(t) ORDER BY t.grupo)
@@ -74,6 +80,9 @@ function createInvestmentsRepository(pool) {
         input.prioridad,input.monto_asignado ?? input.presupuesto,input.zona_id ?? null,input.estado ?? null,
         kind === "proyectos" ? { fechaInicio:input.fechaInicio ?? null, fechaTermino:input.fechaTermino ?? null } : null,
         input.ubicacion ?? null]),
+    saveFunding: (session,key,id,alta,agregar,retirar) => call(
+      "SELECT sigat_api.guardar_financiamiento($1,$2,$3,$4::jsonb,$5::bigint[],$6::bigint[]) AS data",
+      [session,key,id,alta,agregar,retirar]),
     readRequests: async (session) => (await query("SELECT * FROM sigat_api.leer_solicitudes_inversion($1) AS data", [session])).map((row) => row.data),
     createRequest: (session, key, input) => call("SELECT sigat_api.enviar_solicitud_inversion($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) AS data",
       [session,key,input.kind,input.registroId,input.tipo,input.version,input.justificacion,input.campos ?? null,input.correccionSugerida ?? null,input.revisionOrigenId ?? null]),

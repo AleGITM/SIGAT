@@ -4,17 +4,18 @@ import { useLocation } from "react-router-dom";
 import { Plus } from "lucide-react";
 import useRouteFilters from "../../hooks/useRouteFilters";
 import { communeName, municipalityName } from "../../data/territory";
-import { canAccessRecord, PERMISSIONS as P, ROLES } from "../../config/permissions";
+import { canAccessRecord, hasPermission, PERMISSIONS as P, ROLES } from "../../config/permissions";
 import { Badge, DataTable, Dialog, FilteredEmpty, ModuleHeader } from "../workspace/Workspace";
 import { money, registeredDate } from "../../utils/format";
 import RecordEditor from "./RecordEditor";
 import RecordHistoryLink from "./RecordHistoryLink";
+import { ManageProjectFunding } from "./ProjectFunding";
 import RecordDetails from "./RecordDetails";
 import { localZoneLabel } from "../../services/localZones";
 import { RecordFilters, RecordPagination } from "./RecordQueryControls";
 import { recordListing } from "./recordListing";
 
-export default function ListadoGestion({ kind, records, areas, zonas, user, message, loading, readError, onCreate, onModify, editBlockReason, renderStatus, renderActions, originReview, children }) {
+export default function ListadoGestion({ kind, records, areas, zonas, user, message, loading, readError, onCreate, onModify, onFundingChange, editBlockReason, renderStatus, renderActions, originReview, children }) {
   const { params, setFilter, setFilters, resetFilters } = useRouteFilters(`gestion-${kind}`);
   const { key: locationKey } = useLocation();
   const [explicitModal, setModal] = useState(null);
@@ -71,6 +72,8 @@ export default function ListadoGestion({ kind, records, areas, zonas, user, mess
     {detail && <Dialog onClose={close} title="Detalle del registro">
       <RecordDetails item={detail} kind={kind} areas={areas} zonas={zonas} />
       {renderStatus?.(detail)}
+      {!isResource && detail.estado !== "Cancelado" && canAccessRecord(user, P.EDIT_PROJECT, detail)
+        && hasPermission(user, P.EDIT_RESOURCE) && <ManageProjectFunding key={detail.id} project={detail} onSave={(body) => onFundingChange(detail, body)} />}
       {originReview?.registroId === detail.id && <p className="ws-note">La modificación se vinculará con la revisión de origen.</p>}
       <div className="ws-actions">
         {canAccessRecord(user, permission, detail) && !editBlockReason?.(detail) && <button className="ws-button" type="button" onClick={() => setModal({ item: detail, mode: "edit" })}>Solicitar modificación</button>}

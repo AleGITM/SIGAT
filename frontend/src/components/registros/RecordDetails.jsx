@@ -3,13 +3,18 @@ import { AreaLabel } from "../areas/AreaIdentity";
 import { Link } from "react-router-dom";
 import { canAccessRecord, PERMISSIONS as P } from "../../config/permissions";
 import { useAuth } from "../../context/useAuth";
+import { usePortfolio } from "../../context/portfolioState";
 import { calendarDate, money, registeredDate } from "../../utils/format";
 import { communeName, getRecordPoint, municipalityName } from "../../data/territory";
+import { ProjectFundingDetail } from "./ProjectFunding";
 import { Badge } from "../workspace/Workspace";
 
 export default function RecordDetails({ item, kind, areas, zonas }) {
   const { user } = useAuth();
   const resource = kind === "recursos";
+  const { proyectos, vinculosFinanciamiento = [] } = usePortfolio();
+  const projectId = resource ? vinculosFinanciamiento.find(({ recursoId }) => recursoId === item.id)?.proyectoId : null;
+  const funded = projectId == null ? null : proyectos.find(({ id }) => id === projectId);
   const point = getRecordPoint(item);
   const municipality = `/mapa?municipio=${encodeURIComponent(item.comunaId)}`;
   const mapLink = `${municipality}&pestana=registros&tipoRegistro=${kind}&registro=${item.id}`;
@@ -39,6 +44,7 @@ export default function RecordDetails({ item, kind, areas, zonas }) {
       <h3>Finanzas y fechas</h3>
       <dl className="ws-details">
         <dt>{resource ? "Monto asignado" : "Presupuesto"}</dt><dd>{money.format(resource ? item.monto_asignado : item.presupuesto)}</dd>
+        {resource && <><dt>Proyecto financiado</dt><dd>{funded ? `${funded.nombre} · #${funded.id}` : "Sin proyecto asociado"}</dd></>}
         <dt>Año presupuestario</dt><dd>{item.anio}</dd>
         <dt>Fecha de registro</dt><dd>{registeredDate(item.creadoEn)}</dd>
         {!resource && <>
@@ -47,5 +53,6 @@ export default function RecordDetails({ item, kind, areas, zonas }) {
         </>}
       </dl>
     </section>
+    {!resource && <ProjectFundingDetail project={item} />}
   </div>;
 }

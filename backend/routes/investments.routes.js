@@ -22,6 +22,10 @@ const requestBody = {
   campos: optional((value) => value && typeof value === "object" && !Array.isArray(value)),
 };
 
+const resourceIds = (value) => Array.isArray(value) && value.length <= 100
+  && value.every(integer(1)) && new Set(value).size === value.length;
+const fundingChanges = { agregar: required(resourceIds), retirar: required(resourceIds) };
+
 function validateDateOrder({ fechaInicio, fechaTermino }) {
   if (fechaInicio && fechaTermino && fechaTermino < fechaInicio) {
     throw new HttpError(422, "INVALID_PROJECT_DATES", "Revisa las fechas del proyecto", [
@@ -89,6 +93,14 @@ function investmentsRoutes(auth, repo) {
     await repo.markRead(req.sessionId,req.input.params.id);
     send(res,null);
   });
+  router.post("/proyectos/:id/financiamiento", identify,
+    authorize({ permission: P.EDIT_PROJECT }), authorize({ permission: P.EDIT_RESOURCE }),
+    privateResponse, validate({ params: contracts.officialId, body: fundingChanges }),
+    async (req, res) => {
+      const { agregar, retirar } = req.input.body;
+      if (!agregar.length && !retirar.length) throw new HttpError(400, "VALIDATION_ERROR", "Selecciona un cambio de financiamiento");
+      send(res, await repo.saveFunding(req.sessionId, idempotencyKey(req), req.input.params.id, null, agregar, retirar));
+    });
   for (const kind of kinds) {
     const resource = kind === "recursos";
     router.post(`/${kind}`,identify,authorize({permission:resource ? P.CREATE_RESOURCE : P.CREATE_PROJECT}),
