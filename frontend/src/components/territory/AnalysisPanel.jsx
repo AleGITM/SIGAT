@@ -6,6 +6,7 @@ import RecordDetails from "../registros/RecordDetails";
 import MapDashboardLink from "./MapDashboardLink";
 import SpatialAnalysis from "./SpatialAnalysis";
 import { geospatial } from "../../services/geospatial";
+import { localZoneLabel } from "../../services/localZones";
 import { communeName, getRecordPoint } from "../../data/territory";
 import { Dialog } from "../workspace/Workspace";
 
@@ -38,7 +39,7 @@ export default function AnalysisPanel({ user, data, zones, selection, missingZon
     filters.comuna && communeName(filters.comuna),
     filters.area && data.areas.find((area) => String(area.id) === filters.area)?.nombre,
     filters.anio,
-    filters.zona && data.zonas.find((zone) => String(zone.id) === filters.zona)?.nombre,
+    filters.zona && localZoneLabel(filters.zona, data.zonas),
     filters.tipo && (filters.tipo === "recursos" ? "Recursos" : "Proyectos"),
   ].filter(Boolean);
   return <section className="territorial-analysis" aria-label="Análisis de zonas temporales">

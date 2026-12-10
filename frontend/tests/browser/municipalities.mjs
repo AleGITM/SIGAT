@@ -926,6 +926,99 @@ test("el funcionario registra un recurso desde una instalación con el catálogo
   assert.equal(record.zona_id, null);
 });
 
+test("Dashboard y Reportes grafican zonas y ausencia de zona con los mismos datos de PostGIS", { timeout: 65000 }, async (t) => {
+  const named = "Inversión espacial con zona";
+  const unassigned = "Inversión espacial sin zona";
+  const { destinationZoneId } = environment;
+  const sanFernandoAmount = 9007199254740995n;
+  const totalAmount = sanFernandoAmount + 3500n;
+  await environment.seedVerifiedResources([
+    { nombre: named, monto: Number.MAX_SAFE_INTEGER, zona: 2 },
+    { nombre: "Segundo recurso de San Fernando", monto: 4, zona: 2 },
+    { nombre: "Inversión en zona homónima de Rancagua", monto: 1125, zona: destinationZoneId,
+      comunaId: "06101", coordinates: [-70.740, -34.170] },
+    { nombre: unassigned, monto: 2375, zona: null },
+  ]);
+  await environment.setZoneActive(2, false);
+  t.after(() => environment.setZoneActive(2, true));
+  const geometries = [
+    { type: "Polygon", coordinates: [[[-71.02,-34.62],[-70.95,-34.62],[-70.95,-34.55],[-71.02,-34.55],[-71.02,-34.62]]] },
+    { type: "Polygon", coordinates: [[[-70.76,-34.19],[-70.72,-34.19],[-70.72,-34.15],[-70.76,-34.15],[-70.76,-34.19]]] },
+  ];
+  const getAnalysis = async (zone) => {
+    const response = await fetch(new URL(`/api/dashboard/analisis-territorial?anio=2098${zone ? `&zona=${zone}` : ""}`, origin), {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ geometries }),
+    });
+    assert.equal(response.status, 200);
+    return (await response.json()).data;
+  };
+  const data = await getAnalysis();
+  assert.equal(data.cantidad, 4);
+  assert.equal(data.clp, String(totalAmount));
+  assert.deepEqual(data.distribucion.filter((row) => row.dimension === "zona"), [
+    { dimension: "zona", clave: "2", cantidad: 2, clp: String(sanFernandoAmount) },
+    { dimension: "zona", clave: String(destinationZoneId), cantidad: 1, clp: "1125" },
+    { dimension: "zona", clave: "sin-zona", cantidad: 1, clp: "2375" },
+  ]);
+  assert.deepEqual((await getAnalysis("sin-zona")).registros.map(({ nombre }) => nombre), [unassigned]);
+  assert.deepEqual((await getAnalysis("2")).registros.map(({ nombre }) => nombre), [named, "Segundo recurso de San Fernando"]);
+  const proximity = await fetch(new URL("/api/territorio/proximidad?anio=2098&zona=sin-zona", origin), {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ centro: [-70.984,-34.582], radioMetros: 1000 }),
+  });
+  assert.equal(proximity.status, 200);
+  assert.deepEqual((await proximity.json()).data.registros.map(({ nombre }) => nombre), [unassigned]);
+
+  const browser = await openChrome(t);
+  await logIn(browser, "consultor", "/");
+  await browser.waitForText("Cerrar sesión");
+  const state = {
+    zones: geometries.map((geometry, index) => ({ id: `zona-${index + 1}`, nombre: `Selección ${index + 1}`, geometry })),
+    nextId: geometries.length + 1,
+  };
+  await browser.evaluate(`sessionStorage.setItem("sigat.temporary-territories.v1", ${JSON.stringify(JSON.stringify(state))})`);
+  const selector = 'section[aria-label="Resultados de inversión espacial"] select';
+  const chartAndTable = () => browser.evaluate(`(async () => {
+    const canvas = document.querySelector('.dash-chart canvas');
+    const source = performance.getEntriesByType("resource").find(({ name }) => new URL(name).pathname.endsWith("/chart__js.js"));
+    if (!canvas || !source) return null;
+    const chart = (await import(source.name)).Chart.getChart(canvas);
+    if (!chart) return null;
+    const table = [...document.querySelectorAll("table")].find((item) => item.caption?.textContent === "Distribución de las inversiones de la selección");
+    const rows = [...table.tBodies[0].rows].map((row) => [...row.cells].map((cell) => cell.textContent));
+    const totals = [...document.querySelectorAll('section[aria-label="Resultados de inversión espacial"] dl dd')].map((item) => item.textContent);
+    const tooltips = chart.data.labels.map((_, dataIndex) => chart.options.plugins.tooltip.callbacks.label({ dataIndex }));
+    return { rows, totals, labels: chart.data.labels, amounts: chart.data.datasets[0].data, tooltips };
+  })()`, true);
+  const money = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" });
+  const sanFernandoZone = "Zona geográfica de prueba · San Fernando (inactiva)";
+  const rancaguaZone = "Zona geográfica de prueba · Rancagua";
+  for (const path of ["/", "/reportes"]) {
+    await navigate(browser, `${path}?analisis=zona-1,zona-2&anio=2098`);
+    await browser.waitForText("Inversiones encontradas");
+    const filterOptions = await browser.evaluate(`[...document.querySelector('form[aria-label="Filtros de inversión espacial"]').querySelectorAll('option')]
+      .map(({ value, text }) => [value, text])`);
+    assert.ok(filterOptions.some(([id, label]) => id === "2" && label === sanFernandoZone));
+    assert.ok(filterOptions.some(([id, label]) => id === String(destinationZoneId) && label === rancaguaZone));
+
+    for (const dimension of ["zona", "comuna", "zona"]) {
+      await setField(browser, selector, dimension);
+      const names = dimension === "zona" ? [sanFernandoZone, rancaguaZone, "Sin zona asignada"] : ["Rancagua", "San Fernando"];
+      const amounts = dimension === "zona" ? [sanFernandoAmount, 1125n, 2375n] : [1125n, sanFernandoAmount + 2375n];
+      const counts = dimension === "zona" ? ["2", "1", "1"] : ["1", "3"];
+      const state = await waitFor(async () => {
+        const rendered = await chartAndTable();
+        return rendered?.labels.join("|") === names.join("|") && rendered;
+      }, "El gráfico y la tabla no se renderizaron con la agrupación elegida");
+      assert.deepEqual(state.amounts, amounts.map(Number));
+      assert.deepEqual(state.rows, names.map((name, index) => [name, counts[index], money.format(amounts[index])]));
+      assert.deepEqual(state.tooltips, amounts.map((amount) => money.format(amount)));
+      assert.deepEqual(state.totals, ["4", money.format(totalAmount)]);
+      if (dimension === "zona") await browser.waitForText("proyectos, para los que la zona no aplica");
+    }
+  }
+});
+
 test("la edición conserva la zona al volver a la comuna y exige decidir en un traslado", { timeout: 90000 }, async (t) => {
   const site = await startBrowserEnvironment(t);
   const { destinationZoneId } = site;

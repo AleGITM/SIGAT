@@ -3,6 +3,7 @@ import ChartPanel from "../components/charts/ChartPanel";
 import useReducedMotion from "../hooks/useReducedMotion";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Bar, Doughnut, Line } from "react-chartjs-2";
+import { localZoneOptions, unassignedZoneScope } from "../services/localZones";
 import { usePortfolio } from "../context/portfolioState";
 import { useAuth } from "../context/useAuth";
 import { hasPermission, PERMISSIONS } from "../config/permissions";
@@ -69,12 +70,13 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
       <AreaFilter areas={data.areas} value={filters.area} onChange={changeArea} name="area" />
       <label>Año<select name="anio" value={filters.anio ?? ""} onChange={(event) => setFilter("anio", event.target.value)}><option value="">Todos los años</option>{years.map((year) => <option key={year}>{year}</option>)}</select></label>
       <label>Indicador<select value={analysis.indicator} onChange={(event) => setFilter("indicador", event.target.value)}>{Object.entries(indicatorTitles).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-      <label>Agrupar por<select value={analysis.grouping} onChange={(event) => setFilter("vista", event.target.value)}><option value="area">Área</option><option value="comuna">Comuna</option><option value="anual">Evolución anual</option>{analysis.groupings.includes("zona") && <option value="zona">Zona de referencia local</option>}</select></label>
+      <label>Agrupar por<select value={analysis.grouping} onChange={(event) => setFilter("vista", event.target.value)}><option value="area">Área</option><option value="comuna">Comuna</option><option value="anual">Evolución anual</option><option value="zona">Zona de referencia local</option></select></label>
       <label>Gráfico<select value={graph} onChange={(event) => setFilter("grafico", event.target.value)}><option value="barras">Barras</option><option value="distribucion">Distribución</option><option value="linea" disabled={analysis.grouping !== "anual"}>Línea temporal</option></select></label>
-      <label>Zona local<select value={filters.zona ?? ""} onChange={(event) => setFilter("zona", event.target.value)}><option value="">Todas las zonas</option>{data.zonas.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></label>
+      <label>Zona local<select value={filters.zona ?? ""} onChange={(event) => setFilter("zona", event.target.value)}><option value="">Todas las zonas</option>{localZoneOptions(data.zonas).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
       <button type="button" className="ws-button ws-secondary" onClick={clear}>Limpiar filtros</button>
       </>}
     </form>}
+    {(analysis.grouping === "zona" || filters.zona === "sin-zona") && <p className="ws-note">{unassignedZoneScope}</p>}
     {analysis.records.length > 0 ? <>
       <dl className="dash-summary" aria-label="Indicadores de la selección">
         {analysis.resourceRecords.length > 0 && <div><dt>Recursos</dt><dd>{analysis.resourceRecords.length}</dd></div>}

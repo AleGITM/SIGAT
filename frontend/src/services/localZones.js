@@ -3,6 +3,8 @@ import { normalizeText } from "../utils/normalizeText.js";
 
 const unassigned = { value: "sin-zona", label: "Sin zona asignada" };
 
+export const unassignedZoneScope = "«Sin zona asignada» reúne recursos sin asignación y proyectos, para los que la zona no aplica.";
+
 function zoneDisplayLabel(zone, zones) {
   const name = normalizeText(zone.nombre);
   const homonym = zones.some((other) => String(other.id) !== String(zone.id) && normalizeText(other.nombre) === name);

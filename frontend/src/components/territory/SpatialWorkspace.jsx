@@ -3,6 +3,7 @@ import { Bar, Doughnut, Line } from "react-chartjs-2";
 import { Link } from "react-router-dom";
 import useReducedMotion from "../../hooks/useReducedMotion";
 import { money, number } from "../../utils/format";
+import { localZoneOptions } from "../../services/localZones";
 import { usePortfolio } from "../../context/portfolioState";
 import useAnalysisZones from "../../hooks/useAnalysisZones";
 import { communeName, communes } from "../../data/territory";
@@ -73,7 +74,7 @@ export default function SpatialWorkspace({ title, route, showReports, mapOrigin 
           <option value="">Todos los años</option>{years.map((year) => <option key={year}>{year}</option>)}
         </select></label>
         <label>Zona local<select value={filters.zona} onChange={(event) => setFilter("zona", event.target.value)}>
-          <option value="">Todas las zonas</option>{data.zonas.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
+          <option value="">Todas las zonas</option>{localZoneOptions(data.zonas).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
         </select></label>
         <label>Tipo de registro<select value={filters.tipo} onChange={(event) => setFilter("tipo", event.target.value)}>
           <option value="">Todos los tipos</option>{Object.entries(investmentTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}

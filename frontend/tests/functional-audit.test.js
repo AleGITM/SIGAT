@@ -35,8 +35,8 @@ test("un año sin recursos no se transforma en una caída de 100 por ciento", ()
   assert.equal(report.variation, null);
 });
 
-test("el presupuesto convencional de proyectos no se agrupa por zona sin datos", () => {
+test("el presupuesto convencional de los proyectos queda en el grupo sin zona", () => {
   const projects = buildDashboardAnalysis(demoData, { indicador: "presupuesto", vista: "zona" });
-  assert.equal(projects.grouping, "area");
-  assert.ok(!projects.groupings.includes("zona"));
+  assert.equal(projects.grouping, "zona");
+  assert.deepEqual(projects.groups.map(({ id, value }) => [id, value]), [["sin-zona", projects.totalProject]]);
 });

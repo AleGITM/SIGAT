@@ -67,3 +67,23 @@ test("los envíos de solicitudes conservan la clave en un resultado incierto y d
   await submitRequest("solicitante", body, confirm);
   assert.notEqual(keys[1], keys[2]);
 });
+
+test("zona concreta, sin zona y todas las zonas conservan los montos convencionales", () => {
+  const base = { comunaId: "06301", anio: 2026, categoria_id: 2, estado: "Activo" };
+  const data = {
+    recursos: [{ ...base, id: 1, zona_id: 2, monto_asignado: 75 }, { ...base, id: 2, zona_id: null, monto_asignado: 115 }],
+    proyectos: [{ ...base, id: 1, presupuesto: 200 }],
+    areas: [{ id: 2, nombre: "Área de prueba" }], zonas: [],
+    totalesAnuales: [{ grupo: "2026", recursos: 2, proyectos: 1, monto: "190", presupuesto: "200" }],
+  };
+  const grouped = buildDashboardAnalysis(data, { vista: "zona" });
+  assert.equal(grouped.totalResource, 190);
+  assert.deepEqual(grouped.groups.map(({ nombre, value }) => [nombre, value]),
+    [["Sin zona asignada", 115], ["Zona #2", 75]]);
+  for (const [zona, monto, presupuesto] of [["", 190, 200], ["sin-zona", 115, 200], ["2", 75, 0]]) {
+    const dashboard = buildDashboardAnalysis(data, { zona });
+    const { current } = buildReport(data, { zona });
+    assert.deepEqual([dashboard.totalResource, dashboard.totalProject], [monto, presupuesto]);
+    assert.deepEqual([current.monto, current.presupuesto], [monto, presupuesto]);
+  }
+});

@@ -1,7 +1,9 @@
+import { localZoneKey } from "./localZones.js";
 import { compactClp, sumClp } from "../utils/clp.js";
 
-const isReportRecord = (record, { comuna, area }) => record.estado !== "Cancelado"
-  && (!comuna || record.comunaId === comuna) && (!area || String(record.categoria_id) === String(area));
+const isReportRecord = (record, { comuna, area, zona }) => record.estado !== "Cancelado"
+  && (!comuna || record.comunaId === comuna) && (!area || String(record.categoria_id) === String(area))
+  && (!zona || localZoneKey(record.zona_id) === String(zona));
 
 export function reportYears(data, filters = {}) {
   return [...new Set([...data.recursos, ...data.proyectos].filter((record) => isReportRecord(record, filters))
@@ -9,14 +11,14 @@ export function reportYears(data, filters = {}) {
 }
 
 // Solo años: no se infieren fechas mensuales ni trimestrales inexistentes.
-export function buildReport(data, { comuna = "", area = "", anio = "2026", comparar = "2025" } = {}) {
-  const filters = { comuna, area };
+export function buildReport(data, { comuna = "", area = "", zona = "", anio = "2026", comparar = "2025" } = {}) {
+  const filters = { comuna, area, zona };
   const resources = data.recursos.filter((record) => isReportRecord(record, filters));
   const projects = data.proyectos.filter((record) => isReportRecord(record, filters));
   const compareYear = String(comparar) === String(anio) ? "" : comparar;
   const years = [...new Set([...resources, ...projects].map((record) => record.anio)
     .concat(Number(anio), Number(compareYear)).filter(Boolean))].sort((a, b) => a - b);
-  const sqlTotals = !comuna && !area && data.totalesAnuales
+  const sqlTotals = !comuna && !area && !zona && data.totalesAnuales
     ? new Map(data.totalesAnuales.map((row) => [Number(row.grupo), row])) : null;
   const annual = years.map((year) => {
     const totals = sqlTotals?.get(year);

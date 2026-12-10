@@ -65,11 +65,11 @@ class Suite:
         return session["jti"]
 
     def save(self, jti, *, kind="recursos", record_id=None, version=None, name="Fixture",
-             cut="06301", area=1, slug="infra-equipamiento", amount=10, zone=1):
+             cut="06301", area=1, slug="infra-equipamiento", amount=10, zone=1, year=2026):
         return (
             "SELECT sigat_api.guardar_inversion("
             + literal_list(jti, kind, record_id, version, name, None, cut, area, slug)
-            + ",2026::smallint,"
+            + f",{year}::smallint,"
             + literal_list("Alta", amount, zone if kind == "recursos" else None,
                            "En ejecución" if kind == "proyectos" else None, CORRELACION)
             + ");"
@@ -569,7 +569,15 @@ def main():
     suite.check_review(admin, funcionario, consultor)
     suite.check_idempotent_requests(admin, funcionario, consultor)
     suite.check_sessions(consultor)
-
+    with_zone = json.loads(suite.execute(suite.save(admin, name="Con zona para agrupar", zone=2, amount=17, year=2098)))
+    without_zone = json.loads(suite.execute(suite.save(admin, name="Sin zona para agrupar", zone=None, amount=19, year=2098)))
+    assert with_zone["zona_id"] == 2 and without_zone["zona_id"] is None
+    assert suite.execute("SELECT * FROM sigat_api.resumen(NULL,NULL,2098,NULL,'zona');").splitlines() == [
+        "2|1|17|0|0", "sin-zona|1|19|0|0",
+    ]
+    assert suite.execute("SELECT * FROM sigat_api.resumen(NULL,NULL,2098,0,'zona');") == "sin-zona|1|19|0|0"
+    assert suite.execute("SELECT * FROM sigat_api.resumen(NULL,NULL,2098,NULL,'anual');") == "2098|2|36|0|0"
+    print("OK agrupación y filtros SQL con zona y sin zona, con totales conservados")
 
 
 if __name__ == "__main__":

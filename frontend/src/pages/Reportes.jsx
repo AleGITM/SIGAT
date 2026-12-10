@@ -5,6 +5,7 @@ import ChartPanel from "../components/charts/ChartPanel";
 import useReducedMotion from "../hooks/useReducedMotion";
 import { Bar } from "react-chartjs-2";
 import { Download } from "lucide-react";
+import { localZoneOptions, unassignedZoneScope } from "../services/localZones";
 import { usePortfolio } from "../context/portfolioState";
 import useRouteFilters from "../hooks/useRouteFilters";
 import { communes } from "../data/territory";
@@ -29,7 +30,7 @@ function ConventionalReports({ route }) {
   const data = usePortfolio();
   const { params, setFilter, clearFilters } = route;
   const reduced = useReducedMotion();
-  const filters = { comuna: params.get("comuna") ?? "", area: params.get("area") ?? "" };
+  const filters = { comuna: params.get("comuna") ?? "", area: params.get("area") ?? "", zona: params.get("zona") ?? "" };
   const anios = reportYears(data, filters);
   const hasRecords = anios.length > 0 || reportYears(data).length > 0;
   const anio = anios.includes(params.get("anio")) ? params.get("anio") : anios[0] ?? "";
@@ -65,12 +66,14 @@ function ConventionalReports({ route }) {
     {hasRecords && <form className="ws-filters" aria-label="Filtros de reportes" onSubmit={(event) => event.preventDefault()}>
       <label>Comuna<select value={params.get("comuna") ?? ""} onChange={(event) => setFilter("comuna", event.target.value)}><option value="">Todas las comunas</option>{communes.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></label>
       <AreaFilter areas={data.areas} value={params.get("area") ?? ""} onChange={(value) => setFilter("area", value)} />
+      <label>Zona local<select value={filters.zona} onChange={(event) => setFilter("zona", event.target.value)}><option value="">Todas las zonas</option>{localZoneOptions(data.zonas).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label>Año de análisis<select value={anio} disabled={!anios.length} onChange={(event) => setFilter("anio", event.target.value)}>
         {!anios.length && <option value="">Sin años disponibles</option>}{anios.map((year) => <option key={year}>{year}</option>)}
       </select></label>
       {comparar && <label>Comparar con<select value={comparar} onChange={(event) => setFilter("comparar", event.target.value)}>{comparisonYears.map((year) => <option key={year}>{year}</option>)}</select></label>}
       <button className="ws-button ws-secondary" type="button" onClick={clearFilters}>Limpiar filtros</button>
     </form>}
+    {filters.zona === "sin-zona" && <p className="ws-note">{unassignedZoneScope}</p>}
     {hasRecords && !annual.length && <FilteredEmpty onClear={clearFilters} />}
     {hasIndicators && <div className="report-indicators" aria-live="polite" aria-atomic="true">
       {report.current?.monto > 0 && <dl><dt>Asignación · {anio}</dt><dd>{money.format(report.current.monto)}</dd></dl>}
