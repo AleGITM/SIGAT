@@ -1,26 +1,32 @@
 import { useEffect } from "react";
-import { GeoJSON, MapContainer, useMap } from "react-leaflet";
+import { GeoJSON, MapContainer, Tooltip, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-function AjustarVista({ feature }) {
+function AjustarVista({ distritos }) {
   const mapa = useMap();
   useEffect(() => {
-    mapa.fitBounds(L.geoJSON(feature).getBounds(), { padding: [24, 24], maxZoom: 14, animate: false });
-  }, [mapa, feature]);
+    const limites = L.latLngBounds([]);
+    for (const { geometry } of distritos) limites.extend(L.geoJSON(geometry).getBounds());
+    if (limites.isValid()) mapa.fitBounds(limites, { padding: [24, 24], maxZoom: 14, animate: false });
+  }, [mapa, distritos]);
   return null;
 }
 
-export default function ZonaMapa({ feature, nombre }) {
-  return (
-    <figure className="zt-map-figure">
-      <div className="zt-map" role="region" aria-label={`Mapa del límite censal de ${nombre}`}>
-        <MapContainer center={[-34.6, -70.9]} zoom={10} scrollWheelZoom={false} style={{ height: "100%", width: "100%" }}>
-          <GeoJSON key={feature.properties.CODIGO_C17} data={feature} style={{ color: "#167d8d", weight: 2, fillColor: "#167d8d", fillOpacity: 0.18 }} />
-          <AjustarVista feature={feature} />
-        </MapContainer>
-      </div>
-      <figcaption>Polígono INE · Censo 2017 · Norte arriba. Sin mapa base; puedes ampliar o desplazar el contorno. Límites censales de referencia, sin validez de deslinde legal.</figcaption>
-    </figure>
-  );
+const estilos = { URBANO: "#356893", RURAL: "#38825b", MIXTO: "#7c558f" };
+
+export default function ZonaMapa({ distritos, nombre, anio, onSelect }) {
+  return <figure className="zt-map-figure">
+    <div className="zt-map" role="region" aria-label={`Mapa censal de ${nombre}`}>
+      <MapContainer center={[-34.6, -70.9]} zoom={10} scrollWheelZoom={false} style={{ height: "100%", width: "100%" }}>
+        {distritos.map((district) => <GeoJSON key={`${anio}-${district.codigo}`} data={district.geometry}
+          style={{ color: estilos[district.tipo], weight: 2, fillOpacity: 0.18 }}
+          eventHandlers={onSelect ? { click: () => onSelect(district) } : undefined}>
+          <Tooltip>{district.nombre}</Tooltip>
+        </GeoJSON>)}
+        <AjustarVista distritos={distritos} />
+      </MapContainer>
+    </div>
+    <figcaption>INE · Censo {anio}. Límites censales de referencia. Sin mapa base.</figcaption>
+  </figure>;
 }

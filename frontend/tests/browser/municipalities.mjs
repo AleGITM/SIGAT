@@ -1196,3 +1196,58 @@ test("la edición conserva la zona al volver a la comuna y exige decidir en un t
   assert.equal(historicalTransfer.original.zona_id, destinationZoneId);
   assert.equal(historicalTransfer.aplicado.zona_id, null);
 });
+
+test("los distritos 2024 de las 33 comunas alimentan el catálogo y el explorador sin mezclar ediciones", { timeout: 90_000 }, async (t) => {
+  const site = await startBrowserEnvironment(t);
+  const read = async (path, expected = 200) => {
+    const response = await fetch(new URL(path, site.origin));
+    assert.equal(response.status, expected);
+    return (await response.json()).data;
+  };
+  const path = "/api/zonas/distritos";
+  const municipalities = await read("/api/municipalidades");
+  const regional = await read(path);
+  assert.equal(regional.length, 217);
+  assert.equal(new Set(regional.map(({ codigo }) => codigo)).size, 217);
+  assert.deepEqual([...new Set(regional.map(({ comunaId }) => comunaId))].sort(), municipalities.map(({ id }) => id).sort());
+  assert.ok(regional.every((item) => item.anioCensal === 2024 && item.area > 0
+    && item.poblacion === null && item.viviendas === null && !Object.hasOwn(item, "geometry")));
+  await read(`${path}?comuna=6301`, 400);
+  await read(`${path}?geometria=true`, 400);
+  await read(`${path}/999999`, 404);
+  const recent = await read(`${path}/0630103`);
+  const historical = await read(`${path}/630103?anio=2017`);
+  assert.deepEqual([recent.codigo, recent.tipo, recent.geometry.type, recent.poblacion], ["630103", "MIXTO", "MultiPolygon", null]);
+  assert.deepEqual([historical.anioCensal, historical.tipo, historical.geometry.type], [2017, "RURAL", "MultiPolygon"]);
+  assert.ok(Number(historical.poblacion) > 0);
+  assert.equal((await read(`${path}?comuna=06301&tipo=MIXTO&buscar=estacion`))[0].nombre, "ESTACIÓN");
+
+  const browser = await openChrome(t);
+  await navigate(browser, "/mapa?municipio=06201", site.origin);
+  await browser.waitForText("Explorar distritos");
+  await clickText(browser, 'a[href="/zonas?comuna=06201"]', "Explorar distritos");
+  await waitFor(() => browser.evaluate('document.querySelectorAll(".zt-map .leaflet-interactive").length === 6'), "Mapa de Pichilemu con seis distritos");
+  assert.equal(await browser.evaluate('document.querySelector(".zt-search-panel select").options.length'), 33);
+  await browser.evaluate('document.querySelector(".zt-map .leaflet-interactive").dispatchEvent(new MouseEvent("click", {bubbles: true}))');
+  await browser.waitForText("Ficha territorial");
+  await browser.waitForText("Sin dato disponible");
+  assert.ok(await browser.evaluate('Boolean(new URLSearchParams(location.search).get("distrito"))'));
+  await clickText(browser, ".zt-detail button", "Volver a los resultados");
+  await setField(browser, ".zt-search-panel select", "06101");
+  await waitFor(() => browser.evaluate('document.querySelectorAll(".zt-map .leaflet-interactive").length === 18'), "Mapa de Rancagua con dieciocho distritos");
+
+  await logIn(browser, "admin", "/gestion/zonas", site);
+  await browser.waitForText("Catálogo de distritos");
+  await waitFor(() => browser.evaluate('document.querySelectorAll(".ws-table tbody tr").length === 217'), "Catálogo administrativo regional");
+  const filters = ".ws-filters";
+  await setField(browser, `${filters} label:nth-of-type(2) select`, "06301");
+  await waitFor(() => browser.evaluate('document.querySelectorAll(".ws-table tbody tr").length === 13'), "Catálogo filtrado por San Fernando");
+  await setField(browser, `${filters} label:nth-of-type(3) select`, "MIXTO");
+  await setField(browser, `${filters} input`, "630103");
+  await waitFor(() => browser.evaluate('document.querySelectorAll(".ws-table tbody tr").length === 1'), "Búsqueda por código");
+  await clickText(browser, ".ws-table a", "Consultar ficha");
+  await browser.waitForText("Clasificación INE 2024");
+  await browser.waitForText("Sin dato disponible");
+  await clickText(browser, ".zt-sources a", "Archivo Censo 2017 · San Fernando");
+  await browser.waitForText("Archivo INE · Censo 2017");
+});

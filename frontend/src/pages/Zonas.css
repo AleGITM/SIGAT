@@ -89,3 +89,5 @@
 @media (max-width: 580px) { .sigat-zonas .zt-cards { grid-template-columns: 1fr; } .sigat-zonas .zt-search-panel { padding: 16px; } .sigat-zonas .zt-search-panel label { flex-basis: 100%; } .sigat-zonas .zt-metrics { gap: 10px; } .sigat-zonas .zt-metrics article { padding: 16px 12px; } .sigat-zonas .zt-metrics article > strong { font-size: 22px; } .sigat-zonas .zt-panel { padding: 18px 14px; } .sigat-zonas .zt-notice { padding: 15px; } .sigat-zonas .zt-map { height: 290px; } }
 @media (max-width: 360px) { .sigat-zonas .zt-metrics { grid-template-columns: 1fr; } }
 @media (max-width: 580px) { .sigat-zonas .zt-map-placeholder { height: 290px; } }
+
+.sigat-zonas .zt-district-overview { margin-top: 16px; }

@@ -1,46 +1,38 @@
 import { lazy, Suspense } from "react";
 import { ArrowLeft, ExternalLink } from "lucide-react";
-import { districtTypes } from "../../data/districts";
-import territorio from "../../data/sanFernandoTerritorio.json";
+import { districtTypes } from "../../services/districts";
 import { number, surface } from "../../utils/format";
 
 const ZonaMapa = lazy(() => import("./ZonaMapa"));
+const formatCount = (value) => value == null ? "Sin dato disponible" : number.format(value);
 
 export default function FichaDistrito({ distrito, tituloRef, onBack, backLabel }) {
-  const fuenteNombres = territorio.fuentes.find((fuente) => fuente.id === "nombres");
-
+  const { anioCensal, numero, codigo, nombre, comuna, provincia, tipo, comunaId, poblacion, viviendas, area, fuenteNombre } = distrito;
   return <div className="zt-detail">
-    <button type="button" className="zt-button zt-secondary" onClick={onBack}>
-      <ArrowLeft size={16} aria-hidden="true" />{backLabel}
-    </button>
+    <button type="button" className="zt-button zt-secondary" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" />{backLabel}</button>
     <div className="zt-detail-heading">
-      <div>
-        <p className="zt-code">DISTRITO {distrito.numero} · {distrito.codigo}</p>
-        <h2 ref={tituloRef} tabIndex={-1}>{distrito.nombre}</h2>
-        <p>San Fernando · Colchagua · Región de O’Higgins</p>
+      <div><p className="zt-code">DISTRITO {numero} · {codigo}</p>
+        <h2 ref={tituloRef} tabIndex={-1}>{nombre}</h2>
+        <p>{comuna} · {provincia} · Región de O’Higgins</p>
       </div>
-      <span className="zt-type">{districtTypes[distrito.tipo]} · Clasificación INE 2017</span>
+      <span className="zt-type">{districtTypes[tipo]} · Clasificación INE {anioCensal}</span>
     </div>
     <div className="zt-detail-grid">
       <section className="zt-panel">
         <h3>Ficha territorial</h3>
         <dl className="zt-facts">
-          <div><dt>Unidad territorial</dt><dd>Distrito censal</dd></div>
-          <div><dt>Código en la capa INE</dt><dd>{distrito.codigo}</dd></div>
-          <div><dt>Código comunal normalizado</dt><dd>{territorio.codigoComuna}</dd></div>
-          <div><dt>Población · Censo 2017</dt><dd>{number.format(distrito.poblacion)} personas</dd></div>
-          <div><dt>Viviendas · Censo 2017</dt><dd>{number.format(distrito.viviendas)}</dd></div>
-          <div><dt>Superficie de la capa censal</dt><dd>{surface.format(distrito.area)} km²</dd></div>
-          <div><dt>Sistema de coordenadas</dt><dd>WGS 84 · EPSG:4326</dd></div>
+          <div><dt>Código distrital INE</dt><dd>{codigo}</dd></div>
+          <div><dt>CUT de la comuna</dt><dd>{comunaId}</dd></div>
+          <div><dt>Población · Censo {anioCensal}</dt><dd>{formatCount(poblacion)}</dd></div>
+          <div><dt>Viviendas · Censo {anioCensal}</dt><dd>{formatCount(viviendas)}</dd></div>
+          <div><dt>{anioCensal === 2024 ? "Superficie calculada" : "Superficie censal publicada"}</dt><dd>{surface.format(area)} km²</dd></div>
         </dl>
-        <a className="zt-source-link" href={fuenteNombres.url} target="_blank" rel="noreferrer">
-          Ver nombres en publicación INE<ExternalLink size={14} aria-hidden="true" />
-        </a>
+        <a className="zt-source-link" href={fuenteNombre} target="_blank" rel="noreferrer">Fuente INE<ExternalLink size={14} aria-hidden="true" /></a>
       </section>
       <section className="zt-panel">
         <h3>Límite geográfico de referencia</h3>
-        <Suspense fallback={<p className="zt-map-placeholder" role="status">Cargando polígono local…</p>}>
-          <ZonaMapa feature={distrito.feature} nombre={distrito.nombre} />
+        <Suspense fallback={<p className="zt-map-placeholder" role="status">Cargando mapa del distrito…</p>}>
+          <ZonaMapa distritos={[distrito]} nombre={nombre} anio={anioCensal} />
         </Suspense>
       </section>
     </div>

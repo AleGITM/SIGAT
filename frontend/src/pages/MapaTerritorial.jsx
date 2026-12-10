@@ -155,7 +155,7 @@ export default function MapaTerritorial() {
   return <section className="sigat-workspace territorial-workspace">
     <ModuleHeader eyebrow="Región de O’Higgins" title="Mapa territorial">
       <button className="ws-button ws-secondary" type="button" onClick={showRegion}><Maximize2 size={15} aria-hidden="true" />Ver región completa</button>
-      <Link className="ws-button ws-secondary" to="/zonas">Distritos de San Fernando</Link>
+      <Link className="ws-button ws-secondary" to={selectedCut ? `/zonas?comuna=${encodeURIComponent(selectedCut)}` : "/zonas"}>Explorar distritos</Link>
     </ModuleHeader>
     <div className="territorial-layout">
       <div className="regional-map-panel">

@@ -67,7 +67,8 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
         else assert.ok(!new RegExp(`<h1[^>]*>${title}</h1>`).test(html));
       }
       const zonas = await render("/zonas-preview.html", user, Zonas);
-      assert.equal((zonas.match(/class="zt-card"/g) ?? []).length, 13);
+      assert.ok(zonas.includes("INE · Censo 2024"));
+      assert.ok(zonas.includes("Cargando distritos censales"));
       const menu = await render("/", user);
       assert.equal(menu.includes('href="/gestion/usuarios"'), role === ROLES.ADMIN);
       assert.equal(menu.includes('href="/gestion/recursos"'), [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role));
@@ -126,9 +127,18 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     assert.ok(checkingSession.includes("Comprobando sesión"));
     assert.ok(!checkingSession.includes("Evolución anual"));
     assert.ok(!checkingSession.includes('href="/gestion/usuarios"'));
-    assert.equal(((await render("/zonas?tipo=RURAL", null)).match(/class="zt-card"/g) ?? []).length, (await server.ssrLoadModule("/src/data/districts.js")).districts.filter((zone) => zone.tipo === "RURAL").length);
+    assert.ok((await render("/zonas?anio=2017", null)).includes("Archivo INE · Censo 2017"));
     const district = await render("/zonas?distrito=630107", null, Zonas);
-    assert.ok(district.includes("Ficha territorial"));
+    assert.ok(district.includes("Cargando distritos censales"));
+    const { default: FichaDistrito } = await server.ssrLoadModule("/src/components/zonas/FichaDistrito.jsx");
+    const ficha = await prerender(React.createElement(FichaDistrito, {
+      distrito: { anioCensal: 2024, numero: "01", codigo: "620101", nombre: "Prueba", comuna: "Pichilemu",
+        provincia: "Cardenal Caro", tipo: "MIXTO", comunaId: "06201", poblacion: null, viviendas: null,
+        area: 3, fuenteNombre: "https://censo2024.ine.gob.cl/resultados/" },
+    }));
+    const fichaHtml = await new Response(ficha.prelude).text();
+    assert.ok(fichaHtml.includes("Ficha territorial"));
+    assert.equal((fichaHtml.match(/Sin dato disponible/g) ?? []).length, 2);
     assert.ok(!district.includes("Recursos asociados · Demostración"));
     assert.ok(!district.includes("$0"));
     const districtWithRecords = await render("/zonas?distrito=630101", null, Zonas);
