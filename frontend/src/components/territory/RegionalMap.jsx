@@ -1,6 +1,6 @@
 import { AreaLabel } from "../areas/AreaIdentity";
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { CircleMarker, GeoJSON, MapContainer, Marker, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { Circle, CircleMarker, GeoJSON, MapContainer, Marker, TileLayer, Tooltip, useMap } from "react-leaflet";
 import L from "leaflet";
 import { getMunicipalBuildingPoint, communes, regionBounds } from "../../data/territory";
 import { geometryBounds, regionMinZoom } from "../../utils/geometry";
@@ -110,7 +110,7 @@ function MapPointPicker({ onPick }) {
   return null;
 }
 
-export default function RegionalMap({ municipalities, selectedId, scope, target, onSelect, mode, locatedRecords, areas, zones, selectedZoneId, onAnalysisError, onSelectZone, onRemoveZone, onPick, toolOverlay }) {
+export default function RegionalMap({ municipalities, selectedId, scope, target, onSelect, mode, locatedRecords, areas, zones, selectedZoneId, onAnalysisError, onSelectZone, onRemoveZone, onPick, toolOverlay, financialResult }) {
   const [boundaries, setBoundaries] = useState(null);
   const [error, setError] = useState(false);
   const [tileError, setTileError] = useState(false);
@@ -124,7 +124,7 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
   const [focusedRecord] = locatedRecords;
   const areaById = new Map(areas.map((area) => [area.id, area]));
   return <>
-    <MapContainer className="regional-leaflet-map" bounds={regionBounds} boundsOptions={{ padding: [24, 24] }} maxBounds={regionBounds} maxBoundsViscosity={1} maxZoom={19} zoomSnap={0.25} scrollWheelZoom dragging touchZoom doubleClickZoom preferCanvas pmIgnore={false} zoomAnimation={!reducedMotion} fadeAnimation={!reducedMotion} markerZoomAnimation={!reducedMotion} inertia={!reducedMotion}>
+    <MapContainer className="regional-leaflet-map" bounds={regionBounds} boundsOptions={{ padding: [24, 24] }} maxBounds={regionBounds} maxBoundsViscosity={1} maxZoom={19} zoomSnap={0.25} scrollWheelZoom dragging touchZoom doubleClickZoom pmIgnore={false} zoomAnimation={!reducedMotion} fadeAnimation={!reducedMotion} markerZoomAnimation={!reducedMotion} inertia={!reducedMotion}>
       <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19}
         attribution={'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · SUBDERE / SMA'}
         eventHandlers={{ tileerror: () => setTileError(true) }} />
@@ -137,9 +137,24 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
       {mode === "explorar" && focusedRecord && <CircleMarker pmIgnore snapIgnore center={[focusedRecord.point[1], focusedRecord.point[0]]} radius={9} pathOptions={{ color: "#17324d", fillColor: areaById.get(focusedRecord.record.categoria_id)?.color ?? "#176b69", fillOpacity: 1 }}><Tooltip permanent>Ubicación del registro: {focusedRecord.record.nombre} · <AreaLabel area={areaById.get(focusedRecord.record.categoria_id)} /></Tooltip></CircleMarker>}
       {mode === "analizar" && locatedRecords.map(({ record, point }) => {
         const area = areaById.get(record.categoria_id);
-        return <CircleMarker key={record.key} pmIgnore snapIgnore center={[point[1], point[0]]} radius={6} pathOptions={{ color: "#17324d", fillColor: area?.color ?? "#176b69", fillOpacity: 1 }}><Tooltip>{record.nombre} · <AreaLabel area={area} /></Tooltip></CircleMarker>;
+        return <CircleMarker key={record.key} pmIgnore snapIgnore center={[point[1], point[0]]} radius={5} pathOptions={{ color: "#536774", fillColor: area?.color ?? "#176b69", fillOpacity: 0.45 }}><Tooltip>{record.nombre} · <AreaLabel area={area} /></Tooltip></CircleMarker>;
       })}
       {mode === "analizar" && <TemporaryZones zones={zones} selectedId={selectedZoneId} onError={onAnalysisError} onSelect={onSelectZone} onRemove={onRemoveZone} />}
+      {financialResult?.registros.map((record) => <CircleMarker key={`espacial:${record.tipo}:${record.id}`}
+        center={[record.coordenadas[1], record.coordenadas[0]]} radius={8} pmIgnore snapIgnore
+        pathOptions={{ color: "#125d53", weight: 3, fillColor: "#f2fcf8", fillOpacity: 1 }}>
+        <Tooltip>Coincidencia del análisis · {record.nombre}</Tooltip>
+      </CircleMarker>)}
+      {toolOverlay?.proximity && <>
+        <Circle center={[toolOverlay.proximity.centro[1], toolOverlay.proximity.centro[0]]}
+          radius={toolOverlay.proximity.radioMetros} pmIgnore snapIgnore interactive={false}
+          pathOptions={{ color: "#714418", dashArray: "6 4", fillOpacity: 0.08 }} />
+        {toolOverlay.proximity.registros.map((record) => <CircleMarker key={`${record.tipo}:${record.id}`}
+          center={[record.coordenadas[1], record.coordenadas[0]]} radius={7} pmIgnore snapIgnore
+          pathOptions={{ color: "#714418", fillColor: areaById.get(record.areaId)?.color ?? "#176b69", fillOpacity: 1 }}>
+          <Tooltip>{record.nombre} · <AreaLabel area={areaById.get(record.areaId)} /></Tooltip>
+        </CircleMarker>)}
+      </>}
       {toolOverlay?.points.map(([longitude, latitude], index) =>
         <CircleMarker key={index} center={[latitude, longitude]} radius={9} pmIgnore snapIgnore
           pathOptions={{ color: "#ffffff", weight: 2, fillColor: "#714418", fillOpacity: 1 }}>

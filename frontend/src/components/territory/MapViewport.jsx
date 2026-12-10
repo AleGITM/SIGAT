@@ -16,7 +16,12 @@ export default function MapViewport({ scope, selectedId, boundaries, target, tem
       if (temporary.current?.target === temporaryTarget) return;
       temporary.current = { scope, target: temporaryTarget };
       const [longitude, latitude] = temporaryTarget.point;
-      map.setView([latitude, longitude], 15, { animate: false });
+      if (temporaryTarget.radius) {
+        const bounds = L.latLng(latitude, longitude).toBounds(temporaryTarget.radius * 2);
+        map.fitBounds(bounds, { padding: [24, 24], maxZoom: 15, animate: false });
+      } else {
+        map.setView([latitude, longitude], 15, { animate: false });
+      }
       return;
     }
 

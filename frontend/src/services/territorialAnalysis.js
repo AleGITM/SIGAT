@@ -2,6 +2,8 @@ import { getRecordPoint, municipalities } from "../data/territory.js";
 import { sumClp } from "../utils/clp.js";
 import { pointInGeometry } from "../utils/geometry.js";
 
+export const investmentTypes = { recursos: "Recursos", proyectos: "Proyectos" };
+
 export function territorialRecords(data, { includeCancelled = false } = {}) {
   const codes = new Set(municipalities.map((item) => item.id));
   return [

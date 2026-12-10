@@ -1,25 +1,78 @@
+import { useEffect, useEffectEvent, useState } from "react";
+import { Trash2 } from "lucide-react";
 import { AreaLabel } from "../areas/AreaIdentity";
 import RecordHistoryLink from "../registros/RecordHistoryLink";
 import RecordDetails from "../registros/RecordDetails";
-import { useState } from "react";
-import { Trash2 } from "lucide-react";
-import { recordsInGeometry, summarizeRecords } from "../../services/territorialAnalysis";
-import MapDashboardLink from "./MapDashboardLink";
+import SpatialAnalysis from "./SpatialAnalysis";
+import { geospatial } from "../../services/geospatial";
 import { getRecordPoint } from "../../data/territory";
-import { Badge, Dialog } from "../workspace/Workspace";
-import { money } from "../../utils/format";
+import { Dialog } from "../workspace/Workspace";
 
-export default function AnalysisPanel({ user, data, records, zones, zone, missingZone, onSelect, onRemove, onLocateRecord }) {
-  const [selected, setSelected] = useState(null);
-  const matches = zone ? recordsInGeometry(records, zone.geometry) : [];
-  const unlocated = zone ? records.filter((record) => !getRecordPoint(record)).length : 0;
-  return <section className="territorial-analysis" aria-label="Análisis de zonas temporales"><h2>Analizar zona</h2><p className="ws-note">Usa las herramientas del mapa para dibujar o editar polígonos.</p>
-    {missingZone && <p className="municipality-brief-note" role="status">La zona solicitada no está disponible en esta pestaña. Selecciona una zona o dibuja otra.</p>}
-    {zones.length > 0 && <ul className="analysis-zone-list">{zones.map((item) => <li key={item.id}><button type="button" className="ws-button ws-secondary" aria-pressed={zone?.id === item.id} onClick={() => onSelect(item.id)}>{item.nombre}</button><button type="button" className="ws-button ws-secondary" aria-label={`Eliminar ${item.nombre}`} onClick={() => onRemove(item.id)}><Trash2 size={15} aria-hidden="true" /></button></li>)}</ul>}
-    {zone && <><h3>{zone.nombre}</h3><MapDashboardLink filters={{ zoneId: zone.id }}>Analizar en Dashboard</MapDashboardLink>
-      {matches.length > 0 ? <><dl className="municipality-summary">{summarizeRecords(matches).map((item) => <div key={item.kind}><dt>{item.count} {item.kind}</dt>{item.amount > 0 && <dd>{money.format(item.amount)}</dd>}</div>)}</dl><ul className="municipality-record-list">{matches.map((item) => <li key={item.key}><div><small>{item.kind === "recursos" ? "Recurso" : "Proyecto"} · {item.anio}</small><strong>{item.nombre}</strong><AreaLabel areas={data.areas} id={item.categoria_id} /><Badge value={item.estado} /></div><div className="ws-actions"><button type="button" className="ws-button ws-secondary" onClick={() => setSelected(item)} aria-haspopup="dialog">Detalle</button><button type="button" className="ws-button ws-secondary" onClick={() => onLocateRecord(item)}>Ver en mapa</button></div></li>)}</ul></> : <p className="municipality-brief-note">No hay registros ubicados dentro del polígono.</p>}
-      {unlocated > 0 && <p className="ws-note">Registros excluidos por falta de coordenadas verificadas: {unlocated}.</p>}
+export default function AnalysisPanel({ user, data, zones, selection, missingZones, filters, onResult, focusZone, onSelect, onChangeSelection, onRemove, onLocateRecord }) {
+  const [detail, setDetail] = useState(null);
+  const [loaded, setLoaded] = useState(null);
+  const requestKey = JSON.stringify([selection, filters, missingZones]);
+  const visibleDetail = detail?.requestKey === requestKey;
+  const showOnMap = useEffectEvent((record) => {
+    setDetail(null);
+    onLocateRecord(record);
+  });
+  useEffect(() => {
+    if (!visibleDetail) return;
+    const controller = new AbortController();
+    geospatial.readInvestment(detail.tipo, detail.id, controller.signal).then(
+      (data) => {
+        if (controller.signal.aborted) return;
+        const record = { ...data, kind: detail.tipo };
+        if (detail.locate && getRecordPoint(record)) showOnMap(record);
+        else setLoaded({ detail, record, error: detail.locate ? "La ubicación verificada ya no está disponible." : "" });
+      },
+      (error) => { if (!controller.signal.aborted) setLoaded({ detail, error: error.message }); },
+    );
+    return () => controller.abort();
+  }, [detail, visibleDetail]);
+  const current = loaded?.detail === detail ? loaded : null;
+  const selectionIds = selection.map((zone) => zone.id);
+  return <section className="territorial-analysis" aria-label="Análisis de zonas temporales">
+    <h2>Analizar zona</h2>
+    <p className="ws-note">Usa las herramientas del mapa para dibujar o editar polígonos.</p>
+    {zones.length > 0 && <fieldset className="geo-zones">
+      <legend>Superficies incluidas en el análisis</legend>
+      <ul className="analysis-zone-list">{zones.map((item) => <li key={item.id}>
+        <label><input type="checkbox" checked={selectionIds.includes(item.id)} onChange={(event) => {
+          const ids = event.target.checked ? [...selectionIds, item.id] : selectionIds.filter((id) => id !== item.id);
+          onChangeSelection(ids);
+        }} />{item.nombre}</label>
+        <button type="button" className="ws-button ws-secondary" aria-label={`Enfocar ${item.nombre}`} aria-pressed={focusZone?.id === item.id} onClick={() => onSelect(item.id)}>Enfocar</button>
+        <button type="button" className="ws-button ws-secondary" aria-label={`Eliminar ${item.nombre}`} onClick={() => onRemove(item.id)}><Trash2 size={15} aria-hidden="true" /></button>
+      </li>)}</ul>
+    </fieldset>}
+    {missingZones.length > 0 && <p role="status">Ya no están disponibles: {missingZones.join(", ")}. Se conservan las demás zonas. Confirma la selección restante para calcular sus resultados.{" "}
+      <button type="button" className="ws-button ws-secondary" onClick={() => onChangeSelection(selectionIds)}>Confirmar selección restante</button></p>}
+    {!missingZones.length && selection.length > 0 && <>
+      <SpatialAnalysis zones={selection} filters={filters} areas={data.areas} localZones={data.zonas} onResult={onResult}>{(result) => <>
+        {result.cantidad > result.registros.length && <p className="ws-note">Se muestran hasta {result.registros.length} registros. Los totales incluyen todas las coincidencias.</p>}
+        <ul className="municipality-record-list">{result.registros.map((row) => <li key={`${row.tipo}:${row.id}`}>
+          <div><small>{row.tipo === "recursos" ? "Recurso" : "Proyecto"} · {row.anio}</small><strong>{row.nombre}</strong><AreaLabel areas={data.areas} id={row.areaId} /></div>
+          <div className="ws-actions">
+            <button type="button" className="ws-button ws-secondary" onClick={() => setDetail({ ...row, requestKey })} aria-haspopup="dialog">Detalle</button>
+            <button type="button" className="ws-button ws-secondary" onClick={() => setDetail({ ...row, requestKey, locate: true })} aria-haspopup="dialog">Ver en mapa</button>
+          </div>
+        </li>)}</ul>
+      </>}</SpatialAnalysis>
     </>}
-    {selected && <Dialog title="Detalle del registro identificado" onClose={() => setSelected(null)}><RecordDetails item={selected} kind={selected.kind} areas={data.areas} zonas={data.zonas} /><div className="ws-actions"><RecordHistoryLink user={user} kind={selected.kind} item={selected} /><button className="ws-button ws-secondary" type="button" onClick={() => setSelected(null)}>Cerrar</button></div></Dialog>}
+    {!missingZones.length && !selection.length && zones.length > 0 && <p role="status">Selecciona una o más superficies para consultar inversiones.</p>}
+    {visibleDetail && <Dialog title="Detalle del registro identificado" onClose={() => setDetail(null)}>
+      {!current && <p role="status">Cargando inversión vigente…</p>}
+      {current?.error && <p role="alert">{current.error}</p>}
+      {current?.record && <>
+        <RecordDetails item={current.record} kind={current.record.kind} areas={data.areas} zonas={data.zonas} />
+        <div className="ws-actions">
+          <RecordHistoryLink user={user} kind={current.record.kind} item={current.record} />
+          {getRecordPoint(current.record) && <button type="button" className="ws-button ws-secondary"
+            onClick={() => { onLocateRecord(current.record); setDetail(null); }}>Centrar en la ubicación vigente</button>}
+        </div>
+      </>}
+    </Dialog>}
   </section>;
 }

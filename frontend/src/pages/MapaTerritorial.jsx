@@ -1,10 +1,10 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Building2, Maximize2 } from "lucide-react";
-import { getMunicipalBuildingPoint, getRecordPoint } from "../data/territory";
+import { getMunicipalBuildingPoint, getRecordPoint, regionBounds } from "../data/territory";
 import useMunicipalities from "../hooks/useMunicipalities";
 import useRouteFilters from "../hooks/useRouteFilters";
-import { analysisStore, resolveAnalysisZone } from "../services/analysisStore";
+import { analysisStore, resolveAnalysisZone, resolveSpatialZones } from "../services/analysisStore";
 import useAnalysisZones from "../hooks/useAnalysisZones";
 import { territorialRecords } from "../services/territorialAnalysis";
 import { useAuth } from "../context/useAuth";
@@ -30,6 +30,7 @@ export default function MapaTerritorial() {
   const { zones } = useAnalysisZones();
   const [target, setTarget] = useState(null);
   const [mapPick, setMapPick] = useState(null);
+  const [financialResult, setFinancialResult] = useState(null);
   const [toolOverlay, setToolOverlay] = useState(null);
   const [navigationVersion, setNavigationVersion] = useState(0);
   const toolContext = useMemo(() => ({ location, navigationVersion }), [location, navigationVersion]);
@@ -54,6 +55,15 @@ export default function MapaTerritorial() {
   const catalogSelection = municipalities.find((item) => item.id === selectedCut);
   const requestedZoneId = params.get("zona");
   const selectedZone = resolveAnalysisZone(zones, requestedZoneId);
+  const spatialIds = params.get("analisis");
+  const { selected: spatialSelection, missing: missingZones } = spatialIds === null
+    ? { selected: selectedZone ? [selectedZone] : [], missing: requestedZoneId && !selectedZone ? [requestedZoneId] : [] }
+    : resolveSpatialZones(zones, spatialIds);
+  const spatialFilters = {};
+  const spatialKey = JSON.stringify([spatialSelection, spatialFilters, missingZones]);
+  const markFinancialResult = useCallback((data) => {
+    setFinancialResult(data ? { key: spatialKey, data } : null);
+  }, [spatialKey]);
   const scope = mode === "analizar" ? "analizar" : selectedCut ?? "region";
   const linkedKind = params.get("tipoRegistro");
   const linkedId = params.get("registro");
@@ -112,17 +122,21 @@ export default function MapaTerritorial() {
     setMapPick({ context: toolContext, callback });
     mapRef.current?.scrollIntoView({ block: "nearest" });
   }
-  function markToolPoints(points) {
-    setToolOverlay(points.length ? {
-      context: toolContext, points, target: points.length === 1 ? { point: points[0] } : null,
-    } : null);
+  function markToolPoints(points, proximity) {
+    const [[south, west], [north, east]] = regionBounds;
+    const [lon, lat] = proximity?.centro ?? [];
+    const inMap = lat >= south && lat <= north && lon >= west && lon <= east;
+    const target = proximity
+      ? (inMap || proximity.cantidad > 0 ? { point: proximity.centro, radius: proximity.radioMetros } : null)
+      : (points.length === 1 ? { point: points[0] } : null);
+    setToolOverlay(points.length || proximity ? { context: toolContext, points, target, proximity } : null);
   }
   const selectZone = (id) => setFilter("zona", id);
   const removeZone = (id) => {
     try {
       analysisStore.remove(id);
       setAnalysisError("");
-      if (requestedZoneId === id) selectZone(analysisStore.getSnapshot().zones.at(-1)?.id);
+      if (requestedZoneId === id) setFilter("zona", analysisStore.getSnapshot().zones.at(-1)?.id);
       return true;
     } catch (error) {
       setAnalysisError(error.message);
@@ -138,14 +152,14 @@ export default function MapaTerritorial() {
       <div className="regional-map-panel">
         <div className="regional-map-toolbar"><div className="map-modes" role="group" aria-label="Modo del mapa"><button type="button" aria-pressed={mode === "explorar"} onClick={() => changeMode("explorar")}>Explorar</button><button type="button" aria-pressed={mode === "analizar"} onClick={() => changeMode("analizar")}>Analizar zona</button></div><button className="ws-button ws-secondary" type="button" onClick={showRegion}><Maximize2 size={15} aria-hidden="true" />Ver región completa</button></div>
         <div className="regional-map-frame" ref={mapRef} tabIndex={-1} role="region" aria-label="Mapa interactivo de las comunas de O’Higgins">
-          <Suspense fallback={<div className="regional-map-loading" role="status">Cargando el mapa territorial…</div>}><RegionalMap municipalities={municipalities} selectedId={selectedCut} scope={scope} target={activeTarget} onSelect={select} mode={mode} locatedRecords={locatedRecords} areas={data.areas} zones={zones} selectedZoneId={selectedZone?.id} onAnalysisError={setAnalysisError} onSelectZone={selectZone} onRemoveZone={removeZone} toolOverlay={activeOverlay}
+          <Suspense fallback={<div className="regional-map-loading" role="status">Cargando el mapa territorial…</div>}><RegionalMap municipalities={municipalities} selectedId={selectedCut} scope={scope} target={activeTarget} onSelect={select} mode={mode} locatedRecords={locatedRecords} areas={data.areas} zones={zones} selectedZoneId={selectedZone?.id} onAnalysisError={setAnalysisError} onSelectZone={selectZone} onRemoveZone={removeZone} toolOverlay={activeOverlay} financialResult={mode === "analizar" && financialResult?.key === spatialKey ? financialResult.data : null}
             onPick={activePick && ((point) => { setMapPick(null); activePick.callback(point); })} /></Suspense>
         </div>
         <AreaLegend areas={areasOnMap} />
         {analysisError && <p className="map-status" role="alert">{analysisError}</p>}
       </div>
       <aside className="territorial-browser" aria-label="Catálogo y ficha de municipalidades">
-        <TerritorialTools context={toolContext} zones={zones} selectedZone={selectedZone} picking={Boolean(activePick)}
+        <TerritorialTools context={toolContext} areas={data.areas} zones={zones} selectedZone={selectedZone} picking={Boolean(activePick)}
           onPick={pickOnMap} onCancelPick={() => setMapPick(null)} onMarkPoints={markToolPoints}
           onDraw={() => { changeMode("analizar"); mapRef.current?.scrollIntoView({ block: "nearest" }); }}
           onSelectCommune={(cut) => {
@@ -153,7 +167,8 @@ export default function MapaTerritorial() {
             setTarget({ scope: cut, type: "municipality" });
             setFilters({ ...municipalityFilters, municipio: cut, modo: null }, { replace: false });
           }} />
-        {mode === "analizar" ? <AnalysisPanel user={user} data={data} records={records} zones={zones} zone={selectedZone} missingZone={Boolean(requestedZoneId && !selectedZone)} onSelect={selectZone} onRemove={removeZone} onLocateRecord={(record) => locate(getRecordPoint(record), record)} /> : <>
+        {mode === "analizar" ? <AnalysisPanel user={user} data={data} zones={zones} selection={spatialSelection} missingZones={missingZones} filters={spatialFilters} onResult={markFinancialResult} focusZone={selectedZone}
+          onChangeSelection={(ids) => setFilter("analisis", ids.join(",") || "-")} onSelect={selectZone} onRemove={removeZone} onLocateRecord={(record) => locate(getRecordPoint(record), record)} /> : <>
           <div className="municipality-picker">
             <label>Municipalidad<select ref={pickerRef} value={catalogSelection?.id ?? ""} disabled={catalog.status !== "ready"} onChange={(event) => event.target.value ? select(event.target.value) : returnToCatalog()}>
               <option value="">Selecciona una de las 33 comunas</option>

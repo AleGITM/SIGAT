@@ -8,6 +8,12 @@ export function resolveAnalysisZone(zones, id) {
   return id ? zones.find((zone) => zone.id === id) : zones.at(-1);
 }
 
+export function resolveSpatialZones(zones, selection) {
+  const ids = [...new Set(selection.split(","))].filter((id) => id && id !== "-");
+  const available = ids.map((id) => zones.find((zone) => zone.id === id));
+  return { selected: available.filter(Boolean), missing: ids.filter((_, index) => !available[index]) };
+}
+
 function restore() {
   try {
     const raw = sessionStorage.getItem(storageKey);
