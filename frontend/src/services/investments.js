@@ -31,6 +31,7 @@ export const investments = {
   requests: (signal) => api("/solicitudes", { signal }),
   users: (signal) => api("/usuarios", { signal }),
   createRecord: (kind, body, key) => api(`/${kind}`, { method: "POST", body, headers: { "Idempotency-Key": key } }),
+  createFundedProject: (body, key) => api("/proyectos/con-financiamiento", { method: "POST", body, headers: { "Idempotency-Key": key } }),
   editProjectFunding: (id, body, key) => api(`/proyectos/${id}/financiamiento`, { method: "POST", body, headers: { "Idempotency-Key": key } }),
   createRequest: (body, key) => api("/solicitudes", { method: "POST", body, headers: { "Idempotency-Key": key } }),
   resolve: (id, aprobada, resolucion) => patch(`/solicitudes/${id}/resolucion`, { aprobada, resolucion }),

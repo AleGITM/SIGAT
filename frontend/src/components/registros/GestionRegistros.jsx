@@ -11,7 +11,7 @@ import { changePermission } from "../../services/requestRules";
 
 export default function GestionRegistros({ kind }) {
   const { user } = useAuth();
-  const { [kind]: records, areas, zonas, solicitudes, createRecord, editProjectFunding, createRequest, portfolioLoading, portfolioError } = usePortfolio();
+  const { [kind]: records, areas, zonas, solicitudes, createRecord, createFundedProject, editProjectFunding, createRequest, portfolioLoading, portfolioError } = usePortfolio();
   const [params] = useSearchParams();
   const [message, setMessage] = useState("");
   const [selected, setSelected] = useState(null);
@@ -38,7 +38,15 @@ export default function GestionRegistros({ kind }) {
     {...{ kind, records, areas, zonas, user, message, originReview }}
     loading={portfolioLoading} readError={portfolioError}
     onCreate={async (draft) => {
-      await submitCreate(user.id, kind, investmentFields(kind, draft), createRecord);
+      const fields = investmentFields(kind, draft);
+      const { existentes, nuevos } = draft.financiamiento;
+      if (kind === "proyectos" && (existentes.length || nuevos.length)) {
+        const body = { proyecto: fields, existentes, nuevos: nuevos.map(({ nombre, monto_asignado }) =>
+          ({ nombre: nombre.trim(), monto_asignado: Number(monto_asignado) })) };
+        await submitFunding(user.id, null, body, (key) => createFundedProject(body, key));
+      } else {
+        await submitCreate(user.id, kind, fields, createRecord);
+      }
       setMessage("Registro guardado.");
     }}
     onFundingChange={(project, body) => submitFunding(user.id, project.id, body,

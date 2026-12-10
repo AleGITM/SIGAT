@@ -94,6 +94,7 @@ export default function PortfolioProvider({ children }) {
     catalogOnly, portfolioLoading: current.loading, portfolioError: current.error, portfolioAwaitingSync: current.awaitingSync,
     refreshPortfolio: current.refresh, refreshRequests,
     createRecord: mutate(investments.createRecord, true, false),
+    createFundedProject: mutate(investments.createFundedProject, true, false),
     editProjectFunding: mutate(investments.editProjectFunding, true, false),
     createRequest: (...args) => submitRequest(user.id, requestFields(...args), sendRequest),
     resolveRequest: mutate(investments.resolve, true, true),

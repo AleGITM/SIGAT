@@ -1251,3 +1251,89 @@ test("los distritos 2024 de las 33 comunas alimentan el catálogo y el explorado
   await clickText(browser, ".zt-sources a", "Archivo Censo 2017 · San Fernando");
   await browser.waitForText("Archivo INE · Censo 2017");
 });
+
+test("alta integrada y cobertura por proyecto usan solo recursos efectivamente asociados", { timeout: 100_000 }, async (t) => {
+  const site = await startBrowserEnvironment(t, { seedZones: false });
+  const browser = await openChrome(t);
+  await logIn(browser, "funcionario", "/gestion/proyectos", site);
+  await browser.waitForText("Gestión de proyectos");
+
+  const common = { comunaId: "06301", categoria_id: 2, subareaId: "espacios-plazas", anio: 2099, prioridad: "Media" };
+  const send = (path, body, key = randomUUID()) => browser.evaluate(`(async () => {
+    const response = await fetch(${JSON.stringify(path)}, { method: "POST",
+      headers: { "Content-Type": "application/json", "Idempotency-Key": ${JSON.stringify(key)} },
+      body: ${JSON.stringify(JSON.stringify(body))} });
+    return { status: response.status, payload: await response.json() };
+  })()`, true);
+  const portfolio = async () => (await (await fetch(new URL("/api/inversiones", site.origin))).json()).data;
+  const existent = await send("/api/recursos", { ...common, nombre: "Aporte existente", monto_asignado: 40 });
+  const independent = await send("/api/recursos", { ...common, nombre: "Asignación independiente", monto_asignado: 1000 });
+  assert.equal(existent.status, 201);
+  assert.equal(independent.status, 201);
+  const existingId = existent.payload.data.id;
+
+  await navigate(browser, "/gestion/proyectos", site.origin);
+  await waitFor(() => browser.evaluate('Array.from(document.querySelectorAll("button")).some((button) => button.textContent === "Registrar proyecto" && !button.disabled)'), "Formulario de proyecto disponible");
+  await clickText(browser, "button", "Registrar proyecto");
+  await setField(browser, 'dialog [name="nombre"]', "Proyecto financiado");
+  await setField(browser, 'dialog [name="categoria_id"]', "2");
+  await setField(browser, 'dialog [name="subareaId"]', "espacios-plazas");
+  await setField(browser, 'dialog [name="anio"]', "2099");
+  await setField(browser, 'dialog [name="presupuesto"]', "100");
+  await setField(browser, 'dialog [name="recurso-existente"]', String(existingId));
+  await clickText(browser, "dialog button", "Agregar recurso nuevo");
+  await setField(browser, 'dialog [name="recurso-nombre-0"]', "Aporte nuevo");
+  await setField(browser, 'dialog [name="recurso-monto-0"]', "20");
+  await clickText(browser, "dialog button", "Guardar registro");
+  await clickText(browser, "dialog button", "Confirmar alta");
+  await browser.waitForText("Registro guardado.");
+
+  const data = await portfolio();
+  const project = data.proyectos.find(({ nombre }) => nombre === "Proyecto financiado");
+  assert.ok(project);
+  const linked = data.recursos.filter(({ id }) => data.vinculosFinanciamiento.some((link) => link.proyectoId === project.id && link.recursoId === id));
+  assert.deepEqual(linked.map(({ nombre, monto_asignado, comunaId, categoria_id, anio }) =>
+    [nombre, monto_asignado, comunaId, categoria_id, anio]), [
+    ["Aporte existente", 40, "06301", 2, 2099], ["Aporte nuevo", 20, "06301", 2, 2099],
+  ]);
+  const coverage = async (path, expected) => {
+    await navigate(browser, path, site.origin);
+    await browser.waitForText("Financiamiento por proyecto");
+    const cells = await browser.evaluate(`Array.from(document.querySelector('[aria-label="Presupuesto y financiamiento asociado por proyecto"] tbody tr').cells).map(cell=>cell.innerText)`);
+    assert.deepEqual(cells.slice(-4), expected);
+  };
+  await coverage("/?comuna=06301&anio=2099", ["$100", "$60", "$40", "60 %"]);
+  await coverage("/reportes?comuna=06301&anio=2099", ["$100", "$60", "$40", "60 %"]);
+
+  const duplicate = await send("/api/proyectos/con-financiamiento", {
+    proyecto: { ...common, nombre: "Alta rechazada", presupuesto: 100, estado: "En formulación" },
+    existentes: [existingId], nuevos: [{ nombre: "Recurso revertido", monto_asignado: 10 }],
+  });
+  assert.equal(duplicate.status, 409);
+  const after = await portfolio();
+  assert.ok(!after.proyectos.some(({ nombre }) => nombre === "Alta rechazada"));
+  assert.ok(!after.recursos.some(({ nombre }) => nombre === "Recurso revertido"));
+
+  const retryKey = randomUUID();
+  const atomicBody = {
+    proyecto: { ...common, nombre: "Alta repetible", anio: 2098, presupuesto: 60, estado: "En formulación" },
+    existentes: [], nuevos: [{ nombre: "Recurso repetible", monto_asignado: 60 }],
+  };
+  const atomicFirst = await send("/api/proyectos/con-financiamiento", atomicBody, retryKey);
+  assert.equal(atomicFirst.status, 201);
+  assert.deepEqual(await send("/api/proyectos/con-financiamiento", atomicBody, retryKey), atomicFirst);
+  const wrongScope = await send("/api/proyectos/con-financiamiento", {
+    ...atomicBody, proyecto: { ...atomicBody.proyecto, comunaId: "06101" },
+  });
+  assert.equal(wrongScope.status, 403);
+  const afterRetries = await portfolio();
+  assert.equal(afterRetries.proyectos.filter(({ nombre }) => nombre === "Alta repetible").length, 1);
+  assert.equal(afterRetries.recursos.filter(({ nombre }) => nombre === "Recurso repetible").length, 1);
+
+  const changeKey = randomUUID();
+  const change = { agregar: [], retirar: [existingId] };
+  const first = await send(`/api/proyectos/${project.id}/financiamiento`, change, changeKey);
+  assert.equal(first.status, 200);
+  assert.deepEqual(await send(`/api/proyectos/${project.id}/financiamiento`, change, changeKey), first);
+  await coverage("/reportes?comuna=06301&anio=2099", ["$100", "$20", "$80", "20 %"]);
+});

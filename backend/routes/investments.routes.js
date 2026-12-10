@@ -25,6 +25,12 @@ const requestBody = {
 const resourceIds = (value) => Array.isArray(value) && value.length <= 100
   && value.every(integer(1)) && new Set(value).size === value.length;
 const fundingChanges = { agregar: required(resourceIds), retirar: required(resourceIds) };
+const newFundingResource = { nombre: required(text(160)), monto_asignado: required(integer(0)) };
+const fundedProject = {
+  proyecto: required((value) => value && typeof value === "object" && !Array.isArray(value)),
+  existentes: required(resourceIds),
+  nuevos: required((value) => Array.isArray(value) && value.length <= 30),
+};
 
 function validateDateOrder({ fechaInicio, fechaTermino }) {
   if (fechaInicio && fechaTermino && fechaTermino < fechaInicio) {
@@ -93,6 +99,16 @@ function investmentsRoutes(auth, repo) {
     await repo.markRead(req.sessionId,req.input.params.id);
     send(res,null);
   });
+  router.post("/proyectos/con-financiamiento", identify,
+    authorize({ permission: P.CREATE_PROJECT }), authorize({ permission: P.CREATE_RESOURCE }),
+    privateResponse, validate({ body: fundedProject }),
+    async (req, res) => {
+      const { proyecto, existentes, nuevos } = req.input.body;
+      fields(proyecto, contracts.project, "Datos del proyecto");
+      validateDateOrder(proyecto);
+      for (const item of nuevos) fields(item, newFundingResource, "Datos del recurso asociado");
+      send(res, await repo.saveFunding(req.sessionId, idempotencyKey(req), null, { proyecto, nuevos }, existentes, []), 201);
+    });
   router.post("/proyectos/:id/financiamiento", identify,
     authorize({ permission: P.EDIT_PROJECT }), authorize({ permission: P.EDIT_RESOURCE }),
     privateResponse, validate({ params: contracts.officialId, body: fundingChanges }),

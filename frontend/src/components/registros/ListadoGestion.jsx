@@ -1,6 +1,7 @@
 import { AreaLabel } from "../areas/AreaIdentity";
 import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
+import { savedRoute } from "../../utils/routeFilters";
 import { Plus } from "lucide-react";
 import useRouteFilters from "../../hooks/useRouteFilters";
 import { communeName, municipalityName } from "../../data/territory";
@@ -60,6 +61,10 @@ export default function ListadoGestion({ kind, records, areas, zonas, user, mess
     <ModuleHeader eyebrow="Gestión municipal" title={isResource ? "Gestión de recursos" : "Gestión de proyectos"}>
       <button type="button" className="ws-button" disabled={loading || !areas.length} onClick={() => setModal({ mode: "create" })} aria-haspopup="dialog"><Plus size={16} aria-hidden="true" />{isResource ? "Registrar recurso" : "Registrar proyecto"}</button>
     </ModuleHeader>
+    <nav className="ws-tabs" aria-label="Gestión de inversiones">
+      {hasPermission(user, P.CREATE_PROJECT) && <NavLink to={kind === "proyectos" ? { search: `?${params}` } : savedRoute("/gestion/proyectos", "gestion-proyectos")}>Proyectos</NavLink>}
+      {hasPermission(user, P.CREATE_RESOURCE) && <NavLink to={kind === "recursos" ? { search: `?${params}` } : savedRoute("/gestion/recursos", "gestion-recursos")}>Recursos</NavLink>}
+    </nav>
     {message && <p className="ws-feedback" role="status">{message}</p>}
     {children}
     {records.length === 0 && !loading && !readError && <p className="ws-empty" role="status">{isResource ? "Todavía no hay recursos registrados." : "Todavía no hay proyectos registrados."}</p>}

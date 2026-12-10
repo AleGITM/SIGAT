@@ -25,3 +25,30 @@ export function ExistingFundingResources({ project, selected, onChange }) {
     })}</ul>}
   </>;
 }
+
+export default function ProjectFundingFields({ draft, errors, disabled, onChange }) {
+  const { existentes, nuevos } = draft.financiamiento;
+  function edit(index, field, value) {
+    onChange({ existentes, nuevos: nuevos.map((record, i) => i === index ? { ...record, [field]: value } : record) });
+  }
+  return <fieldset className="ws-form-group ws-full" disabled={disabled}>
+    <legend>Recursos para financiar el proyecto</legend>
+    <ExistingFundingResources project={draft} selected={existentes} onChange={(ids) => onChange({ existentes: ids, nuevos })} />
+    {nuevos.length > 0 && <p className="ws-note ws-full">Los recursos nuevos usan la comuna, área, subárea, año y prioridad del proyecto.</p>}
+    {nuevos.map((item, index) => <fieldset className="ws-form-group ws-full" key={item.key}>
+      <legend>Recurso nuevo {index + 1}</legend>
+      <label>Nombre del recurso <input name={`recurso-nombre-${index}`} value={item.nombre} maxLength={160}
+        aria-invalid={Boolean(errors[`recurso-nombre-${index}`])}
+        onChange={(event) => edit(index, "nombre", event.target.value)} />
+        {errors[`recurso-nombre-${index}`] && <small className="ws-error">{errors[`recurso-nombre-${index}`]}</small>}</label>
+      <label>Monto asignado (CLP) <input name={`recurso-monto-${index}`} value={item.monto_asignado}
+        min="0" max={Number.MAX_SAFE_INTEGER} step="1" type="number"
+        aria-invalid={Boolean(errors[`recurso-monto-${index}`])}
+        onChange={(event) => edit(index, "monto_asignado", event.target.value)} />
+        {errors[`recurso-monto-${index}`] && <small className="ws-error">{errors[`recurso-monto-${index}`]}</small>}</label>
+      <button type="button" className="ws-text-button" onClick={() => onChange({ existentes, nuevos: nuevos.filter((_, i) => i !== index) })}>Quitar recurso nuevo {index + 1}</button>
+    </fieldset>)}
+    <div className="ws-full"><button type="button" className="ws-button ws-secondary" disabled={nuevos.length >= 30}
+      onClick={() => onChange({ existentes, nuevos: [...nuevos, { key: crypto.randomUUID(), nombre: "", monto_asignado: "" }] })}>Agregar recurso nuevo</button></div>
+  </fieldset>;
+}

@@ -7,6 +7,7 @@ import useSubmission from "../../hooks/useSubmission";
 import { geospatial } from "../../services/geospatial";
 import { localZoneLabel } from "../../services/localZones";
 import { locationCoordinates } from "../../services/recordLocation";
+import ProjectFundingFields from "./ProjectFundingFields";
 import FormDialog from "../workspace/FormDialog";
 import { hasDraftChanges } from "../../utils/formDraft";
 import { serverFieldErrors, unavailableZoneDecision, validateRecordDraft } from "./recordForm";
@@ -22,6 +23,7 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
     anio: new Intl.DateTimeFormat("es-CL", { year: "numeric", timeZone: "America/Santiago" }).format(new Date()), prioridad: "Media",
     cambiarUbicacion: false, retirarUbicacion: false, longitud: "", latitud: "", fuenteUbicacion: "",
     estado: resource ? "Activo" : "En formulación", monto_asignado: "", presupuesto: "", ...item,
+    financiamiento: { existentes: [], nuevos: [] },
     zona_id: item?.zona_id ?? "", descripcion: item?.descripcion ?? "", fechaInicio: item?.fechaInicio ?? "", fechaTermino: item?.fechaTermino ?? "",
   }));
   const [draft, setDraft] = useState(initial);
@@ -77,6 +79,8 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
       ...(name === "cambiarUbicacion" && value && { retirarUbicacion: false }),
       ...(name === "retirarUbicacion" && value && { cambiarUbicacion: false }),
       ...(name === "categoria_id" && { subareaId: "" }),
+      ...(["comunaId", "categoria_id", "anio"].includes(name) && value !== current[name]
+        && { financiamiento: { ...current.financiamiento, existentes: [] } }),
     }));
   }
 
@@ -102,6 +106,14 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
     if (compatible === false && draft.comunaId) {
       localErrors.latitud = "La ubicación no pertenece a la comuna declarada.";
     }
+    if (!resource && !item) {
+      draft.financiamiento.nuevos.forEach((record, index) => {
+        if (!record.nombre.trim()) localErrors[`recurso-nombre-${index}`] = "Ingresa el nombre del recurso.";
+        if (!record.monto_asignado || !Number.isSafeInteger(Number(record.monto_asignado)) || Number(record.monto_asignado) < 0) {
+          localErrors[`recurso-monto-${index}`] = "Ingresa un monto entero en CLP.";
+        }
+      });
+    }
     setErrors(localErrors);
     if (Object.keys(localErrors).length) {
       form.elements.namedItem(Object.keys(localErrors)[0])?.focus();
@@ -123,7 +135,7 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
     });
   }
 
-  return <FormDialog title={title} onClose={onClose} dirty={reason !== "" || hasDraftChanges(initial, draft)} size="wide">{(dismiss) => (
+  return <FormDialog title={title} onClose={onClose} dirty={reason !== "" || hasDraftChanges(initial, draft) || draft.financiamiento.existentes.length > 0 || draft.financiamiento.nuevos.length > 0} size="wide">{(dismiss) => (
     <form className="ws-form" onSubmit={save} aria-busy={busy} noValidate>
       <p className="ws-note ws-full">Los campos marcados con * son obligatorios.</p>
       <fieldset disabled={busy || unconfirmed} className="ws-form-group ws-full"><legend>Identificación</legend>
@@ -155,6 +167,7 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
           {field("fechaTermino", "Fecha de término", <input type="date" max="9999-12-31" />)}
         </>}
       </fieldset>
+      {!resource && !item && <ProjectFundingFields draft={draft} errors={errors} disabled={busy || unconfirmed} onChange={(value) => update("financiamiento", value)} />}
       <fieldset disabled={busy || unconfirmed} className="ws-form-group ws-full"><legend>Ubicación geográfica opcional</legend>
         <label className="ws-checkbox ws-full"><input type="checkbox" checked={draft.cambiarUbicacion}
           onChange={(event) => update("cambiarUbicacion", event.target.checked)} />
@@ -201,7 +214,8 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
       {item && field("justificacion", "Justificación de la modificación", <textarea maxLength={4000} disabled={busy || unconfirmed} />, { required: true, wide: true })}
       {Object.keys(errors).length > 0 && <p className="ws-error ws-full" role="alert">Revisa los campos indicados.</p>}
       {error && <p className="ws-error ws-full" role="alert">{error}</p>}
-      {confirmation && <p className="ws-note ws-full" role="status">Confirma el alta de «{draft.nombre.trim()}». El registro estará disponible en la consulta territorial.</p>}
+      {confirmation && <p className="ws-note ws-full" role="status">Confirma el alta de «{draft.nombre.trim()}»{draft.financiamiento.existentes.length + draft.financiamiento.nuevos.length > 0
+        ? " y sus vínculos de financiamiento." : "."}</p>}
       <div className="ws-form-footer ws-full">
         <button type="button" className="ws-button ws-secondary" onClick={confirmation ? () => setConfirmation(false) : dismiss} disabled={busy}>{confirmation ? "Seguir editando" : "Volver"}</button>
         <button className="ws-button" type="submit" disabled={busy}>{busy ? "Guardando…" : unconfirmed ? "Recuperar confirmación" : item ? "Enviar solicitud" : confirmation ? "Confirmar alta" : "Guardar registro"}</button>
