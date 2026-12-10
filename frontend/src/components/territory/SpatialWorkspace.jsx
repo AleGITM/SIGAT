@@ -6,7 +6,7 @@ import { money, number } from "../../utils/format";
 import { usePortfolio } from "../../context/portfolioState";
 import useAnalysisZones from "../../hooks/useAnalysisZones";
 import { communeName, communes } from "../../data/territory";
-import { readSpatialFilters, resolveSpatialZones } from "../../services/analysisStore";
+import { readSpatialFilters, resolveSpatialZones, spatialMapParams } from "../../services/analysisStore";
 import { AreaFilter, AreaLabel } from "../areas/AreaIdentity";
 import ChartPanel from "../charts/ChartPanel";
 import { DataTable, ModuleHeader } from "../workspace/Workspace";
@@ -43,7 +43,7 @@ function SpatialChart({ title, dimension, metric, rows, labels, colors, table })
   </>;
 }
 
-export default function SpatialWorkspace({ title, route, showReports }) {
+export default function SpatialWorkspace({ title, route, showReports, mapOrigin }) {
   const { params, setFilters } = route;
   const data = usePortfolio();
   const setFilter = (key, value) => setFilters({ [key]: value, ...(key === "area" && { categoria: null }) });
@@ -52,14 +52,14 @@ export default function SpatialWorkspace({ title, route, showReports }) {
   const { selected, missing } = resolveSpatialZones(zones, selection);
   const filters = readSpatialFilters(params);
   const years = [...new Set([...data.recursos, ...data.proyectos].map((item) => item.anio))].sort((a, b) => b - a);
-  const mapParams = new URLSearchParams({ modo: "analizar", analisis: selection });
+  const mapParams = spatialMapParams(mapOrigin?.split("?")[1], selection, filters);
   const reportParams = new URLSearchParams({ analisis: selection });
   Object.entries(filters).forEach(([key, value]) => { if (value) reportParams.set(key, value); });
 
   return <section className="sigat-workspace sigat-dashboard" aria-label="Análisis de inversiones por superficie">
     <ModuleHeader eyebrow="Selección territorial temporal" title={title}>
       <Link className="ws-button ws-secondary" to={`/mapa?${mapParams}`}>Volver al mapa</Link>
-      {showReports && <Link className="ws-button ws-secondary" to={`/reportes?${reportParams}`}>Consultar en Reportes</Link>}
+      {showReports && <Link className="ws-button ws-secondary" to={`/reportes?${reportParams}`} state={{ mapOrigin }}>Consultar en Reportes</Link>}
       <button className="ws-button ws-secondary" type="button" onClick={() => setFilter("analisis", null)}>Quitar selección territorial</button>
     </ModuleHeader>
     {selected.length > 0 && <>

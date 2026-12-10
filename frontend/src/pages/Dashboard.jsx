@@ -31,6 +31,7 @@ export default function Dashboard() {
   };
   if (route.params.has("analisis")) {
     return <SpatialWorkspace title="Dashboard" route={route}
+      mapOrigin={state?.mapOrigin}
       showReports={hasPermission(user, PERMISSIONS.VIEW_REPORTS)} />;
   }
   return <ConventionalDashboard route={route} mapOrigin={state?.mapOrigin} onReturnToMap={returnToMap} />;

@@ -16,10 +16,23 @@ export function resolveSpatialZones(zones, selection) {
 
 const spatialFilters = ["comuna", "area", "anio", "zona", "tipo"];
 
-export function readSpatialFilters(params) {
+export function readSpatialFilters(params, map = false) {
   return Object.fromEntries(spatialFilters.map((key) => [
-    key, params.get(key) ?? (key === "area" ? params.get("categoria") : null) ?? "",
+    key, params.get(map && key === "zona" ? "zonaLocal" : key) ?? (key === "area" ? params.get("categoria") : null) ?? "",
   ]));
+}
+
+export function spatialMapParams(params, selection, filters) {
+  const next = new URLSearchParams(params);
+  next.set("modo", "analizar");
+  next.set("analisis", selection);
+  for (const key of spatialFilters) {
+    const name = key === "zona" ? "zonaLocal" : key;
+    if (filters[key]) next.set(name, filters[key]);
+    else next.delete(name);
+  }
+  next.delete("categoria");
+  return next;
 }
 
 function restore() {

@@ -1,3 +1,4 @@
+import { useLocation } from "react-router-dom";
 import { AreaFilter, AreaLabel } from "../components/areas/AreaIdentity";
 import SpatialWorkspace from "../components/territory/SpatialWorkspace";
 import ChartPanel from "../components/charts/ChartPanel";
@@ -18,8 +19,9 @@ const positiveMoney = (value) => value > 0 ? money.format(value) : null;
 
 export default function Reportes() {
   const route = useRouteFilters("reportes", defaults);
+  const { state } = useLocation();
   return route.params.has("analisis")
-    ? <SpatialWorkspace title="Reportes e indicadores" route={route} />
+    ? <SpatialWorkspace title="Reportes e indicadores" route={route} mapOrigin={state?.mapOrigin} />
     : <ConventionalReports route={route} />;
 }
 

@@ -5,6 +5,7 @@ import fs from "node:fs";
 import { demoData } from "./fixtures/demoData.js";
 import { municipalities, regionBounds } from "../src/data/territory.js";
 import { createAnalysisStore } from "../src/services/analysisStore.js";
+import { resolveSpatialZones, readSpatialFilters, spatialMapParams } from "../src/services/analysisStore.js";
 import { buildDashboardAnalysis } from "../src/services/dashboardAnalysis.js";
 import { territorialRecords } from "../src/services/territorialAnalysis.js";
 import { dashboardLink } from "../src/utils/dashboardLink.js";
@@ -94,4 +95,12 @@ test("dashboard respeta CUT, área, año, presupuesto, evolución en la consulta
 test("enlaces al dashboard transfieren CUT y filtros o zona temporal por React Router", () => {
   const url = new URL(dashboardLink({ comuna: "06301", area: "2", anio: "2026", zoneId: "zona-1" }), "https://sigat.test");
   assert.deepEqual(Object.fromEntries(url.searchParams), { comuna: "06301", area: "2", anio: "2026", analisis: "zona-1", origen: "mapa" });
+});
+
+test("una zona ausente preserva las demás y los filtros en el retorno al mapa", () => {
+  const available = { id: "zona-2", geometry: polygon };
+  const result = resolveSpatialZones([available], "zona-1,zona-2");
+  assert.deepEqual(result, { selected: [available], missing: ["zona-1"] });
+  const filters = { comuna: "06301", area: "2", anio: "2026", zona: "3", tipo: "recursos" };
+  assert.deepEqual(readSpatialFilters(spatialMapParams("zona=zona-2", "zona-1,zona-2", filters), true), filters);
 });

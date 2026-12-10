@@ -4,7 +4,7 @@ import { Building2, Maximize2 } from "lucide-react";
 import { getMunicipalBuildingPoint, getRecordPoint, regionBounds } from "../data/territory";
 import useMunicipalities from "../hooks/useMunicipalities";
 import useRouteFilters from "../hooks/useRouteFilters";
-import { analysisStore, resolveAnalysisZone, resolveSpatialZones } from "../services/analysisStore";
+import { analysisStore, resolveAnalysisZone, resolveSpatialZones, readSpatialFilters } from "../services/analysisStore";
 import useAnalysisZones from "../hooks/useAnalysisZones";
 import { territorialRecords } from "../services/territorialAnalysis";
 import { useAuth } from "../context/useAuth";
@@ -59,7 +59,7 @@ export default function MapaTerritorial() {
   const { selected: spatialSelection, missing: missingZones } = spatialIds === null
     ? { selected: selectedZone ? [selectedZone] : [], missing: requestedZoneId && !selectedZone ? [requestedZoneId] : [] }
     : resolveSpatialZones(zones, spatialIds);
-  const spatialFilters = {};
+  const spatialFilters = readSpatialFilters(params, true);
   const spatialKey = JSON.stringify([spatialSelection, spatialFilters, missingZones]);
   const markFinancialResult = useCallback((data) => {
     setFinancialResult(data ? { key: spatialKey, data } : null);
@@ -168,6 +168,7 @@ export default function MapaTerritorial() {
             setFilters({ ...municipalityFilters, municipio: cut, modo: null }, { replace: false });
           }} />
         {mode === "analizar" ? <AnalysisPanel user={user} data={data} zones={zones} selection={spatialSelection} missingZones={missingZones} filters={spatialFilters} onResult={markFinancialResult} focusZone={selectedZone}
+          onClearFilters={() => setFilters({ comuna: null, area: null, categoria: null, anio: null, zonaLocal: null, tipo: null })}
           onChangeSelection={(ids) => setFilter("analisis", ids.join(",") || "-")} onSelect={selectZone} onRemove={removeZone} onLocateRecord={(record) => locate(getRecordPoint(record), record)} /> : <>
           <div className="municipality-picker">
             <label>Municipalidad<select ref={pickerRef} value={catalogSelection?.id ?? ""} disabled={catalog.status !== "ready"} onChange={(event) => event.target.value ? select(event.target.value) : returnToCatalog()}>
