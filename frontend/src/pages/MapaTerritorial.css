@@ -1,10 +1,8 @@
 .territorial-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); gap: 20px; align-items: start; }
 .regional-map-panel, .territorial-browser { min-width: 0; background: white; border: 1px solid var(--sigat-border); border-radius: 10px; overflow: hidden; }
 .regional-map-panel { position: sticky; top: 16px; }
-.regional-map-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 12px; }
-.regional-map-toolbar .ws-button { min-height: 36px; font-size: 12px; padding: 6px 10px; }
-.map-modes { display: inline-flex; gap: 3px; padding: 3px; background: #edf3f5; border-radius: 8px; }
-.map-modes button { border: 0; background: transparent; color: #435d70; border-radius: 5px; padding: 8px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.map-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 3px; margin-bottom: 16px; background: #edf3f5; border-radius: 8px; }
+.map-modes button { border: 0; background: transparent; color: #435d70; border-radius: 5px; min-height: 44px; padding: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
 .map-modes button[aria-pressed="true"] { background: #173d4c; color: white; }
 .regional-map-frame { position: relative; }
 .regional-leaflet-map, .regional-map-loading { height: 570px; width: 100%; background: #e9eff2; }
@@ -19,7 +17,9 @@
 .municipal-marker:focus-visible { outline: 3px solid #176b69; outline-offset: 4px; border-radius: 50%; }
 .territorial-browser { padding: 18px; }
 .municipality-picker { padding-bottom: 14px; border-bottom: 1px solid var(--sigat-border); }
-.municipality-search { display: grid; gap: 12px; margin-top: 16px; }
+.municipality-search { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.municipality-search label { flex: 1 1 140px; }
+.municipality-search button { align-self: end; }
 .municipality-search button { justify-self: start; }
 .municipality-catalog { list-style: none; margin: 0; padding: 0; max-height: 465px; overflow-y: auto; }
 .municipality-catalog li + li { border-top: 1px solid var(--sigat-border); }
@@ -69,7 +69,6 @@
 .municipality-record-list li strong { flex-basis: 100%; font-size: 13px; }
 .municipality-record-list li small { font-size: 11px; color: #526579; }
 .municipality-record-list .ws-actions { margin-top: 12px; }
-.territorial-analysis h2 { font-size: 20px; margin: 0; }
 .analysis-zone-list { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 8px; }
 .analysis-zone-list li { display: flex; gap: 6px; }
 .analysis-zone-list button:first-child { flex: 1; justify-content: flex-start; }
@@ -87,15 +86,11 @@
   border-color: #c58a56;
 }
 
-.territorial-workspace .geo-tools {
-  border-bottom: 1px solid #dce6e9;
-  padding: 0.75rem 0;
-  margin-bottom: 0.75rem;
-}
-.territorial-workspace .geo-tools summary { color: #146765; cursor: pointer; font-weight: 700; }
 .territorial-workspace .geo-form,
 .territorial-workspace .geo-coordinates,
 .territorial-workspace .geo-zones { display: grid; gap: 0.65rem; margin: 0.65rem 0; }
+.territorial-workspace .geo-coordinates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.territorial-workspace .geo-coordinates .ws-button { grid-column: 1 / -1; }
 .territorial-workspace .geo-form > .ws-button,
 .territorial-workspace .geo-form fieldset .ws-button { justify-self: start; }
 .territorial-workspace .geo-form label { min-width: 0; }

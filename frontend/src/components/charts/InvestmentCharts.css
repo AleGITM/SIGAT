@@ -1,0 +1,6 @@
+.sigat-dashboard { --dash-ink: #17324d; --dash-muted: #526579; --dash-line: #e4ebf0; max-width: 1480px; margin: 0 auto; color: var(--dash-ink); }
+.dashboard-filters label { flex: 1 1 190px; }
+.sigat-dashboard .dash-panel { min-width: 0; padding: 24px; background: white; border: 1px solid var(--dash-line); border-radius: 12px; }
+.sigat-dashboard .dash-panel h2 { font-size: 17px; margin: 0 0 8px; }
+.sigat-dashboard .dash-chart { position: relative; height: 300px; margin: 22px 0; }
+@media (max-width: 540px) { .sigat-dashboard .dash-panel { padding: 16px; } .sigat-dashboard .dash-chart { height: 280px; } }

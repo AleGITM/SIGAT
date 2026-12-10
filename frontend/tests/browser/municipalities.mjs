@@ -737,6 +737,47 @@ test("el catálogo conserva su identidad en administración y la ruta anterior r
   assert.equal(catalogue.svg, true);
 });
 
+test("el panel del mapa intercambia exploración, análisis y mediciones sin perder las coordenadas", { timeout: 45000 }, async (t) => {
+  const browser = await openChrome(t);
+  await navigate(browser, "/mapa");
+  await waitFor(() => browser.evaluate('document.querySelector(".municipality-picker select")?.options.length === 34'),
+    "El catálogo municipal no se cargó");
+  const panel = (name) => clickText(browser, ".map-modes button", name);
+  await panel("Consultas y mediciones");
+  assert.equal(await browser.evaluate('Boolean(document.querySelector(".municipality-picker"))'), false);
+  const coordinates = ".geo-form .geo-coordinates";
+  await setField(browser, `${coordinates} label:nth-of-type(1) input`, "-34.582");
+  await setField(browser, `${coordinates} label:nth-of-type(2) input`, "-70.984");
+  await clickText(browser, ".geo-form button", "Consultar coordenadas");
+  await browser.waitForText("Abrir ficha de San Fernando");
+  const markerCount = () => browser.evaluate(`document.querySelectorAll('.leaflet-overlay-pane path[fill="#714418"]').length`);
+  await waitFor(async () => await markerCount() === 1, "No apareció el marcador del punto consultado");
+  await panel("Consultas y mediciones");
+  assert.equal(await markerCount(), 1);
+  assert.equal(await browser.evaluate('document.querySelector(".geo-coordinates input").value'), "-34.582");
+  await browser.waitForText("Abrir ficha de San Fernando");
+  await panel("Explorar comunas");
+  assert.equal(await browser.evaluate('document.querySelector(".geo-tools").hidden'), true);
+  await panel("Consultas y mediciones");
+  assert.equal(await browser.evaluate('document.querySelector(".geo-coordinates input").value'), "-34.582");
+  await setField(browser, ".geo-form select", "distancia");
+  for (const [row, [lat, lon]] of [[1, ["-34.582", "-70.984"]], [2, ["-34.576", "-70.984"]]]) {
+    await setField(browser, `${coordinates}:nth-of-type(${row}) label:nth-of-type(1) input`, lat);
+    await setField(browser, `${coordinates}:nth-of-type(${row}) label:nth-of-type(2) input`, lon);
+  }
+  await clickText(browser, ".geo-form button", "Medir");
+  await browser.waitForText("Distancia geodésica");
+  await waitFor(async () => await markerCount() === 2, "No aparecieron los extremos de la distancia medida");
+  await panel("Consultas y mediciones");
+  assert.equal(await markerCount(), 2);
+  assert.equal(await browser.evaluate('document.querySelector(".geo-form select").value'), "distancia");
+  await browser.waitForText("Distancia geodésica");
+  await panel("Analizar zonas");
+  await browser.waitForText("Todavía no hay superficies dibujadas.");
+  assert.equal(await browser.evaluate('document.querySelector(".geo-tools").hidden'), true);
+  assert.equal(await browser.evaluate('new URLSearchParams(location.search).get("modo")'), "analizar");
+});
+
 test("la leyenda del mapa identifica las áreas de las inversiones con puntos verificados", { timeout: 45_000 }, async (t) => {
   const browser = await openChrome(t);
   const portfolio = await (await fetch(new URL("/api/inversiones", origin))).json();
@@ -956,7 +997,7 @@ test("Dashboard y Reportes grafican zonas y ausencia de zona con los mismos dato
   assert.deepEqual((await proximity.json()).data.registros.map(({ nombre }) => nombre), [unassigned]);
 
   const browser = await openChrome(t);
-  await logIn(browser, "consultor", "/");
+  await logIn(browser, "consultor", "/recursos");
   await browser.waitForText("Cerrar sesión");
   const state = {
     zones: geometries.map((geometry, index) => ({ id: `zona-${index + 1}`, nombre: `Selección ${index + 1}`, geometry })),
@@ -979,9 +1020,10 @@ test("Dashboard y Reportes grafican zonas y ausencia de zona con los mismos dato
   const money = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" });
   const sanFernandoZone = "Zona geográfica de prueba · San Fernando (inactiva)";
   const rancaguaZone = "Zona geográfica de prueba · Rancagua";
-  for (const path of ["/", "/reportes"]) {
+  for (const path of ["/reportes", "/"]) {
     await navigate(browser, `${path}?analisis=zona-1,zona-2&anio=2098`);
     await browser.waitForText("Inversiones encontradas");
+    assert.equal(await browser.evaluate('getComputedStyle(document.querySelector(".dash-chart")).position'), "relative");
     const filterOptions = await browser.evaluate(`[...document.querySelector('form[aria-label="Filtros de inversión espacial"]').querySelectorAll('option')]
       .map(({ value, text }) => [value, text])`);
     assert.ok(filterOptions.some(([id, label]) => id === "2" && label === sanFernandoZone));

@@ -15,6 +15,7 @@ import { buildDashboardAnalysis } from "../services/dashboardAnalysis";
 import { averageClp } from "../utils/clp";
 import { money } from "../utils/format";
 import { Badge, DataTable, ModuleHeader } from "../components/workspace/Workspace";
+import "../components/charts/InvestmentCharts.css";
 import "./Dashboard.css";
 
 const titles = { area: "Inversión por área", comuna: "Comparación entre comunas", anual: "Evolución anual", zona: "Inversión por zona" };

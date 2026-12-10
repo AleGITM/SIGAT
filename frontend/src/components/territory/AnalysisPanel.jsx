@@ -43,8 +43,7 @@ export default function AnalysisPanel({ user, data, zones, selection, missingZon
     filters.tipo && (filters.tipo === "recursos" ? "Recursos" : "Proyectos"),
   ].filter(Boolean);
   return <section className="territorial-analysis" aria-label="Análisis de zonas temporales">
-    <h2>Analizar zona</h2>
-    <p className="ws-note">Usa las herramientas del mapa para dibujar o editar polígonos.</p>
+    {zones.length === 0 && <p className="ws-empty" role="status">Todavía no hay superficies dibujadas.</p>}
     {filterLabels.length > 0 && <p className="ws-note">Filtros del análisis: {filterLabels.join(" · ")}.{" "}
       <button type="button" className="ws-button ws-secondary" onClick={onClearFilters}>Limpiar filtros del análisis</button></p>}
     {zones.length > 0 && <fieldset className="geo-zones">

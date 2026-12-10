@@ -101,7 +101,7 @@ function ProximityResult({ result, areas }) {
   </section>;
 }
 
-export default function TerritorialTools({ context, zones, selectedZone, areas, onDraw, picking, onPick, onCancelPick, onMarkPoints, onSelectCommune }) {
+export default function TerritorialTools({ active, context, zones, selectedZone, areas, onDraw, picking, onPick, onCancelPick, onMarkPoints, onSelectCommune }) {
   const [tool, setTool] = useState("punto");
   const [coordinates, setCoordinates] = useState({ punto: emptyPoint, inicio: emptyPoint, termino: emptyPoint, centro: emptyPoint });
   const [radius, setRadius] = useState("1");
@@ -204,15 +204,9 @@ export default function TerritorialTools({ context, zones, selectedZone, areas, 
     }
   }
 
-  return <details className="geo-tools" onToggle={(event) => {
-    if (event.currentTarget.open) return;
-    onCancelPick();
-    pickTrigger.current = null;
-    clearResult();
-  }}>
-    <summary>Consultas y mediciones territoriales</summary>
+  return <section className="geo-tools" hidden={!active} aria-label="Consultas y mediciones territoriales">
     <form className="geo-form" onSubmit={submit}>
-      <label>Herramienta<select value={tool} onChange={(event) => {
+      <label>Operación<select value={tool} onChange={(event) => {
         clearResult();
         onCancelPick();
         setTool(event.target.value);
@@ -242,15 +236,14 @@ export default function TerritorialTools({ context, zones, selectedZone, areas, 
       </>}
       {tool === "superficie" && <fieldset className="geo-zones">
         <legend>Superficies para medir</legend>
-        <p className="ws-note">Esta selección es independiente del análisis de inversiones.</p>
         {zones.length > 0 ? zones.map((zone) => <label key={zone.id}>
           <input type="checkbox" checked={selected.includes(zone)} onChange={(event) => {
             clearResult();
             const checked = event.target.checked;
             setZoneIds(checked ? [...selected.map(({ id }) => id), zone.id] : selected.filter(({ id }) => id !== zone.id).map(({ id }) => id));
           }} />{zone.nombre}
-        </label>) : <p>Dibuja una superficie con la herramienta «Analizar zona».</p>}
-        <button type="button" className={secondary} onClick={onDraw}>Ir al dibujo de superficies</button>
+        </label>) : <p className="ws-note" role="status">Todavía no hay superficies dibujadas.</p>}
+        {onDraw && <button type="button" className={secondary} onClick={onDraw}>Abrir dibujo de superficies</button>}
       </fieldset>}
       {picking && <div role="status">Selecciona un punto en el mapa.{" "}
         <button type="button" className={secondary} onClick={cancelPick}>Cancelar selección</button>
@@ -269,5 +262,5 @@ export default function TerritorialTools({ context, zones, selectedZone, areas, 
       {visibleQuery.result && tool === "distancia" && <p><strong>Distancia geodésica</strong>{" "}
         {meters.format(visibleQuery.result.metros)} m · {converted.format(visibleQuery.result.metros / 1000)} km</p>}
     </div>
-  </details>;
+  </section>;
 }

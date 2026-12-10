@@ -10,6 +10,7 @@ import { communeName, communes } from "../../data/territory";
 import { readSpatialFilters, resolveSpatialZones, spatialMapParams } from "../../services/analysisStore";
 import { AreaFilter, AreaLabel } from "../areas/AreaIdentity";
 import ChartPanel from "../charts/ChartPanel";
+import "../charts/InvestmentCharts.css";
 import { DataTable, ModuleHeader } from "../workspace/Workspace";
 import SpatialAnalysis from "./SpatialAnalysis";
 import { investmentTypes } from "../../services/territorialAnalysis";

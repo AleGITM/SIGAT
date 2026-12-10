@@ -30,10 +30,11 @@ export default function MapaTerritorial() {
   const { zones } = useAnalysisZones();
   const [target, setTarget] = useState(null);
   const [mapPick, setMapPick] = useState(null);
+  const [showTools, setShowTools] = useState(false);
   const [financialResult, setFinancialResult] = useState(null);
   const [toolOverlay, setToolOverlay] = useState(null);
   const [navigationVersion, setNavigationVersion] = useState(0);
-  const toolContext = useMemo(() => ({ location, navigationVersion }), [location, navigationVersion]);
+  const toolContext = useMemo(() => ({ location, navigationVersion, showTools }), [location, navigationVersion, showTools]);
   const activePick = mapPick?.context === toolContext ? mapPick : null;
   const activeOverlay = toolOverlay?.context === toolContext ? toolOverlay : null;
   const [analysisError, setAnalysisError] = useState("");
@@ -118,6 +119,13 @@ export default function MapaTerritorial() {
     setAnalysisError("");
     setFilter("modo", nextMode === "analizar" ? nextMode : null, { replace: false, state: null });
   };
+  function selectPanel(panel) {
+    if (panel === "herramientas" && showTools) return;
+    setMapPick(null);
+    setToolOverlay(null);
+    setShowTools(panel === "herramientas");
+    if (panel !== "herramientas") changeMode(panel);
+  }
   function pickOnMap(callback) {
     setMapPick({ context: toolContext, callback });
     mapRef.current?.scrollIntoView({ block: "nearest" });
@@ -146,11 +154,11 @@ export default function MapaTerritorial() {
   const clearRecordFilters = () => setFilters({ area: null, estado: null, anio: null });
   return <section className="sigat-workspace territorial-workspace">
     <ModuleHeader eyebrow="Región de O’Higgins" title="Mapa territorial">
+      <button className="ws-button ws-secondary" type="button" onClick={showRegion}><Maximize2 size={15} aria-hidden="true" />Ver región completa</button>
       <Link className="ws-button ws-secondary" to="/zonas">Distritos de San Fernando</Link>
     </ModuleHeader>
     <div className="territorial-layout">
       <div className="regional-map-panel">
-        <div className="regional-map-toolbar"><div className="map-modes" role="group" aria-label="Modo del mapa"><button type="button" aria-pressed={mode === "explorar"} onClick={() => changeMode("explorar")}>Explorar</button><button type="button" aria-pressed={mode === "analizar"} onClick={() => changeMode("analizar")}>Analizar zona</button></div><button className="ws-button ws-secondary" type="button" onClick={showRegion}><Maximize2 size={15} aria-hidden="true" />Ver región completa</button></div>
         <div className="regional-map-frame" ref={mapRef} tabIndex={-1} role="region" aria-label="Mapa interactivo de las comunas de O’Higgins">
           <Suspense fallback={<div className="regional-map-loading" role="status">Cargando el mapa territorial…</div>}><RegionalMap municipalities={municipalities} selectedId={selectedCut} scope={scope} target={activeTarget} onSelect={select} mode={mode} locatedRecords={locatedRecords} areas={data.areas} zones={zones} selectedZoneId={selectedZone?.id} onAnalysisError={setAnalysisError} onSelectZone={selectZone} onRemoveZone={removeZone} toolOverlay={activeOverlay} financialResult={mode === "analizar" && financialResult?.key === spatialKey ? financialResult.data : null}
             onPick={activePick && ((point) => { setMapPick(null); activePick.callback(point); })} /></Suspense>
@@ -158,16 +166,23 @@ export default function MapaTerritorial() {
         <AreaLegend areas={areasOnMap} />
         {analysisError && <p className="map-status" role="alert">{analysisError}</p>}
       </div>
-      <aside className="territorial-browser" aria-label="Catálogo y ficha de municipalidades">
-        <TerritorialTools context={toolContext} areas={data.areas} zones={zones} selectedZone={selectedZone} picking={Boolean(activePick)}
+      <aside className="territorial-browser" aria-label="Controles y resultados del mapa">
+        <div className="map-modes" role="group" aria-label="Operación en el mapa">
+          <button type="button" aria-pressed={!showTools && mode === "explorar"} onClick={() => selectPanel("explorar")}>Explorar comunas</button>
+          <button type="button" aria-pressed={!showTools && mode === "analizar"} onClick={() => selectPanel("analizar")}>Analizar zonas</button>
+          <button type="button" aria-pressed={showTools} onClick={() => selectPanel("herramientas")}>Consultas y mediciones</button>
+        </div>
+        <TerritorialTools active={showTools} context={toolContext} areas={data.areas} zones={zones} selectedZone={selectedZone} picking={Boolean(activePick)}
           onPick={pickOnMap} onCancelPick={() => setMapPick(null)} onMarkPoints={markToolPoints}
-          onDraw={() => { changeMode("analizar"); mapRef.current?.scrollIntoView({ block: "nearest" }); }}
+          onDraw={mode === "explorar" ? () => { changeMode("analizar"); mapRef.current?.scrollIntoView({ block: "nearest" }); } : undefined}
           onSelectCommune={(cut) => {
+            setShowTools(false);
+            setToolOverlay(null);
             if (mode === "explorar") return select(cut);
             setTarget({ scope: cut, type: "municipality" });
             setFilters({ ...municipalityFilters, municipio: cut, modo: null }, { replace: false });
           }} />
-        {mode === "analizar" ? <AnalysisPanel user={user} data={data} zones={zones} selection={spatialSelection} missingZones={missingZones} filters={spatialFilters} onResult={markFinancialResult} focusZone={selectedZone}
+        {showTools ? null : mode === "analizar" ? <AnalysisPanel user={user} data={data} zones={zones} selection={spatialSelection} missingZones={missingZones} filters={spatialFilters} onResult={markFinancialResult} focusZone={selectedZone}
           onClearFilters={() => setFilters({ comuna: null, area: null, categoria: null, anio: null, zonaLocal: null, tipo: null })}
           onChangeSelection={(ids) => setFilter("analisis", ids.join(",") || "-")} onSelect={selectZone} onRemove={removeZone} onLocateRecord={(record) => locate(getRecordPoint(record), record)} /> : <>
           <div className="municipality-picker">
@@ -186,7 +201,7 @@ export default function MapaTerritorial() {
               ? <MunicipalityCard key={selected.id} municipality={selected} user={user} data={data} params={params} setFilter={setFilter} onClearFilters={clearRecordFilters} records={records} onLocateBuilding={() => locate(getMunicipalBuildingPoint(selected))} onLocateRecord={(record) => locate(getRecordPoint(record), record)} />
               : <p className="ws-empty" role="status">No se encontró la municipalidad solicitada.</p>)}
           </> : <>
-            <form className="municipality-search" onSubmit={(event) => event.preventDefault()}><label>Buscar comuna o código<input type="search" value={params.get("buscar") ?? ""} onChange={(event) => setFilter("buscar", event.target.value)} placeholder="Nombre o código CUT" /></label><label>Provincia<select value={params.get("provincia") ?? ""} onChange={(event) => setFilter("provincia", event.target.value)}><option value="">Todas las provincias</option>{[...new Set(municipalities.map((item) => item.provincia))].map((province) => <option key={province}>{province}</option>)}</select></label><button className="ws-button ws-secondary" type="button" onClick={() => setFilters({ buscar: null, provincia: null })}>Limpiar búsqueda</button></form>
+            <form className="municipality-search" onSubmit={(event) => event.preventDefault()}><label>Buscar comuna o código<input type="search" value={params.get("buscar") ?? ""} onChange={(event) => setFilter("buscar", event.target.value)} placeholder="Nombre o código CUT" /></label><label>Provincia<select value={params.get("provincia") ?? ""} onChange={(event) => setFilter("provincia", event.target.value)}><option value="">Todas las provincias</option>{[...new Set(municipalities.map((item) => item.provincia))].map((province) => <option key={province}>{province}</option>)}</select></label>{(params.get("buscar") || params.get("provincia")) && <button className="ws-button ws-secondary" type="button" onClick={() => setFilters({ buscar: null, provincia: null })}>Limpiar búsqueda</button>}</form>
             {catalog.status === "ready" && <>
               <p className="ws-summary" role="status">{visible.length} de {municipalities.length} comunas</p>
               <ul className="municipality-catalog">{visible.map((item) => <li key={item.id}><button type="button" id={`commune-option-${item.id}`} onClick={() => select(item.id)}><Building2 size={19} aria-hidden="true" /><span><strong>{item.nombre}</strong><small>{item.provincia} · {item.id}{!getMunicipalBuildingPoint(item) ? " · Punto pendiente" : ""}</small></span></button></li>)}</ul>
