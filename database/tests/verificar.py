@@ -108,7 +108,10 @@ class Suite:
             'provincias', (SELECT array_agg(q.n ORDER BY q.provincia_cut)
                            FROM (SELECT provincia_cut,count(*) n FROM sigat.comunas GROUP BY provincia_cut) q),
             'limites', (SELECT count(*) FROM sigat.limites_comunales WHERE ST_IsValid(geom) AND ST_SRID(geom)=4326),
-            'distritos', (SELECT count(*) FROM sigat.distritos_censales WHERE ST_IsValid(geom) AND ST_SRID(geom)=4326),
+            'distritos', (SELECT count(*) FROM sigat.distritos_censales WHERE anio_censal=2017 AND ST_IsValid(geom) AND ST_SRID(geom)=4326),
+            'distritos_2024', (SELECT count(*) FROM sigat.distritos_censales WHERE anio_censal=2024
+                AND ST_IsValid(geom) AND ST_SRID(geom)=4326 AND poblacion IS NULL AND viviendas IS NULL),
+            'comunas_2024', (SELECT count(DISTINCT comuna_cut) FROM sigat.distritos_censales WHERE anio_censal=2024),
             'sedes', (SELECT count(*) FROM sigat.edificios_municipales WHERE geom IS NOT NULL),
             'fotos', (SELECT count(*) FROM sigat.fotos_municipales),
             'areas', (SELECT array_agg(id ORDER BY orden) FROM sigat.areas),
@@ -119,7 +122,7 @@ class Suite:
         );
         """
         assert json.loads(self.execute(sql, role=None)) == {
-            "comunas": 33, "provincias": [17,6,10], "limites": 33, "distritos": 13, "sedes": 30,
+            "comunas": 33, "provincias": [17,6,10], "limites": 33, "distritos": 13, "distritos_2024": 217, "comunas_2024": 33, "sedes": 30,
             "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 16, "tablas": 23,
             "operativas": 0,
         }
@@ -129,6 +132,10 @@ class Suite:
         """)
         assert count == "33"
         assert self.execute("SELECT geometry ->> 'type' FROM sigat_api.distritos_censales WHERE codigo='630107';") == "MultiPolygon"
+        assert self.execute("""
+        SELECT "anioCensal",tipo,poblacion IS NULL,viviendas IS NULL
+        FROM sigat_api.distritos_censales_ediciones WHERE codigo='630103' ORDER BY "anioCensal";
+        """).splitlines() == ["2017|RURAL|f|f", "2024|MIXTO|t|t"]
         privileges = """
         SELECT has_database_privilege(current_user,current_database(),'CONNECT'),
                has_database_privilege(current_user,current_database(),'TEMP'),

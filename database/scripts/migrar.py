@@ -10,6 +10,11 @@ DATABASE = Path(__file__).resolve().parents[1]
 MIGRATIONS = DATABASE / "migrations"
 ARTIFACT = DATABASE / "datos" / "territorio.csv.gz"
 TERRITORY_SHA256 = "d2c09aa77b09ea4b53b75e18ce8bb0ead11cb99456b897b15644ca0088590a40"
+ARTIFACTS = {
+    "V006": (ARTIFACT, TERRITORY_SHA256),
+    "V020": (DATABASE / "datos" / "distritos-2024-ohiggins.csv.gz",
+             "d4a60df5dfd66f8a0d8bc8f0046381cf34dda85ec85f9ce68588a82e66698f3d"),
+}
 
 
 def load_migrations():
@@ -20,10 +25,11 @@ def load_migrations():
             raise SystemExit(f"Versión de migración inválida o duplicada: {path.name}")
         contents = path.read_bytes()
         digest = hashlib.sha256(contents)
-        if match[1] == "V006":
-            data_hash = hashlib.sha256(ARTIFACT.read_bytes()).hexdigest()
-            if data_hash != TERRITORY_SHA256:
-                raise SystemExit("El insumo territorial no coincide con el SHA-256 aprobado")
+        if match[1] in ARTIFACTS:
+            artifact, expected_hash = ARTIFACTS[match[1]]
+            data_hash = hashlib.sha256(artifact.read_bytes()).hexdigest()
+            if data_hash != expected_hash:
+                raise SystemExit(f"{artifact.name} no coincide con el SHA-256 aprobado")
             digest.update(data_hash.encode("ascii"))
         versions.append((match[1], path.name, digest.hexdigest(), contents.decode("utf-8")))
     if not versions:
