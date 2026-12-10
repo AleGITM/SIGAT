@@ -2,6 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const { businessRoutes } = require("./routes/business.routes");
 const { geospatialRoutes } = require("./routes/geospatial.routes");
+const { districtsRoutes } = require("./routes/districts.routes");
 const { municipalitiesRoutes } = require("./routes/municipalities.routes");
 const { createAuthService } = require("./services/auth.service");
 const { createUsersRepository } = require("./repositories/users.repository");
@@ -23,6 +24,7 @@ function createApp({ config, pool, authPool, geoPool = pool, geoCancellationPool
   app.use(express.json({ limit: "256kb" }));
   app.use("/api", healthRoutes(pool));
   app.use("/api/municipalidades", municipalitiesRoutes(pool));
+  app.use("/api/zonas/distritos", districtsRoutes(pool));
   app.use("/api", geospatialRoutes(geoPool, geoCancellationPool));
   const auth = createAuthService({ config, users });
   if (typeof pool?.query === "function") app.use("/api", investmentsRoutes(auth, createInvestmentsRepository(pool)));

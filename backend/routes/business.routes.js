@@ -50,8 +50,6 @@ function businessRoutes({ auth, records }) {
   add("patch", "/areas/:id/subareas/:subareaId", "subáreas", { params: v.subareaParams, body: v.areaActive }, categoryGuard);
 
   add("get", "/zonas/referencia", "zonas de referencia", {});
-  add("get", "/zonas/distritos", "distritos", { query: v.zonesQuery });
-  add("get", "/zonas/distritos/:codigo", "distritos", { params: v.districtParams });
 
   router.get("/cancelaciones", identify, permission(P.DELETE_RESOURCE),
     validate({ query: v.cancellationsQuery }),

@@ -19,6 +19,7 @@ const optionalDate = (value) => {
 
 const officialId = { id: r(positive) };
 const communeParams = { comunaId: r(isCut) };
+const districtEdition = { anio: o(oneOf("2017", "2024")) };
 const districtParams = { codigo: r((value) => /^\d{6,7}$/.test(value)) };
 const userParams = { id: r((value) => /^[a-zA-Z0-9_-]{1,80}$/.test(value)) };
 const subareaParams = { ...officialId, subareaId: r((value) => /^[a-z0-9-]{1,80}$/.test(value)) };
@@ -58,7 +59,8 @@ module.exports = {
   municipalityRecordsQuery: { area: o(positive), anio: o(year), estado: o((value) => projectStatus(value) || ["Activo", "Cancelado"].includes(value)) },
   usersQuery: { buscar: o(text(160)), rol: o(role) },
   areasQuery: { buscar: o(text(160)), estado: o(oneOf("true", "false")) },
-  zonesQuery: { buscar: o(text(160)), tipo: o(oneOf("URBANO", "RURAL", "MIXTO")) },
+  districtEdition,
+  zonesQuery: { ...districtEdition, comuna: o(isCut), buscar: o(text(160)), tipo: o(oneOf("URBANO", "RURAL", "MIXTO")), geometria: o(oneOf("true", "false")) },
   cancellationsQuery: { comuna: o(isCut), estado: o(oneOf("Pendiente", "Aprobada", "Rechazada")) },
   resource: { ...record, monto_asignado: r(integer(0)), zona_id: o((value) => value === null || zoneId(value)) },
   project: { ...record, presupuesto: r(integer(0)), estado: r(projectStatus), fechaInicio: o(optionalDate), fechaTermino: o(optionalDate) },
