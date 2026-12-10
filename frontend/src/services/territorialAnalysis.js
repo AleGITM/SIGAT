@@ -1,6 +1,5 @@
-import { getRecordPoint, municipalities } from "../data/territory.js";
+import { municipalities } from "../data/territory.js";
 import { sumClp } from "../utils/clp.js";
-import { pointInGeometry } from "../utils/geometry.js";
 
 export const investmentTypes = { recursos: "Recursos", proyectos: "Proyectos" };
 
@@ -10,13 +9,6 @@ export function territorialRecords(data, { includeCancelled = false } = {}) {
     ...data.recursos.map((record) => ({ ...record, kind: "recursos", key: `r-${record.id}`, monto: record.monto_asignado })),
     ...data.proyectos.map((record) => ({ ...record, kind: "proyectos", key: `p-${record.id}`, monto: record.presupuesto })),
   ].filter((record) => codes.has(record.comunaId) && (includeCancelled || record.estado !== "Cancelado"));
-}
-
-export function recordsInGeometry(records, geometry) {
-  return records.filter((record) => {
-    const point = getRecordPoint(record);
-    return point && pointInGeometry(point, geometry);
-  });
 }
 
 export function summarizeRecords(records) {

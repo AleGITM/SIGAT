@@ -1,3 +1,4 @@
+import { getRecordPoint } from "../src/data/territory.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -5,7 +6,7 @@ import { demoData } from "./fixtures/demoData.js";
 import { municipalities, regionBounds } from "../src/data/territory.js";
 import { createAnalysisStore } from "../src/services/analysisStore.js";
 import { buildDashboardAnalysis } from "../src/services/dashboardAnalysis.js";
-import { recordsInGeometry, territorialRecords } from "../src/services/territorialAnalysis.js";
+import { territorialRecords } from "../src/services/territorialAnalysis.js";
 import { dashboardLink } from "../src/utils/dashboardLink.js";
 import { geometryBounds, pointInGeometry, regionMinZoom, validateTemporaryPolygon } from "../src/utils/geometry.js";
 
@@ -67,13 +68,13 @@ test("análisis no hereda coordenadas municipales ni acepta ubicaciones sin veri
   data.recursos[0].ubicacion = location;
   data.recursos[1].ubicacion = { ...location, verificada: false };
   data.recursos[2].ubicacion = { ...location, fuente: null };
-  const records = recordsInGeometry(territorialRecords(data), polygon);
+  const records = territorialRecords(data).filter(getRecordPoint);
   assert.equal(records.length, 1);
   assert.equal(records[0].key, `r-${data.recursos[0].id}`);
-  assert.equal(recordsInGeometry(territorialRecords(demoData), polygon).length, 0);
+  assert.equal(territorialRecords(demoData).filter(getRecordPoint).length, 0);
 });
 
-test("dashboard respeta CUT, área, año, presupuesto, evolución y contexto de zona inexistente", () => {
+test("dashboard respeta CUT, área, año, presupuesto, evolución en la consulta convencional", () => {
   const record = demoData.recursos[0];
   const analysis = buildDashboardAnalysis(demoData, { comuna: record.comunaId, area: record.categoria_id, anio: record.anio });
   assert.ok(analysis.records.length > 0);
@@ -84,16 +85,10 @@ test("dashboard respeta CUT, área, año, presupuesto, evolución y contexto de 
   assert.ok(project.entries.every((item) => item.kind === "proyectos"));
   assert.equal(project.groups.reduce((sum, item) => sum + item.value, 0), project.totalProject);
   assert.deepEqual(project.groups.map((item) => Number(item.id)), project.groups.map((item) => Number(item.id)).sort((a, b) => a - b));
-  for (const filters of [{ comuna: "06102" }, { region: "07" }, { analisis: "zona-99" }]) {
+  for (const filters of [{ comuna: "06102" }, { region: "07" }]) {
     const empty = buildDashboardAnalysis({ ...demoData, recursos: [], proyectos: [] }, filters);
     assert.equal(empty.groups.length, 0);
   }
-  const missing = buildDashboardAnalysis(demoData, { analisis: "zona-99" });
-  assert.equal(missing.missingZone, true);
-  assert.equal(missing.records.length, 0);
-  const data = structuredClone(demoData); data.recursos[0].ubicacion = location;
-  const selected = buildDashboardAnalysis(data, { analisis: "zona-1" }, [{ id: "zona-1", geometry: polygon }]);
-  assert.equal(selected.records.length, 1);
 });
 
 test("enlaces al dashboard transfieren CUT y filtros o zona temporal por React Router", () => {

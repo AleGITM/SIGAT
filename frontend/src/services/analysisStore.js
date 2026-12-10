@@ -14,6 +14,14 @@ export function resolveSpatialZones(zones, selection) {
   return { selected: available.filter(Boolean), missing: ids.filter((_, index) => !available[index]) };
 }
 
+const spatialFilters = ["comuna", "area", "anio", "zona", "tipo"];
+
+export function readSpatialFilters(params) {
+  return Object.fromEntries(spatialFilters.map((key) => [
+    key, params.get(key) ?? (key === "area" ? params.get("categoria") : null) ?? "",
+  ]));
+}
+
 function restore() {
   try {
     const raw = sessionStorage.getItem(storageKey);

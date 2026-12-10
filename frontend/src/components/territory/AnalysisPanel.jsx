@@ -3,6 +3,7 @@ import { Trash2 } from "lucide-react";
 import { AreaLabel } from "../areas/AreaIdentity";
 import RecordHistoryLink from "../registros/RecordHistoryLink";
 import RecordDetails from "../registros/RecordDetails";
+import MapDashboardLink from "./MapDashboardLink";
 import SpatialAnalysis from "./SpatialAnalysis";
 import { geospatial } from "../../services/geospatial";
 import { getRecordPoint } from "../../data/territory";
@@ -50,6 +51,7 @@ export default function AnalysisPanel({ user, data, zones, selection, missingZon
     {missingZones.length > 0 && <p role="status">Ya no están disponibles: {missingZones.join(", ")}. Se conservan las demás zonas. Confirma la selección restante para calcular sus resultados.{" "}
       <button type="button" className="ws-button ws-secondary" onClick={() => onChangeSelection(selectionIds)}>Confirmar selección restante</button></p>}
     {!missingZones.length && selection.length > 0 && <>
+      <MapDashboardLink filters={{ zoneId: selectionIds.join(",") }}>Analizar en Dashboard</MapDashboardLink>
       <SpatialAnalysis zones={selection} filters={filters} areas={data.areas} localZones={data.zonas} onResult={onResult}>{(result) => <>
         {result.cantidad > result.registros.length && <p className="ws-note">Se muestran hasta {result.registros.length} registros. Los totales incluyen todas las coincidencias.</p>}
         <ul className="municipality-record-list">{result.registros.map((row) => <li key={`${row.tipo}:${row.id}`}>

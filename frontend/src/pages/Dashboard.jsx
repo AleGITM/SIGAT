@@ -4,7 +4,9 @@ import useReducedMotion from "../hooks/useReducedMotion";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Bar, Doughnut, Line } from "react-chartjs-2";
 import { usePortfolio } from "../context/portfolioState";
-import useAnalysisZones from "../hooks/useAnalysisZones";
+import { useAuth } from "../context/useAuth";
+import { hasPermission, PERMISSIONS } from "../config/permissions";
+import SpatialWorkspace from "../components/territory/SpatialWorkspace";
 import useRouteFilters from "../hooks/useRouteFilters";
 import { municipalities, communeName } from "../data/territory";
 import { territorialRecords } from "../services/territorialAnalysis";
@@ -18,18 +20,31 @@ const titles = { area: "Inversión por área", comuna: "Comparación entre comun
 const indicatorTitles = { monto: "Monto asignado a recursos", presupuesto: "Presupuesto de proyectos", registros: "Cantidad de registros" };
 
 export default function Dashboard() {
-  const data = usePortfolio();
-  const { zones } = useAnalysisZones();
-  const { params, setFilter, resetFilters } = useRouteFilters("dashboard");
+  const route = useRouteFilters("dashboard");
+  const { user } = useAuth();
   const { state } = useLocation();
   const navigate = useNavigate();
+  const returnToMap = (event) => {
+    if (!state?.mapOrigin || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    navigate(-1);
+  };
+  if (route.params.has("analisis")) {
+    return <SpatialWorkspace title="Dashboard" route={route}
+      showReports={hasPermission(user, PERMISSIONS.VIEW_REPORTS)} />;
+  }
+  return <ConventionalDashboard route={route} mapOrigin={state?.mapOrigin} onReturnToMap={returnToMap} />;
+}
+
+function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
+  const { params, setFilter, resetFilters } = route;
+  const data = usePortfolio();
   const reduced = useReducedMotion();
   const filters = Object.fromEntries(params);
   filters.area = params.get("area") ?? params.get("categoria") ?? "";
   const regionalRecords = territorialRecords(data);
   const territorial = filters.comuna ? regionalRecords.filter((item) => item.comunaId === filters.comuna) : regionalRecords;
-  const analysis = buildDashboardAnalysis(data, filters, zones, regionalRecords);
-  const { unlocated } = analysis;
+  const analysis = buildDashboardAnalysis(data, filters, regionalRecords);
   const chart = ["barras", "distribucion", "linea"].includes(params.get("grafico")) ? params.get("grafico") : "barras";
   const graph = chart === "linea" && analysis.grouping !== "anual" ? "barras" : chart;
   const years = [...new Set([...data.recursos, ...data.proyectos].map((item) => item.anio))].sort((a, b) => b - a);
@@ -43,16 +58,10 @@ export default function Dashboard() {
   };
   const changeArea = (value) => { const next = new URLSearchParams(params); next.delete("categoria"); if (value) next.set("area", value); else next.delete("area"); resetFilters(next); };
   const clear = () => { const next = new URLSearchParams(params); ["area", "categoria", "anio", "zona", "indicador", "vista", "grafico"].forEach((key) => next.delete(key)); resetFilters(next); };
-  const back = state?.mapOrigin ?? (analysis.zone ? `/mapa?modo=analizar&zona=${analysis.zone.id}` : filters.comuna ? `/mapa?municipio=${encodeURIComponent(filters.comuna)}` : "/mapa");
-  const returnToMap = (event) => {
-    if (!state?.mapOrigin || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-    event.preventDefault();
-    navigate(-1);
-  };
+  const back = mapOrigin ?? (filters.comuna ? `/mapa?municipio=${encodeURIComponent(filters.comuna)}` : "/mapa");
   const resourceZones = new Set(analysis.resourceRecords.map((item) => item.zona_id).filter(Boolean)).size;
   return <section className="sigat-dashboard sigat-workspace" aria-label="Análisis territorial">
-    <ModuleHeader eyebrow="Panorama territorial" title="Dashboard"><Link className="ws-button ws-secondary" to={back} onClick={returnToMap}>Volver al mapa</Link></ModuleHeader>
-    {analysis.zone && <div className="dash-territorial-context"><strong>{analysis.zone.nombre}</strong><span>Solo registros con ubicación verificada dentro del polígono</span><button className="ws-button ws-secondary" type="button" onClick={() => setFilter("analisis", "")}>Quitar zona del análisis</button></div>}
+    <ModuleHeader eyebrow="Panorama territorial" title="Dashboard"><Link className="ws-button ws-secondary" to={back} onClick={onReturnToMap}>Volver al mapa</Link></ModuleHeader>
     {regionalRecords.length > 0 && <form className="ws-filters dashboard-filters" onSubmit={(event) => event.preventDefault()} aria-label="Filtros del Dashboard">
       <label>Territorio<select name="comuna" value={filters.comuna ?? ""} onChange={(event) => setFilter("comuna", event.target.value)}><option value="">Región de O’Higgins</option>{municipalities.map((item) => <option key={item.id} value={item.id}>{item.nombre} · {item.id}</option>)}</select></label>
       {territorial.length > 0 && <>
@@ -65,8 +74,7 @@ export default function Dashboard() {
       <button type="button" className="ws-button ws-secondary" onClick={clear}>Limpiar filtros</button>
       </>}
     </form>}
-    {unlocated > 0 && <p className="ws-note">Registros excluidos por falta de coordenadas verificadas: {unlocated}.</p>}
-    {analysis.missingZone ? <p className="dash-empty" role="status">Esta zona temporal ya no está disponible en la pestaña. Vuelve al mapa o <button type="button" onClick={() => setFilter("analisis", "")}>quita la selección de zona</button>.</p> : analysis.records.length > 0 ? <>
+    {analysis.records.length > 0 ? <>
       <dl className="dash-summary" aria-label="Indicadores de la selección">
         {analysis.resourceRecords.length > 0 && <div><dt>Recursos</dt><dd>{analysis.resourceRecords.length}</dd></div>}
         {analysis.projects.length > 0 && <div><dt>Proyectos</dt><dd>{analysis.projects.length}</dd></div>}
@@ -95,8 +103,6 @@ export default function Dashboard() {
         { label: "Monto", render: (item) => item.monto > 0 ? money.format(item.monto) : null },
       ]} /></section>
       <p className="dash-footnote">Cálculos sobre los registros vigentes de SIGAT.</p>
-    </> : analysis.zone ? <p className="dash-empty" role="status">
-      {filters.area || filters.anio || filters.zona ? <>No hay coincidencias dentro del polígono. <button className="ws-text-button" type="button" onClick={clear}>Limpiar filtros</button></> : "No hay registros ubicados dentro del polígono."}
-    </p> : territorial.length > 0 && <p className="dash-empty" role="status">No hay coincidencias. <button className="ws-text-button" type="button" onClick={clear}>Limpiar filtros</button></p>}
+    </> : territorial.length > 0 && <p className="dash-empty" role="status">No hay coincidencias. <button className="ws-text-button" type="button" onClick={clear}>Limpiar filtros</button></p>}
   </section>;
 }

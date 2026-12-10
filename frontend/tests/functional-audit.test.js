@@ -35,11 +35,7 @@ test("un año sin recursos no se transforma en una caída de 100 por ciento", ()
   assert.equal(report.variation, null);
 });
 
-test("la cobertura espacial usa los filtros y el presupuesto de proyectos no se agrupa por zona sin datos", () => {
-  const polygon = { type: "Polygon", coordinates: [[[-72, -35], [-70.1, -35], [-70.1, -34], [-72, -34], [-72, -35]]] };
-  const zone = { id: "zona-1", geometry: polygon };
-  const analysis = buildDashboardAnalysis(demoData, { analisis: zone.id, comuna: "06301", area: "2", anio: "2026" }, [zone]);
-  assert.equal(analysis.unlocated, 1);
+test("el presupuesto convencional de proyectos no se agrupa por zona sin datos", () => {
   const projects = buildDashboardAnalysis(demoData, { indicador: "presupuesto", vista: "zona" });
   assert.equal(projects.grouping, "area");
   assert.ok(!projects.groupings.includes("zona"));

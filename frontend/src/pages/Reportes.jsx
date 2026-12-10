@@ -1,4 +1,5 @@
 import { AreaFilter, AreaLabel } from "../components/areas/AreaIdentity";
+import SpatialWorkspace from "../components/territory/SpatialWorkspace";
 import ChartPanel from "../components/charts/ChartPanel";
 import useReducedMotion from "../hooks/useReducedMotion";
 import { Bar } from "react-chartjs-2";
@@ -16,8 +17,15 @@ const percent = new Intl.NumberFormat("es-CL", { style: "percent", maximumFracti
 const positiveMoney = (value) => value > 0 ? money.format(value) : null;
 
 export default function Reportes() {
+  const route = useRouteFilters("reportes", defaults);
+  return route.params.has("analisis")
+    ? <SpatialWorkspace title="Reportes e indicadores" route={route} />
+    : <ConventionalReports route={route} />;
+}
+
+function ConventionalReports({ route }) {
   const data = usePortfolio();
-  const { params, setFilter, clearFilters } = useRouteFilters("reportes", defaults);
+  const { params, setFilter, clearFilters } = route;
   const reduced = useReducedMotion();
   const filters = { comuna: params.get("comuna") ?? "", area: params.get("area") ?? "" };
   const anios = reportYears(data, filters);

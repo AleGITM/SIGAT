@@ -1,14 +1,9 @@
-import { getRecordPoint, municipalities } from "../data/territory.js";
+import { municipalities } from "../data/territory.js";
 import { compactClp, sumClp } from "../utils/clp.js";
-import { filterTerritorialRecords, recordsInGeometry, territorialRecords } from "./territorialAnalysis.js";
+import { filterTerritorialRecords, territorialRecords } from "./territorialAnalysis.js";
 
-export function buildDashboardAnalysis(data, filters = {}, zones = [], regionalRecords = territorialRecords(data)) {
-  const zone = filters.analisis ? zones.find((item) => item.id === filters.analisis) : null;
-  const missingZone = Boolean(filters.analisis && !zone);
-  const eligible = missingZone || (filters.region && filters.region !== "06")
-    ? [] : filterTerritorialRecords(regionalRecords, filters);
-  const records = zone ? recordsInGeometry(eligible, zone.geometry) : eligible;
-  const unlocated = zone ? eligible.filter((item) => !getRecordPoint(item)).length : 0;
+export function buildDashboardAnalysis(data, filters = {}, regionalRecords = territorialRecords(data)) {
+  const records = filters.region && filters.region !== "06" ? [] : filterTerritorialRecords(regionalRecords, filters);
   const indicator = ["monto", "presupuesto", "registros"].includes(filters.indicador) ? filters.indicador : "monto";
   const entries = records.filter((record) => indicator === "registros" || record.kind === (indicator === "monto" ? "recursos" : "proyectos"));
   const groupings = ["area", "comuna", "anual", ...(entries.some((item) => data.zonas.some((zone) => zone.id === item.zona_id)) ? ["zona"] : [])];
@@ -32,5 +27,5 @@ export function buildDashboardAnalysis(data, filters = {}, zones = [], regionalR
   const projects = records.filter((item) => item.kind === "proyectos");
   const totalResource = sumClp(resourceRecords, "monto");
   const totalProject = sumClp(projects, "monto");
-  return { records, entries, indicator, grouping, groupings, unlocated, groups: chartGroups, missingZone, zone, resourceRecords, projects, totalResource, totalProject };
+  return { records, entries, indicator, grouping, groupings, groups: chartGroups, resourceRecords, projects, totalResource, totalProject };
 }
