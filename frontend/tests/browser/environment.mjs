@@ -35,7 +35,7 @@ export function assertIsolatedDatabase(actual, expected) {
     "La conexión no pertenece a la base y al clúster efímeros de la suite.");
 }
 
-export async function startBrowserEnvironment(t) {
+export async function startBrowserEnvironment(t, { seedZones = true } = {}) {
   assertNoExternalTarget(process.env);
   assert.notEqual(process.platform, "win32", "La suite requiere un socket Unix privado de PostgreSQL.");
   const { createApp } = require("./app");
@@ -113,11 +113,24 @@ export async function startBrowserEnvironment(t) {
   }
 
   await withBootstrap("postgres", (client) => client.query(`CREATE DATABASE ${dbName}`));
-  await withBootstrap(dbName, async () => {
+  await withBootstrap(dbName, async (client) => {
     await exec("psql", ["-X", "-w", "-q", "-d", dbName, "-f", join(database, "scripts/bootstrap.sql")]);
     await exec("python3", [join(database, "scripts/migrar.py"), dbName]);
-    await exec("psql", ["-X", "-w", "-q", "-d", dbName, "-f", join(database, "fixtures/pruebas.sql")]);
+    const { rows: [{ count }] } = await client.query("SELECT count(*)::int FROM sigat.zonas_referencia");
+    assert.equal(count, 0, "Las migraciones dejan vacío el catálogo de zonas");
+    await exec("psql", ["-X", "-w", "-q", "-d", dbName, "-v", `sigat_sin_zonas=${!seedZones}`, "-f", join(database, "fixtures/pruebas.sql")]);
   });
+
+  const destinationZoneId = seedZones ? await withBootstrap(dbName, async (client) => {
+    const { rows: [zone] } = await client.query(`
+      INSERT INTO sigat.zonas_referencia(tipo,nombre,comuna_cut,geom,fuente_id)
+      SELECT 'geografica',z.nombre,'06101',l.geom,z.fuente_id
+      FROM sigat.zonas_referencia z CROSS JOIN sigat.limites_comunales l
+      WHERE z.id=2 AND l.comuna_cut='06101'
+      RETURNING id
+    `);
+    return Number(zone.id);
+  }) : null;
 
   const password = randomBytes(24).toString("hex");
   const authLogin = "sigat_pruebas_auth";
@@ -147,7 +160,7 @@ export async function startBrowserEnvironment(t) {
       method: "POST",
       headers: { cookie, "Content-Type": "application/json", "Idempotency-Key": randomUUID() },
       body: JSON.stringify({ nombre, comunaId, descripcion: "", categoria_id: 2, subareaId: "espacios-plazas",
-        zona_id: 1, anio: 2026, prioridad: "Media", monto_asignado: 1000 }),
+        ...(seedZones && { zona_id: 1 }), anio: 2026, prioridad: "Media", monto_asignado: 1000 }),
     });
     assert.equal(response.status, 201, `El recurso sintético debe crearse: ${nombre}`);
   }
@@ -168,5 +181,21 @@ export async function startBrowserEnvironment(t) {
     await withBootstrap(dbName, (client) => client.query("UPDATE sigat.sesiones SET expira_en=to_timestamp($1) WHERE id=$2", [exp, claims.jti]));
     return jwt.sign({ ...claims, exp }, config.jwtSecret, { algorithm: "HS256" });
   }
-  return { origin, password, shortenSession };
+  async function seedVerifiedResources(resources) {
+    await withBootstrap(dbName, async (client) => {
+      for (const { nombre, monto, zona, comunaId = "06301", coordinates = [-70.984, -34.582] } of resources) {
+        await client.query(`INSERT INTO sigat.recursos(nombre,comuna_cut,area_id,subarea_slug,zona_id,anio,prioridad,monto_asignado,
+          ubicacion_geom,ubicacion_fuente_id,ubicacion_verificada_en,creado_por,actualizado_por)
+          SELECT $1,$2,2,'espacios-plazas',$3,2098,'Media',$4,
+            public.ST_SetSRID(public.ST_MakePoint($5,$6),4326),f.id,now(),u.id,u.id
+          FROM sigat.fuentes f CROSS JOIN sigat.usuarios u
+          WHERE f.conjunto='fixture' AND u.email='admin@fixtures.invalid'`, [nombre, comunaId, zona, monto, ...coordinates]);
+      }
+    });
+  }
+  async function setZoneActive(id, active) {
+    await withBootstrap(dbName, (client) =>
+      client.query("UPDATE sigat.zonas_referencia SET activa=$2 WHERE id=$1", [id, active]));
+  }
+  return { origin, password, shortenSession, seedVerifiedResources, setZoneActive, destinationZoneId };
 }

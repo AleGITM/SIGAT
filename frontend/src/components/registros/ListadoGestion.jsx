@@ -10,6 +10,7 @@ import { money, registeredDate } from "../../utils/format";
 import RecordEditor from "./RecordEditor";
 import RecordHistoryLink from "./RecordHistoryLink";
 import RecordDetails from "./RecordDetails";
+import { localZoneLabel } from "../../services/localZones";
 import { RecordFilters, RecordPagination } from "./RecordQueryControls";
 import { recordListing } from "./recordListing";
 
@@ -39,6 +40,7 @@ export default function ListadoGestion({ kind, records, areas, zonas, user, mess
     ...(!isResource ? [{ label: "Municipalidad", render: (item) => municipalityName(item.comunaId) }] : []),
     { label: "Comuna", render: (item) => communeName(item.comunaId) },
     { label: "Área", render: (item) => <AreaLabel areas={areas} id={item.categoria_id} /> },
+    ...(isResource ? [{ label: "Zona", render: (item) => localZoneLabel(item.zona_id, zonas) }] : []),
     { label: isResource ? "Monto" : "Presupuesto", render: (item) => <span className="ws-money">{money.format(isResource ? item.monto_asignado : item.presupuesto)}</span> },
     { label: "Año", render: (item) => item.anio },
     { label: "Fecha de registro", render: (item) => registeredDate(item.creadoEn) },
@@ -55,13 +57,13 @@ export default function ListadoGestion({ kind, records, areas, zonas, user, mess
   ];
   return <section className="sigat-workspace">
     <ModuleHeader eyebrow="Gestión municipal" title={isResource ? "Gestión de recursos" : "Gestión de proyectos"}>
-      <button type="button" className="ws-button" disabled={loading || !areas.length || (isResource && !zonas.length)} onClick={() => setModal({ mode: "create" })} aria-haspopup="dialog"><Plus size={16} aria-hidden="true" />{isResource ? "Registrar recurso" : "Registrar proyecto"}</button>
+      <button type="button" className="ws-button" disabled={loading || !areas.length} onClick={() => setModal({ mode: "create" })} aria-haspopup="dialog"><Plus size={16} aria-hidden="true" />{isResource ? "Registrar recurso" : "Registrar proyecto"}</button>
     </ModuleHeader>
     {message && <p className="ws-feedback" role="status">{message}</p>}
     {children}
     {records.length === 0 && !loading && <p className="ws-empty" role="status">No hay registros disponibles.</p>}
     {records.length > 0 && <>
-      <RecordFilters {...{ kind, records, areas, params, setFilters, clearFilters }} areaKey="area" />
+      <RecordFilters {...{ kind, records, areas, zonas, params, setFilters, clearFilters }} areaKey="area" showZone />
       <p className="ws-summary" role="status">{matching.length} de {records.length} registros{user?.role === ROLES.FUNCIONARIO ? ` · Edición limitada a ${communeName(user.comunaId)}` : ""}</p>
       <DataTable columns={columns} rows={rows} caption={isResource ? "Recursos registrados" : "Proyectos registrados"} empty={<FilteredEmpty onClear={clearFilters} />} />
       <RecordPagination {...{ page, pages }} onPage={(value) => setFilter("pagina", value === 1 ? null : value)} />

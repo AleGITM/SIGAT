@@ -40,7 +40,7 @@ function selectionParam({ geometry, geometries }) {
 }
 
 const filterParams = ({ comuna, area, anio, zona, tipo }) =>
-  [comuna ?? null, area ?? null, anio ?? null, zona ?? null, tipo ?? null];
+  [comuna ?? null, area ?? null, anio ?? null, zona === "sin-zona" ? 0 : zona ?? null, tipo ?? null];
 
 function geospatialRoutes(pool, cancellationPool) {
   const router = express.Router();

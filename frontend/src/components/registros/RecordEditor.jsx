@@ -5,10 +5,11 @@ import { ROLES } from "../../config/permissions";
 import { estadosProyecto, prioridades } from "../../data/recordCatalog";
 import useSubmission from "../../hooks/useSubmission";
 import { geospatial } from "../../services/geospatial";
+import { localZoneLabel } from "../../services/localZones";
 import { locationCoordinates } from "../../services/recordLocation";
 import FormDialog from "../workspace/FormDialog";
 import { hasDraftChanges } from "../../utils/formDraft";
-import { serverFieldErrors, validateRecordDraft } from "./recordForm";
+import { serverFieldErrors, unavailableZoneDecision, validateRecordDraft } from "./recordForm";
 
 const TerritoryPointPicker = lazy(() => import("../territory/TerritoryPointPicker"));
 
@@ -18,10 +19,10 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
   const formId = useId();
   const [initial] = useState(() => ({
     nombre: "", comunaId: staff ? user.comunaId : "", categoria_id: "", subareaId: "",
-    zona_id: "", anio: new Intl.DateTimeFormat("es-CL", { year: "numeric", timeZone: "America/Santiago" }).format(new Date()), prioridad: "Media",
+    anio: new Intl.DateTimeFormat("es-CL", { year: "numeric", timeZone: "America/Santiago" }).format(new Date()), prioridad: "Media",
     cambiarUbicacion: false, retirarUbicacion: false, longitud: "", latitud: "", fuenteUbicacion: "",
     estado: resource ? "Activo" : "En formulación", monto_asignado: "", presupuesto: "", ...item,
-    descripcion: item?.descripcion ?? "", fechaInicio: item?.fechaInicio ?? "", fechaTermino: item?.fechaTermino ?? "",
+    zona_id: item?.zona_id ?? "", descripcion: item?.descripcion ?? "", fechaInicio: item?.fechaInicio ?? "", fechaTermino: item?.fechaTermino ?? "",
   }));
   const [draft, setDraft] = useState(initial);
   const [reason, setReason] = useState("");
@@ -58,6 +59,7 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
     || (area.id === item?.categoria_id && entry.id === item?.subareaId));
   const availableZones = zonas.filter((zone) => (zone.activa || zone.id === item?.zona_id)
     && (!zone.comunaId || zone.comunaId === draft.comunaId));
+  const zoneUnavailable = resource && Boolean(draft.zona_id) && !availableZones.some((zone) => zone.id === Number(draft.zona_id));
   const amount = resource ? "monto_asignado" : "presupuesto";
 
   function update(name, value) {
@@ -75,21 +77,20 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
       ...(name === "cambiarUbicacion" && value && { retirarUbicacion: false }),
       ...(name === "retirarUbicacion" && value && { cambiarUbicacion: false }),
       ...(name === "categoria_id" && { subareaId: "" }),
-      ...(name === "comunaId" && zonas.some((zone) => zone.id === Number(current.zona_id)
-        && zone.comunaId && zone.comunaId !== value) && { zona_id: "" }),
     }));
   }
 
-  function field(name, label, control, { required = false, wide = false, leading = null } = {}) {
-    const errorId = `${formId}-${name}-error`;
+  function field(name, label, control, { required = false, wide = false, leading = null, hint } = {}) {
+    const descriptionId = `${formId}-${name}-description`;
+    const description = errors[name] || hint;
     const input = cloneElement(control, {
       name, required, value: name === "justificacion" ? reason : draft[name],
       onChange: (event) => update(name, event.target.value),
-      "aria-invalid": Boolean(errors[name]), "aria-describedby": errors[name] ? errorId : undefined,
+      "aria-invalid": Boolean(errors[name]), "aria-describedby": description ? descriptionId : undefined,
     });
     return <label className={wide ? "ws-full" : undefined}>{label}{required && " *"}
       {leading ? <span className="area-filter">{leading}{input}</span> : input}
-      {errors[name] && <small className="ws-error" id={errorId}>{errors[name]}</small>}
+      {description && <small className={errors[name] ? "ws-error" : "ws-note"} id={descriptionId}>{description}</small>}
     </label>;
   }
 
@@ -97,7 +98,7 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
     event.preventDefault();
     if (unconfirmed) return submit();
     const form = event.currentTarget;
-    const localErrors = validateRecordDraft(draft, { resource, original: item, reason, subareas, availableZones, form });
+    const localErrors = validateRecordDraft(draft, { resource, original: item, reason, subareas, zoneUnavailable, form });
     if (compatible === false && draft.comunaId) {
       localErrors.latitud = "La ubicación no pertenece a la comuna declarada.";
     }
@@ -138,7 +139,11 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
         </details>}
         {field("subareaId", "Subárea", <select disabled={!area}><option value="">{area ? "Selecciona una subárea" : "Selecciona un área primero"}</option>{subareas.map((entry) => <option key={entry.id} value={entry.id}>{entry.nombre}{!entry.activa && " (inactiva)"}</option>)}</select>, { required: true })}
         {area && !subareas.length && <p className="ws-note ws-full">Esta área no tiene subáreas disponibles.</p>}
-        {resource && field("zona_id", "Zona de referencia", <select><option value="">Selecciona una zona</option>{availableZones.map((zone) => <option key={zone.id} value={zone.id}>{zone.nombre}</option>)}</select>, { required: true })}
+        {resource && field("zona_id", "Zona de referencia (opcional)", <select>
+          {zoneUnavailable && <option value={draft.zona_id} disabled>{localZoneLabel(draft.zona_id, zonas)}</option>}
+          <option value="">{localZoneLabel(null)}</option>
+          {availableZones.map((zone) => <option key={zone.id} value={zone.id}>{localZoneLabel(zone.id, zonas)}</option>)}
+        </select>, { hint: zoneUnavailable ? unavailableZoneDecision : undefined })}
       </fieldset>
       <fieldset disabled={busy || unconfirmed} className="ws-form-group ws-full"><legend>Planificación</legend>
         {field("anio", "Año presupuestario", <input type="number" min="1900" max="2100" step="1" />, { required: true })}

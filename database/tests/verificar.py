@@ -12,7 +12,7 @@ import time
 
 DATABASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(DATABASE / "scripts"))
-from migrar import load_migrations
+from migrar import build_script, load_migrations
 
 ADMIN = "10000000-0000-0000-0000-000000000001"
 FUNCIONARIO = "10000000-0000-0000-0000-000000000002"
@@ -502,13 +502,57 @@ class Suite:
         print("OK jti, revocación, revisión de credencial y exclusión de datos secretos de auditoría")
 
 
+def check_upgrade_v019(suite):
+    assert suite.execute("SELECT to_regnamespace('sigat') IS NULL;", role=None) == "t", (
+        "La prueba de actualización requiere una base inicializada con bootstrap y sin migraciones"
+    )
+    migrations = load_migrations()
+    suite.execute(build_script(migrations[:18]), role=None)
+    admin, funcionario, _ = suite.load_fixtures()
+    record = json.loads(suite.execute(suite.save(funcionario, name="Recurso anterior a V019", zone=2)))
+    rid = record["id"]
+
+    def propose(version, name):
+        fields = quote(json.dumps({"nombre": name}))
+        return int(suite.execute(f"""SELECT sigat_api.crear_solicitud_inversion(
+            '{funcionario}','recursos',{rid},'modificacion',{version},'Conservar zona histórica',{fields},NULL,NULL);"""))
+
+    def approve(request):
+        suite.execute(f"SELECT sigat_api.resolver_solicitud_inversion('{admin}',{request},true,'Comprobada');")
+
+    approved = propose(record["version"], "Nombre anterior actualizado")
+    approve(approved)
+    pending = propose(record["version"] + 1, "Cambio pendiente en V018")
+    snapshot = f"""
+        SELECT jsonb_build_object('recurso',(SELECT to_jsonb(r) FROM sigat_api.recursos r WHERE id={rid}),
+            'solicitudes',(SELECT jsonb_agg(s ORDER BY s->>'id') FROM sigat_api.leer_solicitudes_inversion('{admin}') s))
+    """
+    previous = json.loads(suite.execute(snapshot))
+    assert previous["recurso"]["zona_id"] == 2
+    assert previous["solicitudes"][0]["aplicado"]["zona_id"] == 2
+    suite.execute(build_script(migrations), role=None)
+    suite.check_migration_history()
+    assert json.loads(suite.execute(snapshot)) == previous
+    approve(pending)
+    current = json.loads(suite.execute(snapshot))
+    assert current["recurso"]["zona_id"] == 2
+    assert current["solicitudes"][1]["aplicado"]["zona_id"] == 2
+    suite.execute("DELETE FROM sigat.zonas_referencia WHERE id=2;", role=None, expected="23001")
+    print("OK transición V018 → V019, zona histórica, solicitud pendiente, historial y FK conservados")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("base")
-    base = parser.parse_args().base
+    parser.add_argument("--actualizacion-v019", action="store_true", help="ensaya V018 → V019 sobre una base sin migraciones")
+    args = parser.parse_args()
+    base = args.base
     if not re.fullmatch(r"sigat_pruebas_[a-z0-9_]+", base):
         parser.error("la suite requiere una base de pruebas aislada")
     suite = Suite(base)
+    if args.actualizacion_v019:
+        check_upgrade_v019(suite)
+        return
     suite.check_foundation()
     admin, funcionario, consultor = suite.load_fixtures()
     resource = suite.check_writes(admin, funcionario, consultor)
@@ -525,6 +569,7 @@ def main():
     suite.check_review(admin, funcionario, consultor)
     suite.check_idempotent_requests(admin, funcionario, consultor)
     suite.check_sessions(consultor)
+
 
 
 if __name__ == "__main__":

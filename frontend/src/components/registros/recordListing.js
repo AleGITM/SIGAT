@@ -1,3 +1,4 @@
+import { localZoneKey } from "../../services/localZones.js";
 import { municipalityName } from "../../data/territory.js";
 import { normalizeText } from "../../utils/normalizeText.js";
 
@@ -9,12 +10,12 @@ export function recordListing(records, kind, params, areaKey) {
   const filters = [
     ["comuna", "comunaId"], [areaKey, "categoria_id"], ["subarea", "subareaId"],
     ["prioridad", "prioridad"], ["estado", "estado"], ["anio", "anio"],
-    ...(kind === "recursos" ? [["zona", "zona_id"]] : []),
   ];
   const amount = kind === "recursos" ? "monto_asignado" : "presupuesto";
   const order = params.get("orden");
   const matching = records.filter((item) =>
     (!query || normalizeText(`${item.nombre} ${item.descripcion ?? ""} ${municipalityName(item.comunaId)}`).includes(query))
+    && (kind !== "recursos" || !params.get("zona") || params.get("zona") === localZoneKey(item.zona_id))
     && filters.every(([key, column]) => !params.get(key) || params.get(key) === String(item[column])));
   matching.sort((a, b) => {
     if (order === "fecha") {

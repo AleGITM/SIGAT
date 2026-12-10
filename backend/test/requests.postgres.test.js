@@ -103,6 +103,43 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   const review = (id, aprobada, cookie = admin, status = 200) => call(`/solicitudes/${id}/resolucion`, {
     cookie, method: "PATCH", body: { aprobada, resolucion: "Resultado de verificación" }, status,
   });
+  const zoneKey = randomUUID();
+  const unassignedFields = { ...fields, nombre: "Recurso sin zona", anio: 2098, zona_id: null };
+  const { zona_id: _zone, ...withoutZone } = unassignedFields;
+  const unassigned = await create("recursos", withoutZone, staff, zoneKey);
+  assert.deepEqual(await create("recursos", unassignedFields, staff, zoneKey), unassigned);
+  assert.equal((await row("recursos", unassigned.id)).zona_id, null);
+  const { data: municipal } = await call("/municipalidades/06301");
+  assert.equal(municipal.provincia, "Colchagua");
+
+  const local = await create("recursos", { ...fields, nombre: "Recurso con zona comunal", anio: 2098, zona_id: 2 });
+  assert.equal((await row("recursos", local.id)).zona_id, 2);
+  const invalidZone = await call("/recursos", { cookie: admin, method: "POST", status: 422,
+    headers: { "Idempotency-Key": randomUUID() }, body: { ...fields, comunaId: "06101", zona_id: 2 } });
+  assert.equal(invalidZone.details[0].field, "zona_id");
+  const invalidMove = await submitRequest("recursos", local, { ...fields, comunaId: "06101", zona_id: 2 },
+    { cookie: admin, status: 422 });
+  assert.equal(invalidMove.details[0].field, "zona_id");
+  const noZoneEdit = await submit("recursos", unassigned, { ...withoutZone, nombre: "Recurso sin zona editado" });
+  await review(noZoneEdit.id, true);
+  const updated = await row("recursos", unassigned.id);
+  assert.equal(updated.nombre, "Recurso sin zona editado");
+  assert.equal(updated.zona_id, null);
+  const noZoneCancel = await submit("recursos", updated, null);
+  await review(noZoneCancel.id, true);
+  assert.equal((await row("recursos", unassigned.id)).estado, "Cancelado");
+  const noZoneHistory = (await requests(staff)).filter((item) => [noZoneEdit.id, noZoneCancel.id].includes(item.id));
+  assert.equal(noZoneHistory.length, 2);
+  assert.ok(noZoneHistory.every((item) => item.original.zona_id === null && item.aplicado.zona_id === null));
+  await call(`/inversiones/recursos/${unassigned.id}`, { status: 404 });
+
+  const zoneRemoval = await submit("recursos", local, { ...fields, nombre: "Recurso con zona comunal", anio: 2098, zona_id: null });
+  await review(zoneRemoval.id, true);
+  assert.equal((await row("recursos", local.id)).zona_id, null);
+  const removalHistory = (await requests(staff)).find(({ id }) => id === zoneRemoval.id);
+  assert.equal(removalHistory.original.zona_id, 2);
+  assert.equal(removalHistory.aplicado.zona_id, null);
+
   const ubicacion = { tipo: "propuesta", latitud: -34.586, longitud: -70.99 };
   const proyectoUbicado = await create("proyectos", {
     nombre: "Proyecto con coordenadas declaradas", comunaId: "06301", categoria_id: 1,

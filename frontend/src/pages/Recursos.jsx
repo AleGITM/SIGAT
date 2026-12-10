@@ -4,6 +4,7 @@ import { useAuth } from "../context/useAuth";
 import RecordDetails from "../components/registros/RecordDetails";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { localZoneLabel } from "../services/localZones";
 import { usePortfolio } from "../context/portfolioState";
 import useRouteFilters from "../hooks/useRouteFilters";
 import { communeName } from "../data/territory";
@@ -57,7 +58,7 @@ export default function Recursos() {
       { label: isResource ? "Recurso" : "Proyecto", render: (item) => <strong>{item.nombre}</strong> },
       { label: "Comuna", render: (item) => communeName(item.comunaId) },
       { label: "Área", render: (item) => <AreaLabel areas={data.areas} id={item.categoria_id} /> },
-      ...(isResource ? [{ label: "Zona", render: (item) => data.zonas.find((zone) => zone.id === item.zona_id)?.nombre ?? "Sin zona" }] : []),
+      ...(isResource ? [{ label: "Zona", render: (item) => localZoneLabel(item.zona_id, data.zonas) }] : []),
       { label: "Año", render: (item) => item.anio },
       { label: "Fecha de registro", render: (item) => registeredDate(item.creadoEn) },
       { label: "Prioridad del registro", render: (item) => <Badge value={item.prioridad} /> },

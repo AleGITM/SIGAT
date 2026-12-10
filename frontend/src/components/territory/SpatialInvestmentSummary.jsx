@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { communeName } from "../../data/territory";
 import { money, number } from "../../utils/format";
+import { localZoneLabel } from "../../services/localZones";
 import { investmentTypes } from "../../services/territorialAnalysis";
 import { AreaLabel } from "../areas/AreaIdentity";
 import { DataTable } from "../workspace/Workspace";
@@ -10,7 +11,7 @@ const dimensions = { tipo: "Tipo de registro", comuna: "Comuna", area: "Área de
 function dimensionLabel(dimension, item, areas, localZones) {
   if (dimension === "area") return areas.find((area) => area.id === Number(item.clave))?.nombre ?? item.clave;
   if (dimension === "comuna") return communeName(item.clave);
-  if (dimension === "zona") return localZones.find((zone) => String(zone.id) === item.clave)?.nombre ?? item.clave;
+  if (dimension === "zona") return localZoneLabel(item.clave, localZones);
   if (dimension === "tipo") return investmentTypes[item.clave];
   return item.clave;
 }
@@ -40,7 +41,7 @@ export default function SpatialInvestmentSummary({ data, areas, localZones, rend
       </select></label>}
       {showChart ? renderChart({
         title: `Distribución por ${dimensions[dimension].toLowerCase()}`,
-        dimension, metric, rows, labels: rows.map((row) => dimensionLabel(dimension, row, areas)),
+        dimension, metric, rows, labels: rows.map((row) => dimensionLabel(dimension, row, areas, localZones)),
         colors: rows.map((row) => (dimension === "area" ? areas.find((area) => area.id === Number(row.clave))?.color : null) ?? "#167d8d"),
         table,
       }) : table}

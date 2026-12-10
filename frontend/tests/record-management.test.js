@@ -52,3 +52,11 @@ test("la edición diferencia omitir la ubicación y retirarla explícitamente", 
   assert.equal(requestFields("recursos", original, "modificacion", "Retirar ubicación", removal).campos.ubicacion, null);
   assert.equal(Object.hasOwn(investmentFields("recursos", removal), "ubicacion"), false);
 });
+
+test("el listado separa recursos con zona, sin zona y el total de la cartera", () => {
+  const records = [{ id: 1, nombre: "A", zona_id: 2 }, { id: 2, nombre: "B", zona_id: null }];
+  const listing = (zone) => recordListing(records, "recursos", new URLSearchParams(zone), "categoria").matching.map(({ id }) => id);
+  assert.deepEqual(listing(""), [1, 2]);
+  assert.deepEqual(listing("zona=2"), [1]);
+  assert.deepEqual(listing("zona=sin-zona"), [2]);
+});

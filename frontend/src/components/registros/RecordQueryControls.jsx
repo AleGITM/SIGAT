@@ -1,3 +1,4 @@
+import { localZoneOptions } from "../../services/localZones";
 import { communes } from "../../data/territory";
 import { prioridades, estadosProyecto } from "../../data/recordCatalog";
 import { Filters } from "../workspace/Workspace";
@@ -16,7 +17,7 @@ export function RecordFilters({ kind, records, areas, zonas = [], params, setFil
     { name: "prioridad", label: "Prioridad del registro", options: options(prioridades) },
     { name: "estado", label: "Estado", options: options(resource ? ["Activo", "Cancelado"] : [...estadosProyecto, "Cancelado"]) },
     { name: "anio", label: "Año presupuestario", options: options(years) },
-    ...(resource && showZone ? [{ name: "zona", label: "Zona", options: catalog(zonas) }] : []),
+    ...(resource && showZone ? [{ name: "zona", label: "Zona", options: localZoneOptions(zonas) }] : []),
   ];
   const orders = [{ value: "fecha", label: "Fecha de registro, más reciente primero" }, { value: "monto", label: "Monto, mayor a menor" }];
   const labels = new Map([["buscar", "Búsqueda"], ["orden", "Orden"], ["subarea", "Subárea"], ...fields.map((field) => [field.name, field.label])]);

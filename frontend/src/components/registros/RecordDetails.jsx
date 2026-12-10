@@ -1,3 +1,4 @@
+import { localZoneLabel } from "../../services/localZones";
 import { AreaLabel } from "../areas/AreaIdentity";
 import { Link } from "react-router-dom";
 import { canAccessRecord, PERMISSIONS as P } from "../../config/permissions";
@@ -30,7 +31,7 @@ export default function RecordDetails({ item, kind, areas, zonas }) {
         <dt>Comuna</dt><dd>{communeName(item.comunaId)}</dd>
         <dt>Área</dt><dd><AreaLabel areas={areas} id={item.categoria_id} /></dd>
         <dt>Subárea</dt><dd>{areas.find((area) => area.id === item.categoria_id)?.subareas.find((subarea) => subarea.id === item.subareaId)?.nombre ?? "Sin subárea"}</dd>
-        {resource && <><dt>Zona</dt><dd>{zonas.find((zona) => zona.id === item.zona_id)?.nombre ?? "Sin zona"}</dd></>}
+        {resource && <><dt>Zona</dt><dd>{localZoneLabel(item.zona_id, zonas)}</dd></>}
         <dt>Ubicación</dt><dd>{point ? <Link to={mapLink} state={{ rememberFilters: false }}>Ver ubicación verificada en el mapa</Link> : "Sin ubicación verificada"}</dd>
       </dl>
     </section>

@@ -49,7 +49,9 @@ python3 database/scripts/migrar.py "$SIGAT_SQL_TEST_DB"
 python3 database/tests/verificar.py "$SIGAT_SQL_TEST_DB"
 ```
 
-El procedimiento ejecuta los ocho grupos de pruebas de `database/tests/verificar.py`. Para detener el clúster temporal después de completar las comprobaciones, ejecutar `pg_ctl -D "${SIGAT_TMP:?}/pgdata" -m fast -w stop`.
+El procedimiento ejecuta las pruebas de `database/tests/verificar.py`. Para detener el clúster temporal después de completar las comprobaciones, ejecutar `pg_ctl -D "${SIGAT_TMP:?}/pgdata" -m fast -w stop`.
+
+Para ensayar V018 → V019, crea otra base de pruebas, ejecuta solo `bootstrap.sql` y llama a `python3 database/tests/verificar.py BASE --actualizacion-v019`. La prueba construye el estado V018, conserva un recurso con zona y solicitudes históricas y pendientes, aplica V019 y verifica la resolución de la solicitud pendiente.
 
 ### Roles y privilegios
 

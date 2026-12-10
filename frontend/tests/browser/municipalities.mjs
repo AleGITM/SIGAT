@@ -300,7 +300,7 @@ test("el funcionario solo edita su comuna desde el detalle y su borrador se prot
   await waitFor(() => browser.evaluate('!document.querySelector("dialog[open]")'), "El formulario intacto no se cerró");
 });
 
-const navigate = (browser, path) => browser.send("Page.navigate", { url: new URL(path, origin).href });
+const navigate = (browser, path, site = origin) => browser.send("Page.navigate", { url: new URL(path, site).href });
 const clickText = (browser, selector, text) => browser.evaluate(
   `Array.from(document.querySelectorAll(${JSON.stringify(selector)})).find((item) => item.textContent.trim() === ${JSON.stringify(text)}).click()`,
 );
@@ -309,11 +309,11 @@ const setField = (browser, selector, text) => browser.evaluate(`(() => {
   Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value").set.call(field, ${JSON.stringify(text)});
   field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
 })()`);
-async function logIn(browser, account, next) {
-  await navigate(browser, `/login?next=${encodeURIComponent(next)}`);
+async function logIn(browser, account, next, site = environment) {
+  await navigate(browser, `/login?next=${encodeURIComponent(next)}`, site.origin);
   await browser.waitForText("Ingresa con tu cuenta de SIGAT.");
   await setField(browser, "#login-email", `${account}@fixtures.invalid`);
-  await setField(browser, "#login-password", environment.password);
+  await setField(browser, "#login-password", site.password);
   await clickText(browser, "button.login-submit", "Iniciar sesión");
 }
 
@@ -896,4 +896,151 @@ test("selector en Chrome móvil, consultas consecutivas y cambio de CUT", { time
   await clickText(browser, "dialog button", "Descartar cambios");
   await clickText(browser, "button", "Registrar proyecto");
   assert.equal(await browser.evaluate(`!!document.querySelector('dialog [name="latitud"]')`), false);
+});
+
+test("el funcionario registra un recurso desde una instalación con el catálogo de zonas vacío", { timeout: 90000 }, async (t) => {
+  const site = await startBrowserEnvironment(t, { seedZones: false });
+  const browser = await openChrome(t);
+  await logIn(browser, "funcionario", "/gestion/recursos", site);
+  await browser.waitForText("Gestión de recursos");
+  await waitFor(() => browser.evaluate('[...document.querySelectorAll("button")].some((b) => b.textContent === "Registrar recurso" && !b.disabled)'), "El alta de recursos no se habilitó");
+  await clickText(browser, "button", "Registrar recurso");
+  const zone = await browser.evaluate(`(() => {
+    const select = document.querySelector('dialog [name="zona_id"]');
+    return { required: select.required, options: [...select.options].map((option) => option.text) };
+  })()`);
+  assert.deepEqual(zone, { required: false, options: ["Sin zona asignada"] });
+  const name = "Alta desde base sin zonas";
+  await setField(browser, 'dialog [name="nombre"]', name);
+  await setField(browser, 'dialog [name="categoria_id"]', "2");
+  await setField(browser, 'dialog [name="subareaId"]', "espacios-plazas");
+  await setField(browser, 'dialog [name="monto_asignado"]', "1250");
+  await clickText(browser, "dialog button", "Guardar registro");
+  await browser.waitForText("Confirma el alta");
+  await clickText(browser, "dialog button", "Confirmar alta");
+  await browser.waitForText("Registro guardado.");
+  const { data } = await (await fetch(new URL("/api/inversiones", site.origin))).json();
+  assert.deepEqual(data.zonas, []);
+  const record = data.recursos.find((item) => item.nombre === name);
+  assert.equal(record.comunaId, "06301");
+  assert.equal(record.zona_id, null);
+});
+
+test("la edición conserva la zona al volver a la comuna y exige decidir en un traslado", { timeout: 90000 }, async (t) => {
+  const site = await startBrowserEnvironment(t);
+  const { destinationZoneId } = site;
+  const name = "Recurso con zona histórica";
+  await site.seedVerifiedResources([{ nombre: name, monto: 1234, zona: 2 }]);
+  await site.setZoneActive(2, false);
+  const browser = await openChrome(t);
+  const path = "/gestion/recursos";
+  await logIn(browser, "admin", path, site);
+  await browser.waitForText("Cerrar sesión");
+
+  const commune = 'dialog [name="comunaId"]';
+  const zone = 'dialog [name="zona_id"]';
+  const readZone = () => browser.evaluate(`(() => {
+    const select = document.querySelector(${JSON.stringify(zone)});
+    const chosen = select.selectedOptions[0];
+    return { value: select.value, label: chosen.text, disabled: chosen.disabled };
+  })()`);
+  const editResource = async () => {
+    await navigate(browser, path, site.origin);
+    await browser.waitForText(name);
+    await browser.evaluate(`document.querySelector('[aria-label="Detalle de ${name}"]').click()`);
+    await browser.waitForText("Solicitar modificación");
+    await clickText(browser, "dialog button", "Solicitar modificación");
+    await browser.waitForText("Solicitar modificación de recurso");
+  };
+  const readResourceAndRequests = () => browser.evaluate(`(async () => {
+    const [{ data: portfolio }, { data: requests }] = await Promise.all(
+      ["/api/inversiones", "/api/solicitudes"].map(async (url) => (await fetch(url)).json()),
+    );
+    const record = portfolio.recursos.find((item) => item.nombre === ${JSON.stringify(name)});
+    return { record, requests: requests.filter((item) => item.kind === "recursos" && item.registroId === record.id) };
+  })()`, true);
+  const approve = (id) => browser.evaluate(`(async () => {
+    const response = await fetch("/api/solicitudes/${id}/resolucion", {
+      method: "PATCH", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ aprobada: true, resolucion: "Resolución de prueba" }),
+    });
+    return { status: response.status, result: await response.json() };
+  })()`, true);
+  const sendForm = async () => {
+    await clickText(browser, "dialog button", "Enviar solicitud");
+    await browser.waitForText("Solicitud enviada a revisión administrativa");
+    const { requests } = await readResourceAndRequests();
+    return requests.find((item) => item.estado === "Pendiente");
+  };
+
+  const historical = { value: "2", label: "Zona geográfica de prueba · San Fernando (inactiva)", disabled: false };
+  await editResource();
+  assert.deepEqual(await readZone(), historical);
+  await setField(browser, commune, "06101");
+  assert.deepEqual(await readZone(), { ...historical, disabled: true });
+  await setField(browser, commune, "06301");
+  assert.deepEqual(await readZone(), historical);
+  await setField(browser, 'dialog [name="descripcion"]', "Descripción actualizada");
+  await setField(browser, 'dialog [name="justificacion"]', "Actualizar descripción conservando la zona");
+  const retained = await sendForm();
+  assert.equal(retained.propuesto.zona_id, 2);
+  assert.equal((await approve(retained.id)).status, 200);
+  const original = (await readResourceAndRequests()).record;
+  assert.equal(original.zona_id, 2);
+  assert.equal(original.ubicacion.verificada, true);
+
+  await editResource();
+  await setField(browser, commune, "06101");
+  await setField(browser, 'dialog [name="justificacion"]', "Trasladar el recurso a otra comuna");
+  await clickText(browser, "dialog button", "Enviar solicitud");
+  await browser.waitForText("Selecciona una zona compatible con la comuna");
+  assert.equal(await browser.evaluate(`document.querySelector(${JSON.stringify(zone)}).getAttribute("aria-invalid")`), "true");
+  assert.equal((await readResourceAndRequests()).requests.length, 1);
+
+  await setField(browser, zone, String(destinationZoneId));
+  const destination = { value: String(destinationZoneId), label: "Zona geográfica de prueba · Rancagua", disabled: false };
+  assert.deepEqual(await readZone(), destination);
+  await setField(browser, commune, "06301");
+  assert.deepEqual(await readZone(), { ...destination, disabled: true });
+  await setField(browser, commune, "06101");
+  assert.deepEqual(await readZone(), destination);
+  await browser.evaluate(`[...document.querySelectorAll("dialog label")].find((label) =>
+    label.textContent.includes("Retirar la ubicación existente")).querySelector("input").click()`);
+  const reassigned = await sendForm();
+  assert.equal(reassigned.propuesto.comunaId, "06101");
+  assert.equal(reassigned.propuesto.zona_id, destinationZoneId);
+
+  await site.setZoneActive(destinationZoneId, false);
+  const failed = await approve(reassigned.id);
+  assert.equal(failed.status, 422);
+  assert.equal(failed.result.details[0].field, "zona_id");
+  let current = await readResourceAndRequests();
+  assert.deepEqual(current.record, original);
+  assert.equal(current.requests.find(({ id }) => id === reassigned.id).estado, "Pendiente");
+  await site.setZoneActive(destinationZoneId, true);
+  assert.equal((await approve(reassigned.id)).status, 200);
+  current = await readResourceAndRequests();
+  assert.equal(current.record.zona_id, destinationZoneId);
+  assert.equal(current.record.comunaId, "06101");
+  assert.equal(current.record.ubicacion, null);
+  assert.equal(current.requests.find(({ id }) => id === reassigned.id).aplicado.zona_id, destinationZoneId);
+
+  await editResource();
+  await setField(browser, commune, "06301");
+  await setField(browser, zone, "");
+  await setField(browser, commune, "06101");
+  assert.equal((await readZone()).value, "");
+  await setField(browser, commune, "06301");
+  assert.equal((await readZone()).value, "");
+  await setField(browser, 'dialog [name="justificacion"]', "Trasladar y retirar expresamente la zona");
+  const removed = await sendForm();
+  assert.equal(removed.propuesto.comunaId, "06301");
+  assert.equal(removed.propuesto.zona_id, null);
+  assert.equal((await approve(removed.id)).status, 200);
+  current = await readResourceAndRequests();
+  assert.equal(current.record.zona_id, null);
+  assert.equal(current.record.comunaId, "06301");
+  const historicalTransfer = current.requests.find(({ id }) => id === removed.id);
+  assert.equal(historicalTransfer.original.zona_id, destinationZoneId);
+  assert.equal(historicalTransfer.aplicado.zona_id, null);
 });

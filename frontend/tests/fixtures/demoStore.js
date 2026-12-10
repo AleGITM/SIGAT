@@ -36,7 +36,7 @@ export function createDemoStore(seed = demoData, now = () => new Date().toISOStr
       comunaId, categoria_id: Number(draft.categoria_id),
       subareaId: text(draft.subareaId), anio: Number(draft.anio), prioridad: draft.prioridad,
       ubicacion,
-      ...(isResource ? { monto_asignado: Number(draft.monto_asignado), zona_id: Number(draft.zona_id), estado: original?.estado ?? "Activo" }
+      ...(isResource ? { monto_asignado: Number(draft.monto_asignado), zona_id: draft.zona_id ? Number(draft.zona_id) : null, estado: original?.estado ?? "Activo" }
         : { presupuesto: Number(draft.presupuesto), estado: draft.estado }),
     };
     requireCondition(record.nombre.length > 0 && record.nombre.length <= 160, "Ingresa un nombre de hasta 160 caracteres.");
@@ -50,9 +50,11 @@ export function createDemoStore(seed = demoData, now = () => new Date().toISOStr
     requireCondition(area && (area.activa || original?.categoria_id === area.id), "Selecciona un área activa.");
     const subarea = area.subareas.find((item) => item.id === record.subareaId);
     requireCondition(subarea && (subarea.activa || original?.subareaId === subarea.id), "Selecciona una subárea activa del área elegida.");
-    if (isResource) {
-      requireCondition(state.zonas.some((zone) => zone.id === record.zona_id), "Selecciona una zona válida.");
-    } else requireCondition(estadosProyecto.includes(record.estado), "Selecciona un estado de proyecto válido.");
+    if (isResource && record.zona_id !== null) {
+      requireCondition(state.zonas.some((zone) => zone.id === record.zona_id && (!zone.comunaId || zone.comunaId === comunaId)),
+        "Selecciona una zona válida.");
+    }
+    if (!isResource) requireCondition(estadosProyecto.includes(record.estado), "Selecciona un estado de proyecto válido.");
     return original ? { ...original, ...record } : record;
   }
 

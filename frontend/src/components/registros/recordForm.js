@@ -6,9 +6,11 @@ const validDate = (value) => {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 };
 
+export const unavailableZoneDecision = "Selecciona una zona compatible con la comuna o elige «Sin zona asignada» para retirar la asignación.";
+
 const validAmount = (value) => String(value).trim() !== "" && Number.isSafeInteger(Number(value)) && Number(value) >= 0;
 
-export function validateRecordDraft(draft, { resource, original, reason, subareas, availableZones, form }) {
+export function validateRecordDraft(draft, { resource, original, reason, subareas, zoneUnavailable, form }) {
   const errors = {};
   for (const input of form.elements) {
     if (!input.name || !input.willValidate || input.validity.valid) continue;
@@ -17,7 +19,7 @@ export function validateRecordDraft(draft, { resource, original, reason, subarea
   if (!draft.nombre.trim()) errors.nombre = "Ingresa un nombre.";
   if (!draft.comunaId) errors.comunaId = "Selecciona una comuna.";
   if (!subareas.some((entry) => entry.id === draft.subareaId)) errors.subareaId = "Selecciona una subárea disponible para esta área.";
-  if (resource && !availableZones.some((zone) => zone.id === Number(draft.zona_id))) errors.zona_id = "Selecciona una zona disponible para esta comuna.";
+  if (zoneUnavailable) errors.zona_id = unavailableZoneDecision;
   const amount = resource ? "monto_asignado" : "presupuesto";
   if (!validAmount(draft[amount])) errors[amount] = "Ingresa un monto entero en CLP entre 0 y 9.007.199.254.740.991.";
   if (!resource) {

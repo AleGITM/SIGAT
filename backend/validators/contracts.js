@@ -2,7 +2,9 @@ const { required: r, optional: o, text, integer, numeric, oneOf, isCut } = requi
 const { ROLES } = require("../config/permissions");
 const { validPassword } = require("../services/auth.service");
 
-const positive = numeric(integer(1));
+const zoneId = integer(1);
+const positive = numeric(zoneId);
+const zoneFilter = (value) => value === "sin-zona" || positive(value);
 const year = numeric(integer(1900, 2100));
 const priority = oneOf("Alta", "Media", "Baja");
 const projectStatus = oneOf("En formulación", "En ejecución", "Finalizado", "Suspendido");
@@ -22,7 +24,7 @@ const userParams = { id: r((value) => /^[a-zA-Z0-9_-]{1,80}$/.test(value)) };
 const subareaParams = { ...officialId, subareaId: r((value) => /^[a-z0-9-]{1,80}$/.test(value)) };
 const commonQuery = { comuna: o(isCut), area: o(positive), anio: o(year) };
 const list = { ...commonQuery, buscar: o(text(160)), prioridad: o(priority) };
-const resourceQuery = { ...list, zona: o(positive), estado: o(oneOf("Activo", "Cancelado")) };
+const resourceQuery = { ...list, zona: o(zoneFilter), estado: o(oneOf("Activo", "Cancelado")) };
 const projectQuery = { ...list, estado: o(projectStatus) };
 
 
@@ -58,15 +60,15 @@ module.exports = {
   areasQuery: { buscar: o(text(160)), estado: o(oneOf("true", "false")) },
   zonesQuery: { buscar: o(text(160)), tipo: o(oneOf("URBANO", "RURAL", "MIXTO")) },
   cancellationsQuery: { comuna: o(isCut), estado: o(oneOf("Pendiente", "Aprobada", "Rechazada")) },
-  resource: { ...record, monto_asignado: r(integer(0)), zona_id: r(integer(1)) },
+  resource: { ...record, monto_asignado: r(integer(0)), zona_id: o((value) => value === null || zoneId(value)) },
   project: { ...record, presupuesto: r(integer(0)), estado: r(projectStatus), fechaInicio: o(optionalDate), fechaTermino: o(optionalDate) },
   cancellation: { justificacion: r(text(4000)) },
   review: { aprobada: r(bool), resolucion: r(text(4000)) },
   areaActive: { activa: r(bool) },
   dashboardQuery: {
-    ...commonQuery, region: o(oneOf("06")), zona: o(positive),
+    ...commonQuery, region: o(oneOf("06")), zona: o(zoneFilter),
     indicador: o(oneOf("monto", "presupuesto", "registros")), vista: o(oneOf("area", "comuna", "anual", "zona")),
   },
-  spatialFilters: { ...commonQuery, zona: o(positive), tipo: o(oneOf("recursos", "proyectos")) },
+  spatialFilters: { ...commonQuery, zona: o(zoneFilter), tipo: o(oneOf("recursos", "proyectos")) },
   reportQuery: { ...commonQuery, comparar: o(year) },
 };
