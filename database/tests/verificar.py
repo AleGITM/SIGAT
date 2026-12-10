@@ -390,8 +390,9 @@ class Suite:
         assert report["current"]["recursos"] == 5 and report["current"]["presupuesto"] == "10"
         assert report["previous"]["monto"] == "0" and report["variation"] is None
         assert self.execute("SELECT * FROM sigat_api.resumen(NULL,NULL,NULL,1,'zona');").endswith("|0|0")
-        moved = json.loads(self.execute(self.save(admin, record_id=ids[0], version=2, cut="06101")))
-        assert moved["version"] == 3 and moved["ubicacion"] is None
+        self.execute(self.save(admin, record_id=ids[0], version=2, cut="06101"), expected="23514")
+        assert self.execute(f"SELECT version FROM sigat_api.recursos WHERE id={ids[0]};") == "2"
+        assert json.loads(self.execute(f"SELECT ubicacion FROM sigat_api.recursos WHERE id={ids[0]};"))["verificada"] is True
         self.execute((DATABASE / "tests" / "regresion_v017.sql").read_text(encoding="utf-8"), role=None)
         print("OK PostGIS, límites, equivalencia espacial, ubicaciones y agregados CLP exactos")
 
@@ -516,6 +517,9 @@ def main():
     suite.check_cancel_and_races(admin, funcionario, resource)
     suite.check_administrative_snapshot(resource)
     suite.check_reports(admin, consultor)
+    suite.execute((DATABASE / "tests" / "regresion_v018.sql").read_text(encoding="utf-8"), role=None)
+    suite.execute((DATABASE / "tests" / "regresion_v018_modificaciones.sql").read_text(encoding="utf-8"), role=None)
+    print("OK registro, cambios efectivos, retiro, límites y conservación de la vinculación geográfica")
     suite.check_project_dates(admin, funcionario)
     suite.check_idempotent_create(funcionario)
     suite.check_review(admin, funcionario, consultor)
