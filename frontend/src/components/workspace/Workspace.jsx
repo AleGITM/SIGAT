@@ -19,14 +19,25 @@ export function Badge({ value }) {
   return <span className={`ws-badge ws-badge-${tone}`}>{value}</span>;
 }
 
-export function Filters({ params, setFilter, clearFilters, fields, searchLabel = "Buscar por nombre", children }) {
-  return <form className="ws-filters" onSubmit={(event) => event.preventDefault()} aria-label="Filtros del listado">
-    <label className="ws-search">{searchLabel}<input type="search" value={params.get("buscar") ?? ""} onChange={(event) => setFilter("buscar", event.target.value)} /></label>
-    {fields.map(({ name, label, options, areas }) => areas
+function FilterFields({ fields, params, setFilter }) {
+  return fields.map(({ name, label, options, areas }) => areas
       ? <AreaFilter key={name} {...{ name, label, areas }} value={params.get(name) ?? ""} onChange={(value) => setFilter(name, value)} />
-      : <label key={name}>{label}<select value={params.get(name) ?? ""} onChange={(event) => setFilter(name, event.target.value)}><option value="">Todas las opciones</option>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>)}
+      : <label key={name}>{label}<select value={params.get(name) ?? ""} onChange={(event) => setFilter(name, event.target.value)}><option value="">Todas las opciones</option>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>);
+}
+
+export function Filters({ params, setFilter, clearFilters, fields, searchLabel = "Buscar por nombre", children, advanced }) {
+  return <form className={advanced ? "ws-filters ws-filters-expandable" : "ws-filters"} onSubmit={(event) => event.preventDefault()} aria-label="Filtros del listado">
+    <label className="ws-search">{searchLabel}<input type="search" value={params.get("buscar") ?? ""} onChange={(event) => setFilter("buscar", event.target.value)} /></label>
+    <FilterFields {...{ fields, params, setFilter }} />
     {children}
     <button type="button" className="ws-button ws-secondary" onClick={clearFilters}>Limpiar filtros</button>
+    {advanced && <details className="ws-advanced-filters">
+      <summary>{advanced.label}</summary>
+      <div className="ws-advanced-fields">
+        <FilterFields fields={advanced.fields} {...{ params, setFilter }} />
+        {advanced.children}
+      </div>
+    </details>}
   </form>;
 }
 

@@ -125,6 +125,23 @@
   .ws-table td:last-child .ws-actions { justify-content: flex-start; }
 }
 
+.ws-filters.ws-filters-expandable { gap: 8px; padding: 12px; margin-bottom: 12px; }
+.ws-filters-expandable label { flex: 1 1 auto; gap: 4px; }
+.ws-filters-expandable .ws-search { flex: 2 1 15rem; }
+.ws-advanced-filters { flex: 1 1 100%; min-width: 0; border-top: 1px solid var(--sigat-border); }
+.ws-advanced-filters summary { padding: 9px 0 0; cursor: pointer; color: var(--sigat-accent); font-size: 13px; font-weight: 600; }
+.ws-advanced-filters summary:focus-visible { outline: 2px solid var(--sigat-accent); outline-offset: 2px; }
+.ws-advanced-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 8px; }
+@media (max-width: 700px) {
+  .ws-filters-expandable .ws-search { flex-basis: 100%; }
+}
+@media (max-width: 480px) {
+  .ws-filters.ws-filters-expandable { padding-inline: 10px; }
+  .ws-advanced-fields label:has(.area-filter) { flex-basis: 100%; position: relative; }
+  .ws-advanced-fields .area-filter .area-icon { position: absolute; inset: 0 0 auto auto; width: 18px; height: 18px; }
+  .ws-advanced-fields .area-filter select { padding-inline: 4px; }
+}
+
 .ws-record-details h3 {
   margin-block: 1rem 0.5rem;
 }

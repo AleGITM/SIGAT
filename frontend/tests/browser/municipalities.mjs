@@ -368,6 +368,8 @@ test("las solicitudes, el historial y la lectura se conservan entre sesiones del
   await staff.waitForText("Solicitud enviada a revisión administrativa.");
   await navigate(staff, "/gestion/solicitudes");
   await staff.waitForText(resource);
+  assert.deepEqual(await staff.evaluate(`Array.from(document.querySelectorAll(".ws-filters details label"))
+    .map((label) => label.firstChild.textContent)`), ["Área", "Subárea", "Tipo", "Desde", "Hasta"]);
   const requestId = await staff.evaluate(`Array.from(document.querySelectorAll("tr"))
     .find((row) => row.querySelector("strong")?.textContent === ${JSON.stringify(resource)})
     .querySelector('button[id^="open-request-"]').id.split("-").at(-1)`);
@@ -391,7 +393,64 @@ test("las solicitudes, el historial y la lectura se conservan entre sesiones del
   await navigate(staff, `/gestion/historial?detalle=${requestId}`);
   await staff.waitForText("Valor aplicado");
   await staff.waitForText(revised);
+  assert.ok(await staff.evaluate('document.querySelector(".ws-filters input[type=date]")?.checkVisibility()'));
   assert.ok(await staff.evaluate('document.querySelector(\'[aria-label="Notificaciones no leídas: 0"]\') !== null'));
+});
+
+test("Solicitudes conserva los filtros principales y despliega los avanzados en escritorio y móvil", { timeout: 60_000 }, async (t) => {
+  const browser = await openChrome(t);
+  await logIn(browser, "admin", "/gestion/solicitudes");
+  await browser.waitForText("Consulta y seguimiento de solicitudes");
+  const seeded = await browser.evaluate(`(async () => {
+    const { data } = await (await fetch("/api/inversiones")).json();
+    const record = data.recursos.find((item) => item.nombre === ${JSON.stringify(records.local)});
+    const response = await fetch("/api/solicitudes", {
+      method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({ kind: "recursos", registroId: record.id, version: record.version,
+        tipo: "revision", justificacion: "Comprobación de los filtros de solicitudes." }),
+    });
+    return response.status;
+  })()`, true);
+  assert.equal(seeded, 201);
+  const advanced = ".ws-filters details";
+  const labels = (selector) => browser.evaluate(`Array.from(document.querySelectorAll(${JSON.stringify(selector)}))
+    .filter((label) => label.querySelector("input, select").checkVisibility())
+    .map((label) => label.firstChild.textContent)`);
+  const primaryLabels = ["Buscar nombre, usuario o identificador", "Comuna", "Estado", "Prioridad", "Orden"];
+  for (const [width, mobile] of [[1280, false], [390, true], [320, true]]) {
+    await browser.send("Emulation.setDeviceMetricsOverride", { width, height: 850, deviceScaleFactor: 1, mobile });
+    await navigate(browser, "/gestion/solicitudes?tipo=revision");
+    await waitFor(() => browser.evaluate(`document.querySelector("${advanced} summary")?.textContent === "Filtros avanzados (1)"`),
+      "No se mostró el filtro activo");
+    assert.equal(await browser.evaluate(`document.querySelector("${advanced}").open`), false);
+    assert.deepEqual(await labels(".ws-filters label"), primaryLabels);
+    await clickText(browser, `${advanced} summary`, "Filtros avanzados (1)");
+    assert.deepEqual(await labels(`${advanced} label`), ["Área", "Subárea", "Solicitante", "Rol del solicitante", "Tipo", "Desde", "Hasta"]);
+    const clipped = await browser.evaluate(`Array.from(document.querySelectorAll(".ws-filters select")).flatMap((select) => {
+      const style = getComputedStyle(select);
+      const context = document.createElement("canvas").getContext("2d");
+      context.font = style.font;
+      const longest = Math.max(...Array.from(select.options, (option) => context.measureText(option.text).width));
+      const needed = longest + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + 14;
+      return needed > select.clientWidth ? [{ label: select.closest("label").firstChild.textContent,
+        available: select.clientWidth, needed: Math.ceil(needed) }] : [];
+    })`);
+    assert.deepEqual(clipped, [], `Selectores con texto cortado a ${width}px`);
+    assert.ok(await browser.evaluate('document.documentElement.scrollWidth <= innerWidth'));
+  }
+  await setField(browser, `${advanced} select[name=area]`, "2");
+  await waitFor(() => browser.evaluate('new URLSearchParams(location.search).get("area") === "2"'), "El filtro de área no se aplicó");
+  const subarea = `${advanced} select:has(option[value="espacios-plazas"])`;
+  await setField(browser, subarea, "espacios-plazas");
+  await waitFor(() => browser.evaluate('new URLSearchParams(location.search).get("subarea") === "espacios-plazas"'), "El filtro de subárea no se aplicó");
+  await setField(browser, `${advanced} input[type=date]`, "2020-01-01");
+  await waitFor(() => browser.evaluate('new URLSearchParams(location.search).get("desde") === "2020-01-01"'), "El filtro de fecha no se aplicó");
+  await browser.waitForText(records.local);
+  await clickText(browser, `${advanced} summary`, "Filtros avanzados (4)");
+  assert.deepEqual(await labels(".ws-filters label"), primaryLabels);
+  assert.ok(await browser.evaluate('location.search.includes("tipo=revision") && location.search.includes("desde=2020-01-01")'));
+  await clickText(browser, ".ws-filters button", "Limpiar filtros");
+  await waitFor(() => browser.evaluate("!location.search"), "Limpiar filtros no retiró los filtros avanzados");
 });
 
 test("el formulario registra un proyecto con fechas y la consulta conserva sus filtros", { timeout: 60_000 }, async (t) => {
