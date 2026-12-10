@@ -2,6 +2,7 @@ import { localZoneOptions } from "../../services/localZones";
 import { communes } from "../../data/territory";
 import { prioridades, estadosProyecto } from "../../data/recordCatalog";
 import { Filters } from "../workspace/Workspace";
+import { defaultRecordOrder, recordOrderOptions, selectedRecordOrder } from "./recordListing";
 
 const options = (values) => values.map((value) => ({ value, label: value }));
 const catalog = (items) => items.map((item) => ({ value: item.id, label: item.nombre }));
@@ -19,14 +20,15 @@ export function RecordFilters({ kind, records, areas, zonas = [], params, setFil
     { name: "anio", label: "Año presupuestario", options: options(years) },
     ...(resource && showZone ? [{ name: "zona", label: "Zona", options: localZoneOptions(zonas) }] : []),
   ];
-  const orders = [{ value: "fecha", label: "Fecha de registro, más reciente primero" }, { value: "monto", label: "Monto, mayor a menor" }];
+  const order = selectedRecordOrder(params);
   const labels = new Map([["buscar", "Búsqueda"], ["orden", "Orden"], ["subarea", "Subárea"], ...fields.map((field) => [field.name, field.label])]);
-  const active = [...labels].filter(([key]) => params.get(key));
+  const active = [...labels].filter(([key]) => key === "orden" ? order !== defaultRecordOrder : params.get(key));
   const setFilter = (key, value) => setFilters({ [key]: value, pagina: null, ...(key === areaKey && { subarea: null }) });
   return <>
     <Filters {...{ params, setFilter, clearFilters, fields }} searchLabel="Buscar por nombre o descripción">
-      <label>Ordenar por<select value={params.get("orden") ?? ""} onChange={(event) => setFilter("orden", event.target.value)}>
-        <option value="">Nombre, de A a Z</option>{orders.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+      <label>Ordenar por<select value={order} onChange={(event) =>
+        setFilter("orden", event.target.value === defaultRecordOrder ? null : event.target.value)}>
+        {recordOrderOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
       </select></label>
     </Filters>
     {active.length > 0 && <div className="ws-actions" aria-label="Quitar filtros individuales">

@@ -23,6 +23,42 @@ test("listado combina descripción, clasificación, año y estado y conserva el 
   assert.equal(recordListing(records, "recursos", params, "categoria").page, 2);
 });
 
+test("coinciden los seis órdenes de recursos y proyectos en consulta y gestión", () => {
+  const entries = [
+    [1, "Zulu", "06101", "Baja", 2, 100],
+    [2, "Alfa", "06110", "Media", 4, 250],
+    [3, "Medio", "06201", "Alta", 1, 500],
+    [4, "Beta", "06117", "Alta", 3, 10],
+  ];
+  const expected = [
+    ["", [2, 4, 1, 3]], ["fecha", [2, 4, 1, 3]], ["fecha-asc", [3, 1, 4, 2]],
+    ["comuna", [2, 3, 1, 4]], ["prioridad", [4, 3, 2, 1]],
+    ["monto", [3, 2, 1, 4]], ["monto-asc", [4, 1, 2, 3]],
+    ["nombre", [2, 4, 1, 3]], ["desconocido", [2, 4, 1, 3]],
+  ];
+  for (const kind of ["recursos", "proyectos"]) {
+    const amount = kind === "recursos" ? "monto_asignado" : "presupuesto";
+    const rows = entries.map(([id, nombre, comunaId, prioridad, day, value]) => ({
+      ...base, id, nombre, comunaId, prioridad, creadoEn: `2026-11-0${day}T12:00:00-03:00`, [amount]: value,
+    }));
+    for (const areaKey of ["area", "categoria"]) {
+      for (const [order, ids] of expected) {
+        const params = new URLSearchParams({ [areaKey]: "2", anio: "2026" });
+        if (order) params.set("orden", order);
+        assert.deepEqual(recordListing(rows, kind, params, areaKey).rows.map(({ id }) => id), ids);
+      }
+    }
+  }
+});
+
+test("las fechas ausentes quedan al final en ambos sentidos y los empates tienen un orden estable", () => {
+  const tied = [records[2], { ...records[1], creadoEn: null }, { ...records[0], creadoEn: records[2].creadoEn }];
+  const ids = (order) => recordListing(tied, "recursos", new URLSearchParams({ orden: order }), "area")
+    .rows.map(({ id }) => id);
+  assert.deepEqual(ids("fecha"), [1, 3, 2]);
+  assert.deepEqual(ids("fecha-asc"), [1, 3, 2]);
+});
+
 test("formulario permite fechas opcionales y detecta montos y calendarios inválidos", () => {
   const options = { resource: false, subareas: [{ id: base.subareaId }], form: { elements: [] } };
   const draft = { ...base, presupuesto: "0", fechaInicio: "2028-02-29", fechaTermino: "" };
