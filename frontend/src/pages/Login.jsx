@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Eye, EyeOff, MapPin, ArrowRight } from "lucide-react";
+import LocalDevelopmentAccounts from "../components/LocalDevelopmentAccounts";
 import { useAuth } from "../context/useAuth";
 import "./Login.css";
 
@@ -62,6 +63,12 @@ export default function Login() {
           {error && <p id="login-error" className="login-error" role="alert">{error}</p>}
           <button className="login-submit" type="submit" disabled={busy}>{busy ? "Procesando…" : "Iniciar sesión"}<ArrowRight size={17} aria-hidden="true" /></button>
         </form>
+        {import.meta.env.DEV && <LocalDevelopmentAccounts disabled={busy} onSelect={(account) => {
+          setEmail(account.email);
+          setPassword(account.password);
+          setVisible(false);
+          setError("");
+        }} />}
         <button className="login-guest" type="button" onClick={() => go("/")} disabled={busy}>Continuar como invitado</button>
       </section>
     </div>
