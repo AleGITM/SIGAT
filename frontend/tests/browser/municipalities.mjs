@@ -1693,3 +1693,30 @@ test("el análisis espacial separa presupuesto, financiamiento externo y recurso
   assert.equal(filtered.financiamiento.asignadoEnSeleccion, "0");
   assert.equal(filtered.financiamiento.asignado, "150");
 });
+
+test("medición espacial calcula perímetro y cobertura oficial distrital y comunal", { timeout: 45000 }, async () => {
+  const endpoint = "/territorio/superficie";
+  const wide = rectangle(-71.03, -34.63, -70.70, -34.14);
+  const data = await spatialPost(environment, endpoint, [wide]);
+  assert.ok(data.perimetroMetros > 160000 && data.perimetroMetros < 180000);
+  assert.ok(data.comunas.length > 10 && data.distritos.length > 10);
+  assert.match(data.fuenteDistrital.titulo, /Censo 2024/);
+  assert.equal(data.seleccionM2, data.cubiertaM2 + data.fueraM2);
+  for (const row of [...data.comunas, ...data.distritos]) {
+    assert.ok(row.porcentajeCobertura >= 0 && row.porcentajeCobertura <= 100);
+    if (row.relacion === "total") assert.equal(row.porcentajeCobertura, 100);
+    if (row.relacion === "borde") assert.equal(row.metrosCuadrados, 0);
+  }
+  const outside = await spatialPost(environment, endpoint, [rectangle(-71.02,-35.50,-70.98,-35.46)]);
+  assert.equal(outside.cubiertaM2, 0);
+  assert.deepEqual(outside.distritos, []);
+  for (const kind of ["district", "commune"]) {
+    const { west, south, north } = await environment.officialBounds(kind);
+    const edge = await spatialPost(environment, endpoint, [rectangle(west - .01, south, west, north)]);
+    const row = kind === "district" ? edge.distritos.find(({ codigo }) => codigo === "630101")
+      : edge.comunas.find(({ cut }) => cut === "06301");
+    assert.equal(row.relacion, "borde");
+    assert.equal(row.metrosCuadrados, 0);
+    assert.equal(row.porcentajeCobertura, 0);
+  }
+});

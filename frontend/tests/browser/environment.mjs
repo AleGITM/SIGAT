@@ -217,5 +217,15 @@ export async function startBrowserEnvironment(t, { seedZones = true } = {}) {
       }
     });
   }
-  return { origin, password, shortenSession, seedVerifiedResources, seedSpatialProjects, setZoneActive, destinationZoneId };
+  async function officialBounds(kind) {
+    return withBootstrap(dbName, async (client) => {
+      const sql = kind === "district"
+        ? "SELECT geom FROM sigat.distritos_censales WHERE anio_censal=2024 AND codigo='630101'"
+        : "SELECT geom FROM sigat.comunas_geoespaciales WHERE cut='06301'";
+      const { rows: [bounds] } = await client.query(`SELECT public.ST_XMin(g.geom) AS west,
+        public.ST_YMin(g.geom) AS south, public.ST_YMax(g.geom) AS north FROM (${sql}) g`);
+      return bounds;
+    });
+  }
+  return { origin, password, shortenSession, seedVerifiedResources, seedSpatialProjects, setZoneActive, destinationZoneId, officialBounds };
 }

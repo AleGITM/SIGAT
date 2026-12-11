@@ -3,6 +3,7 @@ import { geospatial } from "../../services/geospatial";
 import { communeName } from "../../data/territory";
 import { AreaLabel } from "../areas/AreaIdentity";
 import { money, number } from "../../utils/format";
+import TerritorialCoverage from "./TerritorialCoverage";
 import { validCoordinates } from "../../utils/geometry";
 
 const meters = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 });
@@ -14,7 +15,6 @@ const pointLabels = {
   coincidencia_multiple: "Punto cubierto por varias comunas",
   fuera_de_cobertura: "Punto fuera de la cobertura de O’Higgins",
 };
-const areaLabels = { total: "Cobertura total", parcial: "Cobertura parcial", borde: "Contacto por borde" };
 const emptyPoint = { longitud: "", latitud: "" };
 const secondary = "ws-button ws-secondary";
 
@@ -58,27 +58,6 @@ function PointResult({ result, onSelectCommune }) {
         <button type="button" className={secondary} onClick={() => onSelectCommune(commune.cut)}>Abrir ficha de {commune.nombre}</button>
       </li>)}
     </ul>}
-    <CartographicSource source={result.fuente} />
-  </section>;
-}
-
-function areaText(value) {
-  return `${meters.format(value)} m² · ${converted.format(value / 10000)} ha · ${converted.format(value / 1000000)} km²`;
-}
-
-function AreaResult({ result }) {
-  return <section aria-label="Resultado de superficie">
-    <dl className="geo-results">
-      <div><dt>Superficie seleccionada</dt><dd>{areaText(result.seleccionM2)}</dd></div>
-      <div><dt>Cobertura comunal conjunta</dt><dd>{areaText(result.cubiertaM2)}</dd></div>
-      <div><dt>Fuera de cobertura</dt><dd>{areaText(result.fueraM2)}</dd></div>
-    </dl>
-    {result.comunas.length > 0 ? <ul className="geo-results">
-      {result.comunas.map((commune) => <li key={commune.cut}>
-        <strong>{commune.nombre} · {commune.provincia.nombre}</strong>
-        <span>{areaLabels[commune.relacion]} · {areaText(commune.metrosCuadrados)}</span>
-      </li>)}
-    </ul> : <p>La selección no intersecta ninguna comuna de O’Higgins.</p>}
     <CartographicSource source={result.fuente} />
   </section>;
 }
@@ -258,7 +237,7 @@ export default function TerritorialTools({ active, context, zones, selectedZone,
     <div aria-live="polite">
       {visibleQuery.result && tool === "punto" && <PointResult result={visibleQuery.result} onSelectCommune={onSelectCommune} />}
       {visibleQuery.result && tool === "proximidad" && <ProximityResult result={visibleQuery.result} areas={areas} />}
-      {visibleQuery.result && tool === "superficie" && <AreaResult result={visibleQuery.result} />}
+      {visibleQuery.result && tool === "superficie" && <TerritorialCoverage result={visibleQuery.result} />}
       {visibleQuery.result && tool === "distancia" && <p><strong>Distancia geodésica</strong>{" "}
         {meters.format(visibleQuery.result.metros)} m · {converted.format(visibleQuery.result.metros / 1000)} km</p>}
     </div>
