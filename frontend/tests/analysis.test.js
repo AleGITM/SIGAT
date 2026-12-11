@@ -104,3 +104,27 @@ test("una zona ausente preserva las demás y los filtros en el retorno al mapa",
   const filters = { comuna: "06301", area: "2", anio: "2026", zona: "3", tipo: "recursos" };
   assert.deepEqual(readSpatialFilters(spatialMapParams("zona=zona-2", "zona-1,zona-2", filters), true), filters);
 });
+
+test("la validación temporal rechaza cruces, anillos abiertos y coordenadas inválidas", () => {
+  const invalid = (ring) => validateTemporaryPolygon({ type: "Polygon", coordinates: [ring] }, regionBounds);
+  assert.equal(invalid([[-71.01,-34.60],[-70.97,-34.56],[-71.01,-34.56],[-70.98,-34.60],[-71.01,-34.60]]), false);
+  assert.equal(invalid(polygon.coordinates[0].slice(0, 4)), false);
+  assert.equal(invalid([polygon.coordinates[0][0], null, polygon.coordinates[0][2], polygon.coordinates[0][0]]), false);
+  assert.equal(invalid([[-71.01,-34.60],[-70.99,-34.60],[-70.97,-34.60],[-71.01,-34.60]]), false);
+});
+
+test("el almacén limita las coordenadas acumuladas y conserva el original si rechaza una edición", () => {
+  const circle = (size) => {
+    const ring = Array.from({ length: size }, (_, index) => {
+      const angle = index * 2 * Math.PI / size;
+      return [-71 + .05 * Math.cos(angle), -34.55 + .05 * Math.sin(angle)];
+    });
+    return { type: "Polygon", coordinates: [[...ring, ring[0]]] };
+  };
+  const store = createAnalysisStore();
+  const first = store.add(circle(2600));
+  const second = store.add(circle(2300));
+  assert.throws(() => store.add(circle(150)), /5.000/);
+  assert.throws(() => store.update(second.id, circle(2600)), /5.000/);
+  assert.deepEqual(store.getSnapshot().zones, [first, second]);
+});

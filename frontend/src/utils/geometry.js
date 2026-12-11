@@ -48,15 +48,51 @@ export function pointInGeometry(point, geometry) {
   return polygons.some((polygon) => pointInRing(point, polygon[0]) && !polygon.slice(1).some((hole) => pointInRing(point, hole)));
 }
 
+export const maxPolygonCoordinates = 5000;
+
+export function polygonCoordinateCount(geometry) {
+  return geometry.coordinates.reduce((total, ring) => total + ring.length, 0);
+}
+
+const crossProduct = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+const overlaps = (a, b, c, d) => Math.max(Math.min(a, b), Math.min(c, d)) <= Math.min(Math.max(a, b), Math.max(c, d));
+
+function intersects(a, b, c, d) {
+  if (!overlaps(a[0], b[0], c[0], d[0]) || !overlaps(a[1], b[1], c[1], d[1])) return false;
+  return Math.sign(crossProduct(a, b, c)) * Math.sign(crossProduct(a, b, d)) <= 0
+    && Math.sign(crossProduct(c, d, a)) * Math.sign(crossProduct(c, d, b)) <= 0;
+}
+
+function simpleRing(ring) {
+  const size = ring.length - 1;
+  const seen = new Set();
+  let area = 0;
+  for (let index = 0; index < size; index++) {
+    const a = ring[index], b = ring[index + 1], c = ring[(index + 2) % size];
+    const key = a.join(",");
+    if (seen.has(key)) return false;
+    seen.add(key);
+    area += crossProduct(ring[0], a, b);
+    // Los lados consecutivos pueden continuar en línea recta, pero no retroceder sobre sí mismos.
+    if (crossProduct(a, b, c) === 0 && (a[0] - b[0]) * (c[0] - b[0]) + (a[1] - b[1]) * (c[1] - b[1]) > 0) return false;
+    for (let other = index + 2; other < size; other++) {
+      if (index === 0 && other === size - 1) continue;
+      if (intersects(a, b, ring[other], ring[other + 1])) return false;
+    }
+  }
+  return area !== 0;
+}
+
 export function validateTemporaryPolygon(geometry, bounds) {
-  if (geometry?.type !== "Polygon" || !Array.isArray(geometry.coordinates) || !geometry.coordinates.length) return false;
+  if (geometry?.type !== "Polygon" || Object.hasOwn(geometry, "crs") || !Array.isArray(geometry.coordinates)
+      || !geometry.coordinates.length) return false;
   let vertices = 0;
   return geometry.coordinates.every((ring) => {
     if (!Array.isArray(ring) || ring.length < 4) return false;
     vertices += ring.length;
-    if (vertices > 5000 || JSON.stringify(ring[0]) !== JSON.stringify(ring.at(-1))) return false;
-    const area = ring.slice(1).reduce((sum, point, index) => sum + ring[index][0] * point[1] - point[0] * ring[index][1], 0);
-    if (!Number.isFinite(area) || Math.abs(area) < 1e-12) return false;
-    return ring.every((point) => validCoordinates(point) && point[0] >= bounds[0][1] && point[0] <= bounds[1][1] && point[1] >= bounds[0][0] && point[1] <= bounds[1][0]);
+    if (vertices > maxPolygonCoordinates || JSON.stringify(ring[0]) !== JSON.stringify(ring.at(-1))) return false;
+    return ring.every((point) => validCoordinates(point) && point[0] >= bounds[0][1] && point[0] <= bounds[1][1]
+      && point[1] >= bounds[0][0] && point[1] <= bounds[1][0]) && simpleRing(ring);
+    // Los anillos múltiples se comprueban definitivamente en PostGIS al confirmar.
   });
 }

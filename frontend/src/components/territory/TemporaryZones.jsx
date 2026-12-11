@@ -4,7 +4,8 @@ import { useMap } from "react-leaflet";
 import L from "leaflet";
 import "@geoman-io/leaflet-geoman-free";
 import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
-import { analysisStore } from "../../services/analysisStore";
+import { geospatial } from "../../services/geospatial";
+import { analysisStore, checkTemporaryGeometry } from "../../services/analysisStore";
 
 L.PM.setOptIn(true);
 
@@ -22,6 +23,7 @@ export default function TemporaryZones({ zones, selectedId, controls, onError, o
   const notifyError = useEffectEvent(onError);
   const [tool, setTool] = useState(idle);
   const [snap, setSnap] = useState(false);
+  const [validating, setValidating] = useState(false);
   const selected = zones.find(({ id }) => id === selectedId);
 
   useEffect(() => {
@@ -30,6 +32,50 @@ export default function TemporaryZones({ zones, selectedId, controls, onError, o
     let draft = null;
     let drawSnapping = false;
     let edit = null;
+    let rejected = false;
+    let pending = null;
+
+    function abortValidation() {
+      if (!pending) return;
+      pending.abort();
+      pending = null;
+      setValidating(false);
+    }
+
+    function rejectVertex() {
+      rejected = true;
+      notifyError("El vértice no se añadió o se restituyó para proteger la geometría. Corrige el trazado o deshaz el último cambio.");
+    }
+
+    function checkClick() {
+      if (!draft) return;
+      const layer = draft;
+      const count = draft.getLatLngs().length;
+      queueMicrotask(() => {
+        if (draft === layer && draft.getLatLngs().length === count) rejectVertex();
+      });
+    }
+
+    async function confirm(geometry, onSave, replacedId) {
+      if (pending) return;
+      if (rejected) { rejectVertex(); return; }
+      let controller;
+      try {
+        checkTemporaryGeometry(geometry, analysisStore.getSnapshot().zones, replacedId);
+        controller = new AbortController();
+        pending = controller;
+        setValidating(true);
+        await geospatial.measureArea([geometry], controller.signal);
+        if (!controller.signal.aborted && !rejected) onSave();
+      } catch (error) {
+        if (!controller?.signal.aborted) notifyError(error.message);
+      } finally {
+        if (controller && pending === controller) {
+          pending = null;
+          setValidating(false);
+        }
+      }
+    }
     map.pm.setLang("es");
     map.pm.setGlobalOptions({ layerGroup: group, allowSelfIntersection: false, pathOptions: polygonOptions });
 
@@ -53,7 +99,15 @@ export default function TemporaryZones({ zones, selectedId, controls, onError, o
       return entry;
     }
 
-    function updateDrawing() {
+    function updateDrawing({ marker, type } = {}) {
+      abortValidation();
+      rejected = false;
+      notifyError("");
+      // Cerrar sobre el primer nodo pasa por la misma confirmación que el botón.
+      if (type === "pm:vertexadded" && marker && draft.getLatLngs().length === 1) {
+        marker.off("click");
+        marker.on("click", () => saveDrawing(draftGeometry(draft)));
+      }
       setTool({ mode: "dibujo", count: draft.getLatLngs().length, canUndo: draft.getLatLngs().length > 0 });
     }
     const drawStart = ({ workingLayer }) => {
@@ -69,20 +123,17 @@ export default function TemporaryZones({ zones, selectedId, controls, onError, o
       setTool(idle);
     };
     function saveDrawing(geometry) {
-      try {
+      void confirm(geometry, () => {
         const zone = analysisStore.add(geometry);
         add(zone);
         stop();
         selectZone(zone.id);
-      } catch (error) {
-        notifyError(error.message);
-      }
+      });
     }
     const create = ({ layer }) => {
-      const geometry = layer.toGeoJSON().geometry;
       group.removeLayer(layer);
       map.removeLayer(layer);
-      if (draft) saveDrawing(geometry);
+      if (draft) rejectVertex();
     };
 
     function clearVertex() {
@@ -102,6 +153,8 @@ export default function TemporaryZones({ zones, selectedId, controls, onError, o
 
     function updateEdit() {
       clearVertex();
+      abortValidation();
+      rejected = false;
       const geometry = edit.layer.toGeoJSON().geometry;
       if (JSON.stringify(geometry) === JSON.stringify(edit.history.at(-1))) return;
       edit.history.push(geometry);
@@ -110,12 +163,16 @@ export default function TemporaryZones({ zones, selectedId, controls, onError, o
     }
 
     function stop(restore = true) {
+      abortValidation();
+      rejected = false;
       if (draft) map.pm.disableDraw();
       if (edit) {
         const { layer, history } = edit;
         clearVertex();
         layer.off("pm:edit", updateEdit);
         layer.off("pm:vertexclick", selectVertex);
+        layer.off("pm:layerreset", rejectVertex);
+        layer.off("pm:markerdragstart", abortValidation);
         layer.pm.disable();
         if (restore) layer.setLatLngs(latLngs(history[0]));
         edit = null;
@@ -140,6 +197,8 @@ export default function TemporaryZones({ zones, selectedId, controls, onError, o
         } };
         edit.layer.on("pm:edit", updateEdit);
         edit.layer.on("pm:vertexclick", selectVertex);
+        edit.layer.on("pm:layerreset", rejectVertex);
+        edit.layer.on("pm:markerdragstart", abortValidation);
         edit.layer.pm.enable(edit.options);
         setTool({ mode: "edicion", canUndo: false });
       },
@@ -147,6 +206,9 @@ export default function TemporaryZones({ zones, selectedId, controls, onError, o
         edit?.vertex?.fire("contextmenu");
       },
       undo() {
+        abortValidation();
+        rejected = false;
+        notifyError("");
         if (draft) {
           if (draft.getLatLngs().length === 1) {
             map.pm.disableDraw();
@@ -172,20 +234,25 @@ export default function TemporaryZones({ zones, selectedId, controls, onError, o
           return;
         }
         if (!edit) return;
-        try {
-          analysisStore.update(edit.id, edit.layer.toGeoJSON().geometry);
+        const { id, layer } = edit;
+        const geometry = layer.toGeoJSON().geometry;
+        void confirm(geometry, () => {
+          analysisStore.update(id, geometry);
           stop(false);
-        } catch (error) { notifyError(error.message); }
+        }, id);
       },
       remove(id) {
         if (edit?.id === id) stop();
         layers.get(id)?.dispose();
       },
     };
+    map.on("click", checkClick);
     map.on("pm:drawstart", drawStart);
     map.on("pm:drawend", drawEnd);
     map.on("pm:create", create);
     return () => {
+      pending?.abort();
+      map.off("click", checkClick);
       map.off("pm:drawstart", drawStart);
       map.off("pm:drawend", drawEnd);
       map.off("pm:create", create);
@@ -223,10 +290,10 @@ export default function TemporaryZones({ zones, selectedId, controls, onError, o
           onClick={() => registry.current.startEdit(selected.id, snap)}>Editar polígono enfocado</button>
         <label className="polygon-snap"><input type="checkbox" checked={snap} onChange={(event) => setSnap(event.target.checked)} /> Ajustar vértices</label>
       </> : <>
-        <button type="button" className="ws-button" disabled={drawing && tool.count < 3} onClick={() => registry.current.finish()}>
-          {editing ? "Confirmar edición" : "Finalizar dibujo"}
+        <button type="button" className="ws-button" disabled={validating || (drawing && tool.count < 3)} onClick={() => registry.current.finish()}>
+          {validating ? "Validando…" : editing ? "Confirmar edición" : "Finalizar dibujo"}
         </button>
-        <button type="button" className="ws-button ws-secondary" disabled={!tool.canUndo} onClick={() => registry.current.undo()}>
+        <button type="button" className="ws-button ws-secondary" disabled={validating || !tool.canUndo} onClick={() => registry.current.undo()}>
           {editing ? "Deshacer cambio" : "Quitar último vértice"}
         </button>
         {editing && <button type="button" className="ws-button ws-secondary" disabled={!tool.canRemove}

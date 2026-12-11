@@ -1,5 +1,5 @@
 import { regionBounds } from "../data/territory.js";
-import { validateTemporaryPolygon } from "../utils/geometry.js";
+import { maxPolygonCoordinates, polygonCoordinateCount, validateTemporaryPolygon } from "../utils/geometry.js";
 
 const storageKey = "sigat.temporary-territories.v1";
 const storageLimit = 500000;
@@ -40,10 +40,22 @@ function restore() {
     const raw = sessionStorage.getItem(storageKey);
     if (!raw) return { zones: [], nextId: 1 };
     const state = JSON.parse(raw);
-    if (!Array.isArray(state.zones) || state.zones.length > 20 || new Set(state.zones.map((zone) => zone.id)).size !== state.zones.length || !state.zones.every((zone) => /^zona-\d+$/.test(zone.id) && Number.isSafeInteger(Number(zone.id.slice(5))) && validateTemporaryPolygon(zone.geometry, regionBounds))) return { zones: [], nextId: 1 };
+    if (!Array.isArray(state.zones) || state.zones.length > 20) return { zones: [], nextId: 1 };
+    const identified = state.zones.filter((zone) => /^zona-\d+$/.test(zone?.id) && Number.isSafeInteger(Number(zone.id.slice(5))));
+    if (new Set(identified.map(({ id }) => id)).size !== identified.length) return { zones: [], nextId: 1 };
+    const zones = identified.filter(({ geometry }) => validateTemporaryPolygon(geometry, regionBounds));
     const nextId = Number.isSafeInteger(state.nextId) && state.nextId > 0 ? state.nextId : 1;
-    return { zones: state.zones, nextId: Math.max(nextId, ...state.zones.map((zone) => Number(zone.id.slice(5)) + 1)) };
+    return { zones, nextId: Math.max(nextId, ...identified.map(({ id }) => Number(id.slice(5)) + 1)) };
   } catch { return { zones: [], nextId: 1 }; }
+}
+
+export function checkTemporaryGeometry(geometry, zones, replacedId) {
+  if (!validateTemporaryPolygon(geometry, regionBounds)) {
+    throw new Error("Revisa la geometría: debe cerrar un polígono sin cruces y dentro del encuadre regional.");
+  }
+  const total = zones.filter(({ id }) => id !== replacedId)
+    .reduce((sum, zone) => sum + polygonCoordinateCount(zone.geometry), polygonCoordinateCount(geometry));
+  if (total > maxPolygonCoordinates) throw new Error("Las zonas temporales admiten hasta 5.000 coordenadas en conjunto.");
 }
 
 export function createAnalysisStore(initial = { zones: [], nextId: 1 }, persist = () => {}) {
@@ -54,14 +66,14 @@ export function createAnalysisStore(initial = { zones: [], nextId: 1 }, persist 
     getSnapshot: () => state,
     subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener); },
     add(geometry) {
-      if (!validateTemporaryPolygon(geometry, regionBounds)) throw new Error("Dibuja un polígono válido dentro del encuadre regional, de hasta 5.000 vértices.");
+      checkTemporaryGeometry(geometry, state.zones);
       if (state.zones.length >= 20) throw new Error("Puedes mantener hasta 20 zonas temporales. Elimina alguna para continuar.");
       const zone = { id: `zona-${state.nextId}`, nombre: `Zona temporal ${state.nextId}`, geometry: structuredClone(geometry) };
       publish({ zones: [...state.zones, zone], nextId: state.nextId + 1 });
       return zone;
     },
     update(id, geometry) {
-      if (!validateTemporaryPolygon(geometry, regionBounds)) throw new Error("La zona editada debe permanecer dentro del encuadre regional.");
+      checkTemporaryGeometry(geometry, state.zones, id);
       const old = state.zones.find((zone) => zone.id === id);
       if (!old || JSON.stringify(old.geometry) === JSON.stringify(geometry)) return;
       publish({ ...state, zones: state.zones.map((zone) => zone.id === id ? { ...zone, geometry: structuredClone(geometry) } : zone) });

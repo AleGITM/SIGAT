@@ -1587,6 +1587,20 @@ test("la edición conserva el original hasta confirmar y permite deshacer nodos"
   assert.equal(await browser.evaluate('document.querySelector(".polygon-snap input").checked'), true);
 });
 
+test("un vértice rechazado impide finalizar hasta corregir el trazado", { timeout: 45000 }, async (t) => {
+  const browser = await openChrome(t);
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  const map = await polygonMap(browser);
+  await map.start();
+  for (const [x, y] of [[.38,.42],[.50,.55],[.38,.55],[.50,.42]]) await map.clickPoint(x, y);
+  await browser.waitForText("El vértice no se añadió");
+  await map.finish();
+  assert.deepEqual(await map.zones(), []);
+  await map.clickPoint(.36,.49);
+  await map.finish();
+  await waitFor(async () => (await map.zones()).length === 1, "No se guardó la geometría válida");
+});
+
 test("ajustar vértices aproxima el clic al nodo vecino", { timeout: 45000 }, async (t) => {
   const browser = await openChrome(t);
   await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
