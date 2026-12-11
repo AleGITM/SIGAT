@@ -1716,16 +1716,30 @@ test("encuadrar mantiene la selección múltiple y cambiar de panel cancela el d
   await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await browser.send("Emulation.setTouchEmulationEnabled", { enabled: true });
   const map = await polygonMap(browser, { touch: true });
+  assert.equal(await browser.evaluate(`(() => {
+    const toolbar = document.querySelector('[aria-label="Herramientas del mapa"]');
+    const map = document.querySelector(".regional-map-frame");
+    return Boolean(toolbar.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING)
+      && [...toolbar.querySelectorAll(".map-modes button")].every((button) => button.getBoundingClientRect().height >= 44);
+  })()`), true);
   await map.draw([[.39,.42],[.55,.42],[.52,.54]]);
   await map.draw([[.41,.45],[.57,.45],[.55,.58]]);
   const panel = (name) => clickText(browser, ".map-modes button", name);
   await browser.evaluate('document.querySelector(".analysis-zone-list input").click()');
   const selection = () => browser.evaluate('new URLSearchParams(location.search).get("analisis")');
   await waitFor(async () => (await selection()) === "zona-2,zona-1", "No quedaron dos superficies seleccionadas");
-  const width = (color) => browser.evaluate(`document.querySelector('.leaflet-overlay-pane path[stroke="${color}"]')?.getBoundingClientRect().width`);
-  const before = await waitFor(() => width("#965d22"), "No se dibujó la primera zona");
-  await browser.evaluate('document.querySelector(\'[aria-label="Encuadrar Zona temporal 1"]\').click()');
-  await waitFor(async () => (await width("#894214")) > before * 1.25, "Encuadrar no amplió la zona enfocada");
+  const readZoom = () => browser.evaluate(`(() => {
+    const container = document.querySelector(".regional-leaflet-map .leaflet-tile-container:has(img[src])");
+    if (!container) return null;
+    const image = container.querySelector("img");
+    const tileZoom = Number(new URL(image.src).pathname.split("/")[1]);
+    return tileZoom + Math.log2(new DOMMatrix(container.style.transform).a);
+  })()`);
+  await waitFor(() => browser.evaluate('document.querySelectorAll(".analysis-zone-list input:checked").length === 2'),
+    "La interfaz no confirmó las dos superficies");
+  const before = await waitFor(readZoom, "No se pudo leer el zoom regional");
+  await browser.evaluate(`document.querySelector('[aria-label="Encuadrar Zona temporal 1"]').click()`);
+  await waitFor(async () => (await readZoom()) > before, "Encuadrar no amplió la zona enfocada");
   assert.equal(await selection(), "zona-2,zona-1");
   assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
   await map.start();

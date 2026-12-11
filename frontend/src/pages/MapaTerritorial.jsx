@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Building2, Maximize2 } from "lucide-react";
+import { Building2, Layers2, Maximize2, ScanLine } from "lucide-react";
 import { getMunicipalBuildingPoint, getRecordPoint, regionBounds } from "../data/territory";
 import useMunicipalities from "../hooks/useMunicipalities";
 import useRouteFilters from "../hooks/useRouteFilters";
@@ -25,7 +25,7 @@ const RegionalMap = lazy(() => import("../components/territory/RegionalMap"));
 const emptyCatalog = [];
 
 export default function MapaTerritorial() {
-  const { params, setFilter, setFilters } = useRouteFilters("mapa-regional");
+  const { params, setFilter, setFilters, resetFilters } = useRouteFilters("mapa-regional");
   const data = usePortfolio();
   const { user, sessionVersion, isSessionUsable } = useAuth();
   const location = useLocation();
@@ -165,7 +165,13 @@ export default function MapaTerritorial() {
       : (points.length === 1 ? { point: points[0] } : null);
     setToolOverlay(points.length || proximity ? { context: toolContext, points, target, proximity } : null);
   }
-  const selectZone = (id) => setFilter("foco", id);
+  const selectZone = (id) => {
+    if (window.location.pathname !== location.pathname) return;
+    // Una selección reciente puede estar en la URL mientras React confirma la navegación.
+    const next = new URLSearchParams(window.location.search);
+    next.set("foco", id);
+    resetFilters(next);
+  };
   const frameZone = (id, fromKeyboard) => {
     const zone = zones.find((item) => item.id === id);
     if (!zone) return;
@@ -241,10 +247,18 @@ export default function MapaTerritorial() {
   }
   const clearRecordFilters = () => setFilters({ area: null, estado: null, anio: null });
   return <section className="sigat-workspace territorial-workspace">
-    <ModuleHeader eyebrow="Región de O’Higgins" title="Mapa territorial">
-      <button className="ws-button ws-secondary" type="button" onClick={showRegion}><Maximize2 size={15} aria-hidden="true" />Ver región completa</button>
-      <Link className="ws-button ws-secondary" to={selectedCut ? `/zonas?comuna=${encodeURIComponent(selectedCut)}` : "/zonas"}>Explorar distritos</Link>
-    </ModuleHeader>
+    <ModuleHeader eyebrow="Región de O’Higgins" title="Mapa territorial" />
+    <div className="map-toolbar" role="group" aria-label="Herramientas del mapa">
+      <div className="map-modes" role="group" aria-label="Operación en el mapa">
+        <button type="button" disabled={savingSaved} aria-pressed={!showTools && mode === "explorar"} onClick={() => selectPanel("explorar")}><Building2 size={16} aria-hidden="true" />Explorar comunas</button>
+        <button type="button" disabled={savingSaved} aria-pressed={!showTools && mode === "analizar"} onClick={() => selectPanel("analizar")}><Layers2 size={16} aria-hidden="true" />Analizar zonas</button>
+        <button type="button" disabled={savingSaved} aria-pressed={showTools} onClick={() => selectPanel("herramientas")}><ScanLine size={16} aria-hidden="true" />Consultas y mediciones</button>
+      </div>
+      <div className="map-toolbar-actions">
+        <button className="ws-button ws-secondary" type="button" onClick={showRegion}><Maximize2 size={15} aria-hidden="true" />Ver región completa</button>
+        <Link className="ws-button ws-secondary" to={selectedCut ? `/zonas?comuna=${encodeURIComponent(selectedCut)}` : "/zonas"}>Explorar distritos</Link>
+      </div>
+    </div>
     <div className={comparing ? "territorial-layout territorial-layout-comparison" : "territorial-layout"}>
       <div className="regional-map-panel">
         <div className="regional-map-frame" ref={mapRef} tabIndex={-1} role="region" aria-label="Mapa interactivo de las comunas de O’Higgins">
@@ -257,11 +271,6 @@ export default function MapaTerritorial() {
         {analysisError && <p className="map-status" role="alert">{analysisError}</p>}
       </div>
       <aside className="territorial-browser" aria-label="Controles y resultados del mapa">
-        <div className="map-modes" role="group" aria-label="Operación en el mapa">
-          <button type="button" disabled={savingSaved} aria-pressed={!showTools && mode === "explorar"} onClick={() => selectPanel("explorar")}>Explorar comunas</button>
-          <button type="button" disabled={savingSaved} aria-pressed={!showTools && mode === "analizar"} onClick={() => selectPanel("analizar")}>Analizar zonas</button>
-          <button type="button" disabled={savingSaved} aria-pressed={showTools} onClick={() => selectPanel("herramientas")}>Consultas y mediciones</button>
-        </div>
         {!showTools && mode === "analizar" && user && <>
           <SavedPolygonLibrary key={`${user.id}:${sessionVersion}`} library={saved.library} user={user} zones={zones}
             action={action} setAction={setAction} refresh={saved.refresh} locked={editingSaved}

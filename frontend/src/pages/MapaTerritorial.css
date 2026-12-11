@@ -1,9 +1,15 @@
 .territorial-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); gap: 20px; align-items: start; }
 .regional-map-panel, .territorial-browser { min-width: 0; background: white; border: 1px solid var(--sigat-border); border-radius: 10px; overflow: hidden; }
 .regional-map-panel { position: sticky; top: 16px; }
-.map-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 3px; margin-bottom: 16px; background: #edf3f5; border-radius: 8px; }
-.map-modes button { border: 0; background: transparent; color: #435d70; border-radius: 5px; min-height: 44px; padding: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.map-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 12px; }
+.map-modes, .map-toolbar-actions { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.map-modes { padding: 3px; background: #edf3f5; border-radius: 8px; }
+.map-modes button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: #435d70; border-radius: 5px; min-height: 44px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
 .map-modes button[aria-pressed="true"] { background: #173d4c; color: white; }
+@media (max-width: 640px) {
+  .map-modes { flex: 1 1 100%; }
+  .map-modes button { flex: 1 1 auto; justify-content: center; }
+}
 .regional-map-frame { position: relative; }
 .regional-leaflet-map, .regional-map-loading { height: 570px; width: 100%; background: #e9eff2; }
 .regional-map-loading { display: grid; place-items: center; font-size: 13px; color: var(--sigat-muted); }
