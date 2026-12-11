@@ -20,7 +20,7 @@ function SpatialChart({ title, dimension, metric, rows, labels, colors, table })
   const [chart, setChart] = useState("barras");
   const mode = chart === "linea" && dimension !== "anio" ? "barras" : chart;
   const Chart = mode === "distribucion" ? Doughnut : mode === "linea" ? Line : Bar;
-  const format = (row) => metric === "clp" ? money.format(BigInt(row.clp)) : number.format(row.cantidad);
+  const format = (row) => metric === "cantidad" ? number.format(row.cantidad) : money.format(BigInt(row[metric]));
   return <>
     <label>Gráfico<select value={mode} onChange={(event) => setChart(event.target.value)}>
       <option value="barras">Barras</option><option value="distribucion">Distribución</option>

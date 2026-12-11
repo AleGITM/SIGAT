@@ -1072,11 +1072,12 @@ test("Dashboard y Reportes grafican zonas y ausencia de zona con los mismos dato
   };
   const data = await getAnalysis();
   assert.equal(data.cantidad, 4);
-  assert.equal(data.clp, String(totalAmount));
+  assert.equal(data.financiamiento.asociadosEnSeleccion, "0");
+  assert.equal(data.financiamiento.independientes, String(totalAmount));
   assert.deepEqual(data.distribucion.filter((row) => row.dimension === "zona"), [
-    { dimension: "zona", clave: "2", cantidad: 2, clp: String(sanFernandoAmount) },
-    { dimension: "zona", clave: String(destinationZoneId), cantidad: 1, clp: "1125" },
-    { dimension: "zona", clave: "sin-zona", cantidad: 1, clp: "2375" },
+    { dimension: "zona", clave: "2", cantidad: 2, recursos: 2, proyectos: 0, recursosClp: String(sanFernandoAmount), presupuesto: "0" },
+    { dimension: "zona", clave: String(destinationZoneId), cantidad: 1, recursos: 1, proyectos: 0, recursosClp: "1125", presupuesto: "0" },
+    { dimension: "zona", clave: "sin-zona", cantidad: 1, recursos: 1, proyectos: 0, recursosClp: "2375", presupuesto: "0" },
   ]);
   assert.deepEqual((await getAnalysis("sin-zona")).registros.map(({ nombre }) => nombre), [unassigned]);
   assert.deepEqual((await getAnalysis("2")).registros.map(({ nombre }) => nombre), [named, "Segundo recurso de San Fernando"]);
@@ -1130,9 +1131,9 @@ test("Dashboard y Reportes grafican zonas y ausencia de zona con los mismos dato
         return rendered?.labels.join("|") === names.join("|") && rendered;
       }, "El gráfico y la tabla no se renderizaron con la agrupación elegida");
       assert.deepEqual(state.amounts, amounts.map(Number));
-      assert.deepEqual(state.rows, names.map((name, index) => [name, counts[index], money.format(amounts[index])]));
+      assert.deepEqual(state.rows, names.map((name, index) => [name, counts[index], money.format(amounts[index]), money.format(0)]));
       assert.deepEqual(state.tooltips, amounts.map((amount) => money.format(amount)));
-      assert.deepEqual(state.totals, ["4", money.format(totalAmount)]);
+      assert.deepEqual(state.totals, ["4", money.format(totalAmount), money.format(0)]);
       if (dimension === "zona") await browser.waitForText("proyectos, para los que la zona no aplica");
     }
   }
@@ -1637,4 +1638,58 @@ test("encuadrar mantiene la selección múltiple y cambiar de panel cancela el d
   await browser.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await browser.waitForText("Dibujar polígono");
   assert.equal((await map.zones()).length, 2);
+});
+
+const rectangle = (west, south, east, north) => ({
+  type: "Polygon", coordinates: [[[west, south], [east, south], [east, north], [west, north], [west, south]]],
+});
+
+async function spatialPost(site, endpoint, geometries) {
+  const response = await fetch(new URL("/api" + endpoint, site.origin), {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ geometries }),
+  });
+  const result = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(result));
+  return result.data;
+}
+
+const westernFunding = rectangle(-71.006, -34.594, -70.988, -34.577);
+const easternFunding = rectangle(-70.994, -34.592, -70.979, -34.575);
+
+async function seedSpatialFunding(site) {
+  await site.seedVerifiedResources([
+    { nombre: "Vínculo de oriente", monto: 70, zona: null, coordinates: [-70.984,-34.581] },
+    { nombre: "Vínculo de poniente", monto: 80, zona: null, coordinates: [-71.001,-34.584] },
+    { nombre: "Recurso independiente común", monto: 11, zona: null, coordinates: [-70.991,-34.585] },
+  ]);
+  await site.seedSpatialProjects([
+    { name: "Proyecto de poniente completo", budget: 70, point: [-71.001,-34.585], resources: ["Vínculo de oriente"] },
+    { name: "Proyecto de oriente parcial", budget: 100, point: [-70.984,-34.585], resources: ["Vínculo de poniente"] },
+    { name: "Proyecto cancelado de prueba", budget: 999, point: [-70.991,-34.585], resources: [], state: "Cancelado" },
+  ]);
+}
+
+test("el análisis espacial separa presupuesto, financiamiento externo y recursos independientes", { timeout: 45000 }, async (t) => {
+  const site = await startBrowserEnvironment(t);
+  await seedSpatialFunding(site);
+  const endpoint = "/dashboard/analisis-territorial?anio=2098";
+  const west = await spatialPost(site, endpoint, [westernFunding]);
+  assert.deepEqual(west.financiamiento, {
+    proyectos: 1, recursos: 2, presupuesto: "70", asignado: "70", pendiente: "0",
+    asignadoEnSeleccion: "0", asociadosEnSeleccion: "80", independientes: "11",
+  });
+  const east = await spatialPost(site, endpoint, [easternFunding]);
+  assert.equal(east.financiamiento.asignado, "80");
+  assert.equal(east.financiamiento.pendiente, "20");
+  const all = await spatialPost(site, endpoint, [westernFunding, easternFunding]);
+  assert.equal(all.cantidad, 5);
+  assert.deepEqual(all.financiamiento, {
+    proyectos: 2, recursos: 3, presupuesto: "170", asignado: "150", pendiente: "20",
+    asignadoEnSeleccion: "150", asociadosEnSeleccion: "150", independientes: "11",
+  });
+  assert.equal(Object.hasOwn(all, "clp"), false);
+  const filtered = await spatialPost(site, endpoint + "&tipo=proyectos", [westernFunding, easternFunding]);
+  assert.equal(filtered.financiamiento.recursos, 0);
+  assert.equal(filtered.financiamiento.asignadoEnSeleccion, "0");
+  assert.equal(filtered.financiamiento.asignado, "150");
 });

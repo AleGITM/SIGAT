@@ -60,7 +60,7 @@ export async function startBrowserEnvironment(t, { seedZones = true } = {}) {
         if (postgres?.pid && postgres.exitCode === null && postgres.signalCode === null) postgres.kill("SIGINT");
         await postgresClosed;
         if (shortRoot !== root) await rm(shortRoot, { recursive: true, force: true });
-        await rm(root, { recursive: true, force: true });
+        await rm(root, { recursive: true, force: true, maxRetries: 3 });
       }
     }
   });
@@ -197,5 +197,25 @@ export async function startBrowserEnvironment(t, { seedZones = true } = {}) {
     await withBootstrap(dbName, (client) =>
       client.query("UPDATE sigat.zonas_referencia SET activa=$2 WHERE id=$1", [id, active]));
   }
-  return { origin, password, shortenSession, seedVerifiedResources, setZoneActive, destinationZoneId };
+  async function seedSpatialProjects(projects) {
+    await withBootstrap(dbName, async (client) => {
+      for (const { name, budget, point, resources, state = "En ejecución" } of projects) {
+        await client.query(`
+          WITH project AS (
+            INSERT INTO sigat.proyectos(nombre,comuna_cut,area_id,subarea_slug,anio,prioridad,presupuesto,
+              estado,ubicacion_geom,ubicacion_fuente_id,ubicacion_verificada_en,creado_por,actualizado_por)
+            SELECT $1,'06301',2,'espacios-plazas',2098,'Media',$2,$6,
+              public.ST_SetSRID(public.ST_MakePoint($3,$4),4326),f.id,now(),u.id,u.id
+            FROM sigat.fuentes f CROSS JOIN sigat.usuarios u
+            WHERE f.conjunto='fixture' AND u.email='admin@fixtures.invalid'
+            RETURNING *
+          )
+          INSERT INTO sigat.proyecto_recursos(proyecto_id,recurso_id,comuna_cut,area_id,anio,creado_por)
+          SELECT p.id,r.id,p.comuna_cut,p.area_id,p.anio,p.creado_por
+          FROM project p CROSS JOIN sigat.recursos r WHERE r.nombre=ANY($5)`,
+        [name, budget, ...point, resources, state]);
+      }
+    });
+  }
+  return { origin, password, shortenSession, seedVerifiedResources, seedSpatialProjects, setZoneActive, destinationZoneId };
 }
