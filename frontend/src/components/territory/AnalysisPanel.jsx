@@ -16,9 +16,9 @@ export default function AnalysisPanel({ user, data, zones, selection, missingZon
   const [loaded, setLoaded] = useState(null);
   const requestKey = JSON.stringify([selection, filters, missingZones]);
   const visibleDetail = detail?.requestKey === requestKey;
-  const showOnMap = useEffectEvent((record) => {
+  const showOnMap = useEffectEvent((record, fromKeyboard) => {
     setDetail(null);
-    onLocateRecord(record);
+    onLocateRecord(record, fromKeyboard);
   });
   useEffect(() => {
     if (!visibleDetail) return;
@@ -27,7 +27,7 @@ export default function AnalysisPanel({ user, data, zones, selection, missingZon
       (data) => {
         if (controller.signal.aborted) return;
         const record = { ...data, kind: detail.tipo };
-        if (detail.locate && getRecordPoint(record)) showOnMap(record);
+        if (detail.locate && getRecordPoint(record)) showOnMap(record, detail.fromKeyboard);
         else setLoaded({ detail, record, error: detail.locate ? "La ubicación verificada ya no está disponible." : "" });
       },
       (error) => { if (!controller.signal.aborted) setLoaded({ detail, error: error.message }); },
@@ -54,7 +54,7 @@ export default function AnalysisPanel({ user, data, zones, selection, missingZon
           const ids = event.target.checked ? [...selectionIds, item.id] : selectionIds.filter((id) => id !== item.id);
           onChangeSelection(ids);
         }} /><span>{item.nombre}{isSavedPolygon(item.id) && <small>Guardado</small>}</span></label>
-        <button type="button" className="ws-button ws-secondary" aria-label={`Encuadrar ${item.nombre}`} aria-current={focusZone?.id === item.id ? "true" : undefined} onClick={() => onSelect(item.id)}>Encuadrar</button>
+        <button type="button" className="ws-button ws-secondary" aria-label={`Encuadrar ${item.nombre}`} aria-current={focusZone?.id === item.id ? "true" : undefined} onClick={(event) => onSelect(item.id, event.detail === 0)}>Encuadrar</button>
         {!isSavedPolygon(item.id) && onSave && <button type="button" className="ws-button ws-secondary"
           disabled={locked} aria-label={`Guardar ${item.nombre}`} onClick={() => onSave(item)}>Guardar</button>}
         <button type="button" className="ws-button ws-secondary" disabled={locked}
@@ -74,7 +74,7 @@ export default function AnalysisPanel({ user, data, zones, selection, missingZon
           <div><small>{row.tipo === "recursos" ? "Recurso" : "Proyecto"} · {row.anio}</small><strong>{row.nombre}</strong><AreaLabel areas={data.areas} id={row.areaId} /></div>
           <div className="ws-actions">
             <button type="button" className="ws-button ws-secondary" onClick={() => setDetail({ ...row, requestKey })} aria-haspopup="dialog">Detalle</button>
-            <button type="button" className="ws-button ws-secondary" onClick={() => setDetail({ ...row, requestKey, locate: true })} aria-haspopup="dialog">Ver en mapa</button>
+            <button type="button" className="ws-button ws-secondary" onClick={(event) => setDetail({ ...row, requestKey, locate: true, fromKeyboard: event.detail === 0 })} aria-haspopup="dialog">Ver en mapa</button>
           </div>
         </li>)}</ul>
       </>}</SpatialAnalysis>
@@ -88,7 +88,7 @@ export default function AnalysisPanel({ user, data, zones, selection, missingZon
         <div className="ws-actions">
           <RecordHistoryLink user={user} kind={current.record.kind} item={current.record} />
           {getRecordPoint(current.record) && <button type="button" className="ws-button ws-secondary"
-            onClick={() => { onLocateRecord(current.record); setDetail(null); }}>Centrar en la ubicación vigente</button>}
+            onClick={(event) => { onLocateRecord(current.record, event.detail === 0); setDetail(null); }}>Centrar en la ubicación vigente</button>}
         </div>
       </>}
     </Dialog>}

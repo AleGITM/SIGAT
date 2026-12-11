@@ -1602,7 +1602,20 @@ test("un vértice rechazado impide finalizar hasta corregir el trazado", { timeo
   assert.deepEqual(await map.zones(), []);
   await map.clickPoint(.36,.49);
   await map.finish();
-  await waitFor(async () => (await map.zones()).length === 1, "No se guardó la geometría válida");
+  const [valid] = await waitFor(async () => {
+    const zones = await map.zones();
+    return zones.length === 1 && zones;
+  }, "No se guardó la geometría válida");
+  const measured = await spatialPost(environment, "/territorio/superficie", [valid.geometry]);
+  assert.ok(measured.comunas.length > 1 && measured.distritos.length > 1);
+  assert.equal(await browser.evaluate('Boolean(document.querySelector(".polygon-message"))'), false);
+  await map.start();
+  for (const [x, y] of [[.38,.42],[.50,.55],[.38,.55],[.50,.42]]) await map.clickPoint(x, y);
+  await browser.waitForText("El vértice no se añadió porque");
+  await clickText(browser, ".map-modes button", "Consultas y mediciones");
+  await clickText(browser, ".map-modes button", "Analizar zonas");
+  await browser.waitForText("Dibujar polígono");
+  assert.equal(await browser.evaluate('Boolean(document.querySelector(".polygon-message"))'), false);
 });
 
 test("Chrome conserva los polígonos si el análisis territorial falla, se cancela o devuelve un formato anterior", { timeout: 45000 }, async (t) => {
@@ -1651,6 +1664,41 @@ test("Chrome conserva los polígonos si el análisis territorial falla, se cance
   await navigate(browser, "/mapa?modo=analizar");
   await browser.waitForText("Zona temporal 1");
   assert.deepEqual(await map.zones(), [zone]);
+});
+
+test("Chrome conserva el foco de teclado y resalta el límite real de la comuna", { timeout: 45000 }, async (t) => {
+  const browser = await openChrome(t);
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  const map = await polygonMap(browser);
+  await map.draw([[.38,.42],[.50,.42],[.50,.55],[.38,.55]]);
+  const frame = '[aria-label="Encuadrar Zona temporal 1"]';
+  const point = await browser.evaluate(`(() => {
+    const button = document.querySelector(${JSON.stringify(frame)});
+    button.scrollIntoView({ block: "center" });
+    const r = button.getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  })()`);
+  for (const type of ["mousePressed", "mouseReleased"]) {
+    await browser.send("Input.dispatchMouseEvent", { type, ...point, button: "left", clickCount: 1 });
+  }
+  assert.equal(await browser.evaluate('document.activeElement.matches(".regional-map-frame")'), false);
+  await browser.evaluate(`document.querySelector(${JSON.stringify(frame)}).focus()`);
+  await browser.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", text: "\r", windowsVirtualKeyCode: 13 });
+  await browser.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await waitFor(() => browser.evaluate('document.activeElement.matches(".regional-map-frame:focus-visible")'), "El encuadre con teclado no anunció el mapa");
+  await browser.open("06301");
+  await waitFor(() => browser.evaluate(`[...document.querySelectorAll('.leaflet-overlay-pane path[stroke="#176b69"]')]
+    .some((path) => path.getAttribute("d").split("L").length > 4)`), "No se destacó la geometría comunal");
+  await browser.evaluate(`new Promise((resolve) => {
+    document.querySelector(".leaflet-control-zoom-in").click();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.querySelector('a[href="/"]').click();
+      resolve();
+    }));
+  })`, true);
+  await waitFor(() => browser.evaluate('location.pathname === "/" && !document.querySelector(".regional-leaflet-map")'), "El mapa no se desmontó");
+  await pause(350);
+  assert.deepEqual(browser.exceptions, []);
 });
 
 test("ajustar vértices aproxima el clic al nodo vecino", { timeout: 45000 }, async (t) => {

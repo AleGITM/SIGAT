@@ -54,7 +54,8 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
     let draft = null;
     let drawSnapping = false;
     let edit = null;
-    let rejected = false;
+    let rejection = "";
+    let nativeFinish = false;
     let pending = null;
 
     function abortValidation() {
@@ -64,23 +65,33 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
       setValidating(false);
     }
 
-    function rejectVertex() {
-      rejected = true;
-      notifyError("El vértice no se añadió o se restituyó para proteger la geometría. Corrige el trazado o deshaz el último cambio.");
+    function rejectVertex(message) {
+      rejection = message;
+      notifyError(message);
     }
 
-    function checkClick() {
-      if (!draft) return;
+    function rejectEdit() {
+      clearVertex();
+      setTool((current) => ({ ...current, canRemove: false }));
+      rejectVertex("El vértice volvió a su posición anterior porque los lados del polígono se cruzaban.");
+    }
+
+    function checkClick({ originalEvent }) {
+      if (!draft || originalEvent?.target?.closest?.(".leaflet-control, .marker-icon")) return;
       const layer = draft;
-      const count = draft.getLatLngs().length;
+      const count = layer.getLatLngs().length;
       queueMicrotask(() => {
-        if (draft === layer && draft.getLatLngs().length === count) rejectVertex();
+        if (draft !== layer || layer.getLatLngs().length !== count) return;
+        // Geoman indica si el segmento de este clic se cruza, incluso si el cursor ya estaba en rojo.
+        if (map.pm.Draw.Polygon._doesSelfIntersect) {
+          rejectVertex("El vértice no se añadió porque el nuevo lado cruza otro lado del polígono.");
+        }
       });
     }
 
     async function confirm(geometry, onSave, replacedId, savedZone = false) {
       if (pending) return;
-      if (rejected) { rejectVertex(); return; }
+      if (rejection) { notifyError(rejection); return; }
       let controller;
       try {
         checkTemporaryGeometry(geometry, savedZone ? [] : analysisStore.getSnapshot().zones, replacedId);
@@ -88,7 +99,7 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
         pending = controller;
         setValidating(true);
         if (!savedZone) await geospatial.measureArea([geometry], controller.signal);
-        if (!controller.signal.aborted && !rejected) await onSave(controller.signal);
+        if (!controller.signal.aborted && !rejection) await onSave(controller.signal);
       } catch (error) {
         if (!controller?.signal.aborted) notifyError(error.message);
       } finally {
@@ -123,12 +134,15 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
 
     function updateDrawing({ marker, type } = {}) {
       abortValidation();
-      rejected = false;
+      rejection = "";
       notifyError("");
       // Cerrar sobre el primer nodo pasa por la misma confirmación que el botón.
       if (type === "pm:vertexadded" && marker && draft.getLatLngs().length === 1) {
         marker.off("click");
-        marker.on("click", () => saveDrawing(draftGeometry(draft)));
+        const layer = draft;
+        marker.on("click", () => {
+          if (draft === layer && layer.getLatLngs().length >= 3) saveDrawing(draftGeometry(layer));
+        });
       }
       setTool({ mode: "dibujo", count: draft.getLatLngs().length, canUndo: draft.getLatLngs().length > 0 });
     }
@@ -141,6 +155,12 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
     const drawEnd = () => {
       draft?.off("pm:vertexadded pm:vertexremoved", updateDrawing);
       draft = null;
+      rejection = "";
+      if (!nativeFinish) {
+        abortValidation();
+        notifyError("");
+      }
+      nativeFinish = false;
       setDrawing(false);
       setTool(idle);
     };
@@ -154,8 +174,9 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
     }
     const create = ({ layer }) => {
       group.removeLayer(layer);
-      map.removeLayer(layer);
-      if (draft) rejectVertex();
+      if (!draft || rejection || pending) return;
+      nativeFinish = true;
+      saveDrawing(layer.toGeoJSON().geometry);
     };
 
     function clearVertex() {
@@ -176,24 +197,24 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
     function updateEdit() {
       clearVertex();
       abortValidation();
-      rejected = false;
+      rejection = "";
+      notifyError("");
       const geometry = edit.layer.toGeoJSON().geometry;
       if (JSON.stringify(geometry) === JSON.stringify(edit.history.at(-1))) return;
       edit.history.push(geometry);
       setTool({ mode: "edicion", saved: Boolean(edit.zone), canUndo: true });
-      notifyError("");
     }
 
     function stop(restore = true) {
       abortValidation();
-      rejected = false;
+      rejection = "";
       if (draft) map.pm.disableDraw();
       if (edit) {
         const { layer, history } = edit;
         clearVertex();
         layer.off("pm:edit", updateEdit);
         layer.off("pm:vertexclick", selectVertex);
-        layer.off("pm:layerreset", rejectVertex);
+        layer.off("pm:layerreset", rejectEdit);
         layer.off("pm:markerdragstart", abortValidation);
         layer.pm.disable();
         if (restore) layer.setLatLngs(latLngs(history[0]));
@@ -224,7 +245,7 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
         } };
         edit.layer.on("pm:edit", updateEdit);
         edit.layer.on("pm:vertexclick", selectVertex);
-        edit.layer.on("pm:layerreset", rejectVertex);
+        edit.layer.on("pm:layerreset", rejectEdit);
         edit.layer.on("pm:markerdragstart", abortValidation);
         edit.layer.pm.enable(edit.options);
         setTool({ mode: "edicion", saved: Boolean(edit.zone), canUndo: false });
@@ -234,7 +255,7 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
       },
       undo() {
         abortValidation();
-        rejected = false;
+        rejection = "";
         notifyError("");
         if (draft) {
           if (draft.getLatLngs().length === 1) {
@@ -345,7 +366,10 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
     {tool.saved && tool.canUndo && <p className="ws-note">Geometría sin guardar.</p>}
     {tool.saved && tool.canUndo && <SavedDraftGuard />}
     <div className="ws-actions">
-      {tool.mode === "consulta" ? <>
+      {tool.mode === "consulta" && validating ? <>
+        <span role="status">Validando…</span>
+        <button type="button" className="ws-button ws-secondary" onClick={() => registry.current.cancel()}>Cancelar validación</button>
+      </> : tool.mode === "consulta" ? <>
         <button type="button" className="ws-button ws-secondary" onClick={() => registry.current.startDraw(snap)}>Dibujar polígono</button>
         <button type="button" className="ws-button ws-secondary" disabled={!selected}
           onClick={() => registry.current.startEdit(selected.id, snap)}>Editar polígono enfocado</button>

@@ -8,6 +8,11 @@
 .regional-leaflet-map, .regional-map-loading { height: 570px; width: 100%; background: #e9eff2; }
 .regional-map-loading { display: grid; place-items: center; font-size: 13px; color: var(--sigat-muted); }
 .regional-leaflet-map { z-index: 0; font-family: inherit; }
+.regional-map-frame:focus:not(:focus-visible),
+.regional-leaflet-map:focus:not(:focus-visible),
+.regional-leaflet-map .leaflet-interactive:focus:not(:focus-visible) { outline: none; }
+.regional-map-frame:focus-visible,
+.regional-leaflet-map:focus-visible { outline: 2px solid #176b69; outline-offset: -2px; }
 .map-status { padding: 12px; margin: 0; font-size: 12px; line-height: 1.7; background: #fff7e7; color: #805b1d; }
 .map-status button { background: transparent; border: 0; text-decoration: underline; color: inherit; cursor: pointer; }
 .municipal-marker { border: 0; background: none; }

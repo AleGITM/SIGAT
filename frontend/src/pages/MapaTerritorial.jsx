@@ -130,12 +130,12 @@ export default function MapaTerritorial() {
     if (location.state?.fromCatalog) navigate(-1);
     else select(null);
   };
-  const locate = (point, record) => {
+  const locate = (point, record, fromKeyboard) => {
     if (!point) return;
     setNavigationVersion((version) => version + 1);
     setTarget({ scope, point, record, type: "point" });
     mapRef.current?.scrollIntoView({ block: window.matchMedia("(max-width: 1150px)").matches ? "start" : "nearest" });
-    mapRef.current?.focus({ preventScroll: true });
+    if (fromKeyboard) mapRef.current?.focus({ preventScroll: true });
   };
   const changeMode = (nextMode) => {
     setMapPick(null);
@@ -166,13 +166,13 @@ export default function MapaTerritorial() {
     setToolOverlay(points.length || proximity ? { context: toolContext, points, target, proximity } : null);
   }
   const selectZone = (id) => setFilter("foco", id);
-  const frameZone = (id) => {
+  const frameZone = (id, fromKeyboard) => {
     const zone = zones.find((item) => item.id === id);
     if (!zone) return;
     selectZone(id);
     setTarget({ scope, type: "polygon", geometry: zone.geometry });
     mapRef.current?.scrollIntoView({ block: "nearest" });
-    mapRef.current?.focus({ preventScroll: true });
+    if (fromKeyboard) mapRef.current?.focus({ preventScroll: true });
   };
   function loadSaved(id) {
     const ids = [...new Set([...requestedSavedIds, id])];
@@ -290,7 +290,7 @@ export default function MapaTerritorial() {
           onSave={user ? (record) => setAction({ type: "save", record }) : undefined}
           onComparison={(enabled) => setFilter("compararSuperficies", enabled ? "1" : null)} missingZones={missingZones} filters={spatialFilters} onResult={markFinancialResult} focusZone={selectedZone}
           onClearFilters={() => setFilters({ comuna: null, area: null, categoria: null, anio: null, zonaLocal: null, tipo: null })}
-          onChangeSelection={(ids) => setFilter("analisis", ids.join(",") || "-")} onSelect={frameZone} onRemove={removeZone} onLocateRecord={(record) => locate(getRecordPoint(record), record)} /> : <>
+          onChangeSelection={(ids) => setFilter("analisis", ids.join(",") || "-")} onSelect={frameZone} onRemove={removeZone} onLocateRecord={(record, fromKeyboard) => locate(getRecordPoint(record), record, fromKeyboard)} /> : <>
           <div className="municipality-picker">
             <label>Municipalidad<select ref={pickerRef} value={catalogSelection?.id ?? ""} disabled={catalog.status !== "ready"} onChange={(event) => event.target.value ? select(event.target.value) : returnToCatalog()}>
               <option value="">Selecciona una de las 33 comunas</option>
@@ -304,7 +304,7 @@ export default function MapaTerritorial() {
             {detail.status === "loading" && <p className="ws-summary" role="status">Cargando ficha municipal…</p>}
             {detail.status === "error" && <p className="ws-error" role="alert">No se pudo cargar la ficha municipal. <button type="button" className="ws-button ws-secondary" onClick={retryDetail}>Reintentar ficha</button></p>}
             {detail.status === "ready" && (selected
-              ? <MunicipalityCard key={selected.id} municipality={selected} user={user} data={data} params={params} setFilter={setFilter} onClearFilters={clearRecordFilters} records={records} onLocateBuilding={() => locate(getMunicipalBuildingPoint(selected))} onLocateRecord={(record) => locate(getRecordPoint(record), record)} />
+              ? <MunicipalityCard key={selected.id} municipality={selected} user={user} data={data} params={params} setFilter={setFilter} onClearFilters={clearRecordFilters} records={records} onLocateBuilding={(event) => locate(getMunicipalBuildingPoint(selected), null, event.detail === 0)} onLocateRecord={(record, fromKeyboard) => locate(getRecordPoint(record), record, fromKeyboard)} />
               : <p className="ws-empty" role="status">No se encontró la municipalidad solicitada.</p>)}
           </> : <>
             <form className="municipality-search" onSubmit={(event) => event.preventDefault()}><label>Buscar comuna o código<input type="search" value={params.get("buscar") ?? ""} onChange={(event) => setFilter("buscar", event.target.value)} placeholder="Nombre o código CUT" /></label><label>Provincia<select value={params.get("provincia") ?? ""} onChange={(event) => setFilter("provincia", event.target.value)}><option value="">Todas las provincias</option>{[...new Set(municipalities.map((item) => item.provincia))].map((province) => <option key={province}>{province}</option>)}</select></label>{(params.get("buscar") || params.get("provincia")) && <button className="ws-button ws-secondary" type="button" onClick={() => setFilters({ buscar: null, provincia: null })}>Limpiar búsqueda</button>}</form>
