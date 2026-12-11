@@ -5,12 +5,13 @@ import RecordHistoryLink from "../registros/RecordHistoryLink";
 import RecordDetails from "../registros/RecordDetails";
 import MapDashboardLink from "./MapDashboardLink";
 import SpatialAnalysis from "./SpatialAnalysis";
+import { isSavedPolygon } from "../../services/savedPolygons";
 import { geospatial } from "../../services/geospatial";
 import { localZoneLabel } from "../../services/localZones";
 import { communeName, getRecordPoint } from "../../data/territory";
 import { Dialog } from "../workspace/Workspace";
 
-export default function AnalysisPanel({ user, data, zones, selection, missingZones, filters, onClearFilters, onResult, focusZone, onSelect, onChangeSelection, comparison, onComparison, onRemove, onLocateRecord }) {
+export default function AnalysisPanel({ user, data, zones, selection, missingZones, filters, onClearFilters, onResult, focusZone, onSelect, onChangeSelection, comparison, onComparison, onRemove, onSave, savedLoading, locked, onLocateRecord }) {
   const [detail, setDetail] = useState(null);
   const [loaded, setLoaded] = useState(null);
   const requestKey = JSON.stringify([selection, filters, missingZones]);
@@ -43,24 +44,31 @@ export default function AnalysisPanel({ user, data, zones, selection, missingZon
     filters.tipo && (filters.tipo === "recursos" ? "Recursos" : "Proyectos"),
   ].filter(Boolean);
   return <section className="territorial-analysis" aria-label="Análisis de zonas temporales">
-    {zones.length === 0 && <p className="ws-empty" role="status">Todavía no hay superficies dibujadas.</p>}
+    {zones.length === 0 && !savedLoading && <p className="ws-empty" role="status">Todavía no hay superficies dibujadas.</p>}
     {filterLabels.length > 0 && <p className="ws-note">Filtros del análisis: {filterLabels.join(" · ")}.{" "}
       <button type="button" className="ws-button ws-secondary" onClick={onClearFilters}>Limpiar filtros del análisis</button></p>}
     {zones.length > 0 && <fieldset className="geo-zones">
       <legend>Superficies incluidas en el análisis</legend>
       <ul className="analysis-zone-list">{zones.map((item) => <li key={item.id}>
-        <label><input type="checkbox" checked={selectionIds.includes(item.id)} onChange={(event) => {
+        <label><input type="checkbox" checked={selectionIds.includes(item.id)} disabled={!selectionIds.includes(item.id) && selectionIds.length >= 20} onChange={(event) => {
           const ids = event.target.checked ? [...selectionIds, item.id] : selectionIds.filter((id) => id !== item.id);
           onChangeSelection(ids);
-        }} />{item.nombre}</label>
+        }} /><span>{item.nombre}{isSavedPolygon(item.id) && <small>Guardado</small>}</span></label>
         <button type="button" className="ws-button ws-secondary" aria-label={`Encuadrar ${item.nombre}`} aria-current={focusZone?.id === item.id ? "true" : undefined} onClick={() => onSelect(item.id)}>Encuadrar</button>
-        <button type="button" className="ws-button ws-secondary" aria-label={`Eliminar ${item.nombre}`} onClick={() => onRemove(item.id)}><Trash2 size={15} aria-hidden="true" /></button>
+        {!isSavedPolygon(item.id) && onSave && <button type="button" className="ws-button ws-secondary"
+          disabled={locked} aria-label={`Guardar ${item.nombre}`} onClick={() => onSave(item)}>Guardar</button>}
+        <button type="button" className="ws-button ws-secondary" disabled={locked}
+          aria-label={isSavedPolygon(item.id) ? `Retirar ${item.nombre} del mapa` : `Eliminar ${item.nombre}`}
+          onClick={() => onRemove(item.id)}>{isSavedPolygon(item.id) ? "Retirar" : <Trash2 size={15} aria-hidden="true" />}</button>
       </li>)}</ul>
     </fieldset>}
-    {missingZones.length > 0 && <p role="status">Ya no están disponibles: {missingZones.join(", ")}. Se conservan las demás zonas. Confirma la selección restante para calcular sus resultados.{" "}
+    {selectionIds.length >= 20 && <p className="ws-note">La selección admite hasta 20 polígonos.</p>}
+    {savedLoading && <p role="status">Cargando polígonos guardados…</p>}
+    {!savedLoading && missingZones.length > 0 && <p role="status">Ya no están disponibles: {missingZones.join(", ")}. Se conservan las demás zonas. Confirma la selección restante para calcular sus resultados.{" "}
       <button type="button" className="ws-button ws-secondary" onClick={() => onChangeSelection(selectionIds)}>Confirmar selección restante</button></p>}
-    {!missingZones.length && selection.length > 0 && <>
-      <MapDashboardLink filters={{ ...filters, zoneId: selectionIds.join(","), comparison }}>Analizar en Dashboard</MapDashboardLink>
+    {!savedLoading && !missingZones.length && selection.length > 0 && <>
+      {selectionIds.every((id) => !isSavedPolygon(id)) &&
+        <MapDashboardLink filters={{ ...filters, zoneId: selectionIds.join(","), comparison }}>Analizar en Dashboard</MapDashboardLink>}
       <SpatialAnalysis zones={selection} filters={filters} comparison={comparison} onModeChange={onComparison} areas={data.areas} localZones={data.zonas} onResult={onResult}>{(result) => <>
         {result.cantidad > result.registros.length && <p className="ws-note">Se muestran hasta {result.registros.length} registros. Los totales incluyen todas las coincidencias.</p>}
         <ul className="municipality-record-list">{result.registros.map((row) => <li key={`${row.tipo}:${row.id}`}>
@@ -72,7 +80,7 @@ export default function AnalysisPanel({ user, data, zones, selection, missingZon
         </li>)}</ul>
       </>}</SpatialAnalysis>
     </>}
-    {!missingZones.length && !selection.length && zones.length > 0 && <p role="status">Selecciona una o más superficies para consultar inversiones.</p>}
+    {!savedLoading && !missingZones.length && !selection.length && zones.length > 0 && <p role="status">Selecciona una o más superficies para consultar inversiones.</p>}
     {visibleDetail && <Dialog title="Detalle del registro identificado" onClose={() => setDetail(null)}>
       {!current && <p role="status">Cargando inversión vigente…</p>}
       {current?.error && <p role="alert">{current.error}</p>}

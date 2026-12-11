@@ -1,9 +1,11 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useBlocker } from "react-router-dom";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
 import "@geoman-io/leaflet-geoman-free";
 import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
+import { isSavedPolygon } from "../../services/savedPolygons";
 import { spatialColor } from "../../services/spatialColors";
 import { geospatial } from "../../services/geospatial";
 import { analysisStore, checkTemporaryGeometry } from "../../services/analysisStore";
@@ -17,10 +19,29 @@ const latLngs = (geometry) => L.GeoJSON.coordsToLatLngs(geometry.coordinates, 1)
 const draftGeometry = (layer) => L.polygon(layer.getLatLngs()).toGeoJSON().geometry;
 const idle = { mode: "consulta", count: 0, canUndo: false };
 
-export default function TemporaryZones({ zones, selectedId, controls, active, comparisonColors, onSelect }) {
+function SavedDraftGuard() {
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    currentLocation.pathname !== nextLocation.pathname
+    || new URLSearchParams(nextLocation.search).get("modo") !== "analizar");
+  useEffect(() => {
+    if (blocker.state !== "blocked") return;
+    if (window.confirm("¿Descartar los cambios de geometría sin guardar?")) blocker.proceed();
+    else blocker.reset();
+  }, [blocker]);
+  useEffect(() => {
+    const warn = (event) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, []);
+  return null;
+}
+
+export default function TemporaryZones({ zones, selectedId, controls, active, comparisonColors, onSelect, onUpdateSaved, onSavedEditChange }) {
   const map = useMap();
   const registry = useRef(null);
   const selectZone = useEffectEvent((id) => { if (active) onSelect(id); });
+  const persistSaved = useEffectEvent(onUpdateSaved);
+  const informSavedEdit = useEffectEvent(onSavedEditChange);
   const [message, notifyError] = useState("");
   const [tool, setTool] = useState(idle);
   const [snap, setSnap] = useState(false);
@@ -57,17 +78,17 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
       });
     }
 
-    async function confirm(geometry, onSave, replacedId) {
+    async function confirm(geometry, onSave, replacedId, savedZone = false) {
       if (pending) return;
       if (rejected) { rejectVertex(); return; }
       let controller;
       try {
-        checkTemporaryGeometry(geometry, analysisStore.getSnapshot().zones, replacedId);
+        checkTemporaryGeometry(geometry, savedZone ? [] : analysisStore.getSnapshot().zones, replacedId);
         controller = new AbortController();
         pending = controller;
         setValidating(true);
-        await geospatial.measureArea([geometry], controller.signal);
-        if (!controller.signal.aborted && !rejected) onSave();
+        if (!savedZone) await geospatial.measureArea([geometry], controller.signal);
+        if (!controller.signal.aborted && !rejected) await onSave(controller.signal);
       } catch (error) {
         if (!controller?.signal.aborted) notifyError(error.message);
       } finally {
@@ -87,7 +108,7 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
     function add(zone) {
       const layer = L.polygon(latLngs(zone.geometry), polygonOptions);
       layer.options.bubblingMouseEvents = Boolean(draft);
-      const entry = { layer, geometry: zone.geometry };
+      const entry = { layer, geometry: zone.geometry, zone };
       const select = () => { if (!draft && !edit) selectZone(zone.id); };
       layer.on("click", select);
       entry.dispose = () => {
@@ -149,7 +170,7 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
       const ring = edit.layer.getLatLngs().find((vertices) => vertices.some((vertex) => vertex.equals(point)));
       edit.vertex = marker;
       marker.getElement()?.classList.add("polygon-vertex-selected");
-      setTool({ mode: "edicion", canUndo: edit.history.length > 1, canRemove: (ring?.length ?? 0) > 3 });
+      setTool({ mode: "edicion", saved: Boolean(edit.zone), canUndo: edit.history.length > 1, canRemove: (ring?.length ?? 0) > 3 });
     }
 
     function updateEdit() {
@@ -159,7 +180,7 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
       const geometry = edit.layer.toGeoJSON().geometry;
       if (JSON.stringify(geometry) === JSON.stringify(edit.history.at(-1))) return;
       edit.history.push(geometry);
-      setTool({ mode: "edicion", canUndo: true });
+      setTool({ mode: "edicion", saved: Boolean(edit.zone), canUndo: true });
       notifyError("");
     }
 
@@ -184,6 +205,11 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
 
     registry.current = {
       layers, add, stop,
+      isEditing: (id) => edit?.id === id,
+      cancel() {
+        if (edit?.zone && edit.history.length > 1 && !window.confirm("¿Descartar los cambios de geometría sin guardar?")) return;
+        stop();
+      },
       startDraw(snappable) {
         stop();
         drawSnapping = snappable;
@@ -193,7 +219,7 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
         const entry = layers.get(id);
         if (!entry) return;
         stop();
-        edit = { id, layer: entry.layer, history: [entry.geometry], options: {
+        edit = { id, zone: isSavedPolygon(id) ? entry.zone : null, layer: entry.layer, history: [entry.geometry], options: {
           snappable, allowSelfIntersection: false, removeLayerBelowMinVertexCount: false,
         } };
         edit.layer.on("pm:edit", updateEdit);
@@ -201,7 +227,7 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
         edit.layer.on("pm:layerreset", rejectVertex);
         edit.layer.on("pm:markerdragstart", abortValidation);
         edit.layer.pm.enable(edit.options);
-        setTool({ mode: "edicion", canUndo: false });
+        setTool({ mode: "edicion", saved: Boolean(edit.zone), canUndo: false });
       },
       removeVertex() {
         edit?.vertex?.fire("contextmenu");
@@ -226,7 +252,7 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
         edit.layer.pm.disable();
         edit.layer.setLatLngs(latLngs(edit.history.at(-1)));
         edit.layer.pm.enable(edit.options);
-        setTool({ mode: "edicion", canUndo: edit.history.length > 1 });
+        setTool({ mode: "edicion", saved: Boolean(edit.zone), canUndo: edit.history.length > 1 });
         notifyError("");
       },
       finish() {
@@ -235,12 +261,15 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
           return;
         }
         if (!edit) return;
-        const { id, layer } = edit;
+        const { id, layer, zone } = edit;
         const geometry = layer.toGeoJSON().geometry;
-        void confirm(geometry, () => {
-          analysisStore.update(id, geometry);
+        void confirm(geometry, async (signal) => {
+          if (zone) {
+            await persistSaved(zone, geometry, signal);
+            if (signal.aborted) return;
+          } else analysisStore.update(id, geometry);
           stop(false);
-        }, id);
+        }, id, Boolean(zone));
       },
       remove(id) {
         if (edit?.id === id) stop();
@@ -266,36 +295,45 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
   }, [map]);
 
   useEffect(() => {
-    const { layers, add, remove } = registry.current;
+    const { layers, add, remove, isEditing } = registry.current;
     const remaining = new Set(zones.map(({ id }) => id));
     layers.forEach((_entry, id) => { if (!remaining.has(id)) remove(id); });
     for (const zone of zones) {
       const entry = layers.get(zone.id) ?? add(zone);
-      if (entry.geometry !== zone.geometry) {
+      entry.zone = zone;
+      if (entry.geometry !== zone.geometry && !isEditing(zone.id)) {
         entry.layer.setLatLngs(latLngs(zone.geometry));
         entry.geometry = zone.geometry;
       }
       const style = zone.id === selectedId ? selectedStyle : zoneStyle;
-      const color = spatialColor(zone.id);
-      entry.layer.setStyle(comparisonColors ? { ...style, color, fillColor: color } : style);
+      const savedStyle = isSavedPolygon(zone.id) ? { color: zone.color, fillColor: zone.color,
+        fillOpacity: 1 - zone.transparencia / 100, dashArray: "6 4" } : { dashArray: null };
+      const color = zone.color ?? spatialColor(zone.id);
+      entry.layer.setStyle(comparisonColors ? { ...style, ...savedStyle, color, fillColor: color } : { ...style, ...savedStyle });
       if (zone.id === selectedId) entry.layer.bringToFront();
     }
   }, [zones, selectedId, comparisonColors]);
+
+  useEffect(() => {
+    informSavedEdit(Boolean(tool.saved), Boolean(tool.saved && tool.canUndo), Boolean(tool.saved && validating));
+  }, [tool.saved, tool.canUndo, validating]);
+
+  useEffect(() => () => { informSavedEdit(false, false, false); }, []);
 
   useEffect(() => {
     if (!active) registry.current?.stop();
   }, [active]);
 
   useEffect(() => {
-    if (tool.mode === "consulta" || !active) return;
+    if (tool.mode === "consulta" || !active || validating && tool.saved) return;
     const cancel = (event) => {
       if (event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog[open]")) return;
       event.preventDefault();
-      registry.current.stop();
+      registry.current.cancel();
     };
     window.addEventListener("keydown", cancel);
     return () => window.removeEventListener("keydown", cancel);
-  }, [tool.mode, active]);
+  }, [tool.mode, tool.saved, active, validating]);
 
   if (!controls || !active) return null;
   const drawing = tool.mode === "dibujo";
@@ -304,6 +342,8 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
     <div className="polygon-state" role="status">
       {drawing ? `Dibujo · ${tool.count} ${tool.count === 1 ? "vértice" : "vértices"}` : editing ? "Edición de vértices" : "Polígonos temporales"}
     </div>
+    {tool.saved && tool.canUndo && <p className="ws-note">Geometría sin guardar.</p>}
+    {tool.saved && tool.canUndo && <SavedDraftGuard />}
     <div className="ws-actions">
       {tool.mode === "consulta" ? <>
         <button type="button" className="ws-button ws-secondary" onClick={() => registry.current.startDraw(snap)}>Dibujar polígono</button>
@@ -319,7 +359,7 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
         </button>
         {editing && <button type="button" className="ws-button ws-secondary" disabled={!tool.canRemove}
           onClick={() => registry.current.removeVertex()}>Quitar vértice seleccionado</button>}
-        <button type="button" className="ws-button ws-secondary" onClick={() => registry.current.stop()}>
+        <button type="button" className="ws-button ws-secondary" disabled={Boolean(validating && tool.saved)} onClick={() => registry.current.cancel()}>
           {editing ? "Cancelar edición" : "Cancelar dibujo"}
         </button>
       </>}

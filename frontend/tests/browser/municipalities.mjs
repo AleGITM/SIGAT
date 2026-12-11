@@ -1483,8 +1483,8 @@ test("una cuenta solicitada solo obtiene su rol y acceso después de la aprobaci
   assert.equal((await api(path, { cookie: adminCookie })).payload.data.some((request) => [pending, rejected].includes(request.email)), false);
 });
 
-async function polygonMap(browser, { touch = false } = {}) {
-  await navigate(browser, "/mapa?modo=analizar");
+async function polygonMap(browser, { touch = false, site = origin } = {}) {
+  await navigate(browser, "/mapa?modo=analizar", site);
   await waitFor(() => browser.evaluate('Boolean(document.querySelector(".polygon-controls button"))'), "No apareció el dibujo");
   const zones = () => browser.evaluate('JSON.parse(sessionStorage.getItem("sigat.temporary-territories.v1") || \'{"zones":[]}\').zones');
   const clickPoint = async (x, y) => {
@@ -1852,4 +1852,91 @@ test("la API de polígonos aplica propiedad, versión y validación PostGIS", { 
   assert.equal((await call(path, { token: await login("funcionario") })).body.data.nombre, "Polígono revisado");
   assert.equal((await call(path + "?version=2", { method: "DELETE", token: admin })).status, 200);
   assert.equal((await call(path, { token: admin })).status, 404);
+});
+
+test("Chrome recupera, edita y administra polígonos guardados sin perder el flujo temporal", { timeout: 95000 }, async (t) => {
+  const site = await startBrowserEnvironment(t);
+  const browser = await openChrome(t);
+  const otherDevice = await openChrome(t);
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await navigate(browser, "/mapa?modo=analizar", site.origin);
+  await browser.waitForText("Dibujar polígono");
+  assert.equal(await browser.evaluate('Boolean(document.querySelector(".saved-polygon-library"))'), false);
+  await logIn(browser, "consultor", "/mapa?modo=analizar", site);
+  await browser.waitForText("Cerrar sesión");
+  const map = await polygonMap(browser, { site: site.origin });
+  await map.draw([[.37,.41],[.53,.42],[.49,.56]]);
+  await clickText(browser, ".analysis-zone-list button", "Guardar");
+  await browser.waitForText("Guardar polígono temporal");
+  await setField(browser, "dialog input[type=text], dialog input:not([type])", "Polígono persistente");
+  await setField(browser, "dialog textarea", "Descripción de comprobación");
+  await setField(browser, "dialog input[type=color]", "#557799");
+  await setField(browser, "dialog input[type=range]", "35");
+  await clickText(browser, "dialog button", "Guardar polígono temporal");
+  await browser.waitForText("Polígono guardado.");
+  await waitFor(() => browser.evaluate('Boolean(document.querySelector(\'[aria-label="Retirar Polígono persistente del mapa"]\'))'), "No se cargó la superficie guardada");
+  assert.equal((await map.zones()).length, 0);
+  const { call, login } = polygonApi(site);
+  const token = await login("consultor");
+  const [record] = (await call(polygonsPath, { token })).body.data;
+  const path = `${polygonsPath}/${record.id}`;
+  assert.equal(record.descripcion, "Descripción de comprobación");
+  assert.equal(record.color, "#557799");
+  assert.equal(record.transparencia, 35);
+
+  const edit = async () => {
+    await waitFor(() => browser.evaluate(`[...document.querySelectorAll(".polygon-controls button")]
+      .some((button) => button.textContent === "Editar polígono enfocado" && !button.disabled)`), "No quedó un polígono guardado enfocado");
+    await clickText(browser, ".polygon-controls button", "Editar polígono enfocado");
+  };
+  const addVertex = async () => {
+    await waitFor(() => browser.evaluate('Boolean(document.querySelector(".marker-icon-middle"))'), "No apareció el control de inserción");
+    await browser.evaluate('document.querySelector(".marker-icon-middle").click()');
+    await browser.waitForText("Geometría sin guardar.");
+  };
+  await edit();
+  await addVertex();
+  const cancel = clickText(browser, ".polygon-controls button", "Cancelar edición");
+  await waitFor(() => browser.send("Page.handleJavaScriptDialog", { accept: true }).then(() => true, () => false),
+    "No se pidió confirmar el descarte de la geometría");
+  await cancel;
+  assert.equal((await call(path, { token })).body.data.version, 1);
+
+  await edit();
+  await addVertex();
+  await clickText(browser, ".polygon-controls button", "Confirmar edición");
+  await browser.waitForText("Geometría guardada.");
+  const stored = (await call(path, { token })).body.data;
+  assert.equal(stored.version, 2);
+  assert.equal(stored.geometry.coordinates[0].length, 5);
+  await clickText(browser, "button", "Cerrar sesión");
+  await browser.waitForText("Acceso público");
+
+  await otherDevice.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await logIn(otherDevice, "consultor", "/mapa?modo=analizar", site);
+  await otherDevice.waitForText("Polígonos guardados");
+  await clickText(otherDevice, ".saved-polygon-library summary", "Polígonos guardados");
+  await otherDevice.waitForText("Polígono persistente");
+  await setField(otherDevice, ".saved-polygon-library input[type=search]", "inexistente");
+  await otherDevice.waitForText("No hay polígonos que coincidan");
+  await setField(otherDevice, ".saved-polygon-library input[type=search]", "persistente");
+  await clickText(otherDevice, ".saved-polygon-library button", "Cargar");
+  await waitFor(() => otherDevice.evaluate('Boolean(document.querySelector(\'[aria-label="Retirar Polígono persistente del mapa"]\'))'), "No se recuperó en el segundo dispositivo");
+  await clickText(otherDevice, ".saved-polygon-library button", "Propiedades");
+  await setField(otherDevice, "dialog input[type=text], dialog input:not([type])", "Polígono renombrado");
+  await clickText(otherDevice, "dialog button", "Editar propiedades");
+  await setField(otherDevice, ".saved-polygon-library input[type=search]", "renombrado");
+  await otherDevice.waitForText("Polígono renombrado");
+  await clickText(otherDevice, ".saved-polygon-library button", "Duplicar");
+  await setField(otherDevice, "dialog input[type=text], dialog input:not([type])", "Polígono duplicado");
+  await clickText(otherDevice, "dialog button", "Duplicar polígono");
+  await setField(otherDevice, ".saved-polygon-library input[type=search]", "duplicado");
+  await otherDevice.waitForText("Polígono duplicado");
+  await clickText(otherDevice, ".saved-polygon-library button", "Eliminar");
+  await otherDevice.waitForText("Eliminar polígono guardado");
+  await clickText(otherDevice, "dialog button", "Eliminar permanentemente");
+  await otherDevice.waitForText("Polígono eliminado.");
+  assert.equal((await call(polygonsPath, { token })).body.data.length, 1);
+  await otherDevice.evaluate('document.querySelector(\'[aria-label="Retirar Polígono renombrado del mapa"]\').click()');
+  assert.equal((await call(polygonsPath, { token })).body.data.length, 1);
 });

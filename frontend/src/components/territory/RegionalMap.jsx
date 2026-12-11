@@ -98,7 +98,7 @@ function MapPointPicker({ onPick }) {
   return null;
 }
 
-export default function RegionalMap({ municipalities, selectedId, scope, target, onSelect, mode, locatedRecords, areas, zones, selectedZoneId, polygonToolsActive, comparisonColors, onSelectZone, onPick, toolOverlay, financialResult }) {
+export default function RegionalMap({ municipalities, selectedId, scope, target, onSelect, mode, locatedRecords, areas, zones, selectedZoneId, polygonToolsActive, comparisonColors, onSelectZone, polygonSession, onUpdateSaved, onSavedEditChange, onPick, toolOverlay, financialResult }) {
   const [boundaries, setBoundaries] = useState(null);
   const [polygonControls, setPolygonControls] = useState(null);
   const [error, setError] = useState(false);
@@ -129,7 +129,7 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
         const area = areaById.get(record.categoria_id);
         return <CircleMarker key={record.key} pmIgnore snapIgnore center={[point[1], point[0]]} radius={5} pathOptions={{ color: "#536774", fillColor: area?.color ?? "#176b69", fillOpacity: 0.45 }}><Tooltip>{record.nombre} · <AreaLabel area={area} /></Tooltip></CircleMarker>;
       })}
-      {mode === "analizar" && <TemporaryZones zones={zones} selectedId={selectedZoneId} onSelect={onSelectZone} controls={polygonControls} active={polygonToolsActive} comparisonColors={comparisonColors} />}
+      {mode === "analizar" && <TemporaryZones key={polygonSession ?? "publico"} zones={zones} onUpdateSaved={onUpdateSaved} onSavedEditChange={onSavedEditChange} selectedId={selectedZoneId} onSelect={onSelectZone} controls={polygonControls} active={polygonToolsActive} comparisonColors={comparisonColors} />}
       {financialResult?.registros.map((record) => <CircleMarker key={`espacial:${record.tipo}:${record.id}`}
         center={[record.coordenadas[1], record.coordenadas[0]]} radius={8} pmIgnore snapIgnore
         pathOptions={{ color: "#125d53", weight: 3, fillColor: "#f2fcf8", fillOpacity: 1 }}>

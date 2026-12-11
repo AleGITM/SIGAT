@@ -6,6 +6,9 @@ import useMunicipalities from "../hooks/useMunicipalities";
 import useRouteFilters from "../hooks/useRouteFilters";
 import { analysisStore, resolveAnalysisZone, resolveSpatialZones, readSpatialFilters } from "../services/analysisStore";
 import useAnalysisZones from "../hooks/useAnalysisZones";
+import useSavedPolygons, { useLoadedPolygons } from "../hooks/useSavedPolygons";
+import { isSavedPolygon, savedPolygons, savedSelection } from "../services/savedPolygons";
+import SavedPolygonLibrary from "../components/territory/SavedPolygonLibrary";
 import { territorialRecords } from "../services/territorialAnalysis";
 import { useAuth } from "../context/useAuth";
 import { usePortfolio } from "../context/portfolioState";
@@ -24,10 +27,25 @@ const emptyCatalog = [];
 export default function MapaTerritorial() {
   const { params, setFilter, setFilters } = useRouteFilters("mapa-regional");
   const data = usePortfolio();
-  const { user } = useAuth();
+  const { user, sessionVersion, isSessionUsable } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const { zones } = useAnalysisZones();
+  const { zones: temporaryZones } = useAnalysisZones();
+  const loaded = useLoadedPolygons(user?.id);
+  const [libraryAction, setLibraryAction] = useState(null);
+  const [editingSaved, setEditingSaved] = useState(false);
+  const [dirtySaved, setDirtySaved] = useState(false);
+  const [savingSaved, setSavingSaved] = useState(false);
+  const [savedNotice, setSavedNotice] = useState("");
+  const action = libraryAction && libraryAction.sessionVersion === sessionVersion ? libraryAction.action : null;
+  const setAction = (action) => setLibraryAction({ action, sessionVersion });
+  const savedNavigation = useRef(null);
+  useEffect(() => {
+    if (action || !savedNavigation.current) return;
+    const navigation = savedNavigation.current;
+    savedNavigation.current = null;
+    if (isSessionUsable(sessionVersion) && navigation.sessionVersion === sessionVersion) setFilters(navigation.filters);
+  }, [action, sessionVersion, isSessionUsable, setFilters]);
   const [target, setTarget] = useState(null);
   const [mapPick, setMapPick] = useState(null);
   const [showTools, setShowTools] = useState(false);
@@ -55,8 +73,12 @@ export default function MapaTerritorial() {
   const selected = detail.data;
   const catalogSelection = municipalities.find((item) => item.id === selectedCut);
   const requestedZoneId = params.get("zona");
+  const focusId = params.get("foco") || requestedZoneId;
+  const requestedSavedIds = [...new Set([...savedSelection(params.get("analisis")), ...savedSelection(focusId), ...loaded.ids])].slice(0, 20);
+  const saved = useSavedPolygons(mode === "analizar" || showTools ? requestedSavedIds : [], mode === "analizar" && !showTools);
+  const zones = [...requestedSavedIds.flatMap((id) => saved.layers.rows.filter((record) => record.id === id)), ...temporaryZones];
   const defaultZone = resolveAnalysisZone(zones, requestedZoneId);
-  const selectedZone = resolveAnalysisZone(zones, params.get("foco") || requestedZoneId);
+  const selectedZone = resolveAnalysisZone(zones, focusId);
   const spatialIds = params.get("analisis");
   const comparison = params.get("compararSuperficies") === "1";
   const { selected: spatialSelection, missing: missingZones } = spatialIds === null
@@ -123,7 +145,8 @@ export default function MapaTerritorial() {
     setFilter("modo", nextMode === "analizar" ? nextMode : null, { replace: false, state: null });
   };
   function selectPanel(panel) {
-    if (panel === "herramientas" && showTools) return;
+    if (savingSaved || (panel === "herramientas" && showTools)) return;
+    if (dirtySaved && panel === "herramientas" && window.confirm("¿Descartar los cambios de geometría sin guardar?") === false) return;
     setMapPick(null);
     setToolOverlay(null);
     setShowTools(panel === "herramientas");
@@ -151,21 +174,71 @@ export default function MapaTerritorial() {
     mapRef.current?.scrollIntoView({ block: "nearest" });
     mapRef.current?.focus({ preventScroll: true });
   };
-  const removeZone = (id) => {
+  function loadSaved(id) {
+    const ids = [...new Set([...requestedSavedIds, id])];
+    if (ids.length > 20) { setAnalysisError("Retira un polígono guardado del mapa antes de cargar otro."); return; }
+    loaded.setIds(ids);
+    setFilters({ foco: id });
+    setAnalysisError("");
+  }
+  function removeZone(id) {
     try {
-      analysisStore.remove(id);
+      if (isSavedPolygon(id)) {
+        loaded.setIds(requestedSavedIds.filter((savedId) => savedId !== id));
+        setFilters({
+          ...(spatialIds !== null && { analisis: spatialIds.split(",").filter((zoneId) => zoneId !== id).join(",") || "-" }),
+          ...(requestedZoneId === id && { zona: null }),
+          ...(selectedZone?.id === id && { foco: null }),
+        });
+      } else {
+        analysisStore.remove(id);
+        const fallback = analysisStore.getSnapshot().zones.at(-1)?.id;
+        if (requestedZoneId === id || selectedZone?.id === id) setFilters({
+          ...(requestedZoneId === id && { zona: fallback }),
+          ...(selectedZone?.id === id && { foco: fallback }),
+        });
+      }
       setAnalysisError("");
-      const fallback = analysisStore.getSnapshot().zones.at(-1)?.id;
-      if (requestedZoneId === id || selectedZone?.id === id) setFilters({
-        ...(requestedZoneId === id && { zona: fallback }),
-        ...(selectedZone?.id === id && { foco: fallback }),
-      });
       return true;
     } catch (error) {
       setAnalysisError(error.message);
       return false;
     }
-  };
+  }
+  function handleSaved(record) {
+    if (!isSessionUsable(sessionVersion)) return;
+    setAction(null);
+    saved.refresh();
+    setSavedNotice("Polígono guardado.");
+    if (action.type !== "save") return;
+    if (requestedSavedIds.length >= 20) {
+      setSavedNotice("Polígono guardado en la biblioteca. Retira un polígono guardado del mapa para cargarlo.");
+      return;
+    }
+    loaded.setIds([...requestedSavedIds, record.id]);
+    const previous = action.record.id;
+    try {
+      analysisStore.remove(previous);
+    } catch {
+      setSavedNotice("Polígono guardado en la biblioteca. Se conservó también el temporal de esta pestaña.");
+      return;
+    }
+    const nextSelection = spatialSelection.map((zone) => zone.id === previous ? record.id : zone.id);
+    // El diálogo debe desmontarse para retirar su bloqueo de navegación.
+    savedNavigation.current = { sessionVersion, filters: {
+      foco: record.id,
+      ...(requestedZoneId === previous && { zona: null }),
+      analisis: nextSelection.join(",") || "-",
+    } };
+  }
+  async function updateSavedGeometry(zone, geometry, signal) {
+    const record = await savedPolygons.update(zone, { geometry }, signal);
+    if (isSessionUsable(sessionVersion)) {
+      saved.refresh();
+      setSavedNotice("Geometría guardada.");
+    }
+    return record;
+  }
   const clearRecordFilters = () => setFilters({ area: null, estado: null, anio: null });
   return <section className="sigat-workspace territorial-workspace">
     <ModuleHeader eyebrow="Región de O’Higgins" title="Mapa territorial">
@@ -175,7 +248,9 @@ export default function MapaTerritorial() {
     <div className={comparing ? "territorial-layout territorial-layout-comparison" : "territorial-layout"}>
       <div className="regional-map-panel">
         <div className="regional-map-frame" ref={mapRef} tabIndex={-1} role="region" aria-label="Mapa interactivo de las comunas de O’Higgins">
-          <Suspense fallback={<div className="regional-map-loading" role="status">Cargando el mapa territorial…</div>}><RegionalMap municipalities={municipalities} selectedId={selectedCut} scope={scope} target={activeTarget} onSelect={select} mode={mode} locatedRecords={locatedRecords} areas={data.areas} zones={zones} selectedZoneId={selectedZone?.id} polygonToolsActive={!showTools} comparisonColors={comparing} onSelectZone={selectZone} toolOverlay={activeOverlay} financialResult={mode === "analizar" && financialResult?.key === spatialKey ? financialResult.data : null}
+          <Suspense fallback={<div className="regional-map-loading" role="status">Cargando el mapa territorial…</div>}><RegionalMap municipalities={municipalities} selectedId={selectedCut} scope={scope} target={activeTarget} onSelect={select} mode={mode} locatedRecords={locatedRecords} areas={data.areas} zones={zones} selectedZoneId={selectedZone?.id} polygonToolsActive={!showTools} comparisonColors={comparing} onSelectZone={selectZone}
+            polygonSession={user?.id} onUpdateSaved={updateSavedGeometry}
+            onSavedEditChange={(editing, dirty, saving) => { setEditingSaved(editing); setDirtySaved(dirty); setSavingSaved(saving); }} toolOverlay={activeOverlay} financialResult={mode === "analizar" && financialResult?.key === spatialKey ? financialResult.data : null}
             onPick={activePick && ((point) => { setMapPick(null); activePick.callback(point); })} /></Suspense>
         </div>
         <AreaLegend areas={areasOnMap} />
@@ -183,10 +258,23 @@ export default function MapaTerritorial() {
       </div>
       <aside className="territorial-browser" aria-label="Controles y resultados del mapa">
         <div className="map-modes" role="group" aria-label="Operación en el mapa">
-          <button type="button" aria-pressed={!showTools && mode === "explorar"} onClick={() => selectPanel("explorar")}>Explorar comunas</button>
-          <button type="button" aria-pressed={!showTools && mode === "analizar"} onClick={() => selectPanel("analizar")}>Analizar zonas</button>
-          <button type="button" aria-pressed={showTools} onClick={() => selectPanel("herramientas")}>Consultas y mediciones</button>
+          <button type="button" disabled={savingSaved} aria-pressed={!showTools && mode === "explorar"} onClick={() => selectPanel("explorar")}>Explorar comunas</button>
+          <button type="button" disabled={savingSaved} aria-pressed={!showTools && mode === "analizar"} onClick={() => selectPanel("analizar")}>Analizar zonas</button>
+          <button type="button" disabled={savingSaved} aria-pressed={showTools} onClick={() => selectPanel("herramientas")}>Consultas y mediciones</button>
         </div>
+        {!showTools && mode === "analizar" && user && <>
+          <SavedPolygonLibrary key={`${user.id}:${sessionVersion}`} library={saved.library} user={user} zones={zones}
+            action={action} setAction={setAction} refresh={saved.refresh} locked={editingSaved}
+            onLoad={loadSaved} onSaved={handleSaved} onDeleted={(record) => {
+              if (!isSessionUsable(sessionVersion)) return;
+              if (requestedSavedIds.includes(record.id)) removeZone(record.id);
+              setAction(null);
+              saved.refresh();
+              setSavedNotice("Polígono eliminado.");
+            }} />
+          {savedNotice && <p role="status">{savedNotice}</p>}
+          {saved.layers.error && <p role="alert">{saved.layers.error} <button type="button" className="ws-text-button" onClick={saved.refresh}>Reintentar</button></p>}
+        </>}
         <TerritorialTools active={showTools} context={toolContext} areas={data.areas} zones={zones} selectedZone={selectedZone} picking={Boolean(activePick)}
           onPick={pickOnMap} onCancelPick={() => setMapPick(null)} onMarkPoints={markToolPoints}
           onDraw={() => { selectPanel("analizar"); mapRef.current?.scrollIntoView({ block: "nearest" }); }}
@@ -198,6 +286,8 @@ export default function MapaTerritorial() {
             setFilters({ ...municipalityFilters, municipio: cut, modo: null }, { replace: false });
           }} />
         {showTools ? null : mode === "analizar" ? <AnalysisPanel user={user} data={data} zones={zones} selection={spatialSelection} comparison={comparison}
+          savedLoading={saved.layers.loading && saved.layers.rows.length === 0} locked={editingSaved}
+          onSave={user ? (record) => setAction({ type: "save", record }) : undefined}
           onComparison={(enabled) => setFilter("compararSuperficies", enabled ? "1" : null)} missingZones={missingZones} filters={spatialFilters} onResult={markFinancialResult} focusZone={selectedZone}
           onClearFilters={() => setFilters({ comuna: null, area: null, categoria: null, anio: null, zonaLocal: null, tipo: null })}
           onChangeSelection={(ids) => setFilter("analisis", ids.join(",") || "-")} onSelect={frameZone} onRemove={removeZone} onLocateRecord={(record) => locate(getRecordPoint(record), record)} /> : <>

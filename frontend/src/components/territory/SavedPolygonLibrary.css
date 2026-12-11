@@ -1,0 +1,11 @@
+.saved-polygon-library { border: 1px solid var(--sigat-border); border-radius: .55rem; margin-block: .65rem; padding: .65rem; }
+.saved-polygon-library summary { cursor: pointer; font-weight: 650; color: var(--sigat-accent); }
+.saved-polygon-library label { margin-top: .65rem; }
+.saved-polygon-library ul { list-style: none; padding: 0; margin: .35rem 0 0; }
+.saved-polygon-library li { padding-block: .55rem; border-bottom: 1px solid var(--sigat-border); overflow-wrap: anywhere; }
+.saved-polygon-library li:last-child { border-bottom: 0; }
+.saved-polygon-library li small { display: block; color: var(--sigat-muted); margin-block: .15rem; }
+.saved-polygon-library .ws-actions { margin-top: .35rem; }
+.saved-polygon-color { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-inline-end: .35rem; }
+.analysis-zone-list label small { display: block; font-weight: 500; }
+.analysis-zone-list li { flex-wrap: wrap; }
