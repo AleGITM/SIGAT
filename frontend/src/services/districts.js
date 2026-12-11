@@ -23,3 +23,5 @@ export function readDistricts({ commune, edition, geometry }, signal) {
   if (geometry) query.set("geometria", "true");
   return api(`/zonas/distritos?${query}`, { signal });
 }
+
+export const readDistrict = (code, signal) => api(`/zonas/distritos/${code}?anio=2024`, { signal });

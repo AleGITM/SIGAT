@@ -5,6 +5,7 @@ import L from "leaflet";
 import { getMunicipalBuildingPoint, regionBounds } from "../../data/territory";
 import { geometryBounds, regionMinZoom } from "../../utils/geometry";
 import { loadBoundaries } from "./territoryBoundaries";
+import useOfficialDistrictShapes from "../../hooks/useOfficialDistrictShapes";
 import RegionalDistricts from "./RegionalDistricts";
 import MapViewport from "./MapViewport";
 import TemporaryZones from "./TemporaryZones";
@@ -121,6 +122,13 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
     loadBoundaries().then((data) => { if (active) setBoundaries(data); }).catch(() => { if (active) setError(true); });
     return () => { active = false; };
   }, [attempt]);
+  const officialShapes = useOfficialDistrictShapes(zones, districts);
+  const geometryFor = (official) => official.distrito ? officialShapes.shapes.get(official.distrito)
+    : boundaries?.features.find(({ properties }) => properties.codigo === official.comuna)?.geometry;
+  const officialGeometry = target?.official && geometryFor(target.official);
+  const mapTarget = useMemo(() => target?.official
+    ? (officialGeometry ? { ...target, type: "polygon", geometry: officialGeometry } : null)
+    : target, [officialGeometry, target]);
   const [focusedRecord] = locatedRecords;
   const areaById = new Map(areas.map((area) => [area.id, area]));
   return <>
@@ -143,7 +151,15 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
         const area = areaById.get(record.categoria_id);
         return <CircleMarker key={record.key} pmIgnore snapIgnore center={[point[1], point[0]]} radius={5} pathOptions={{ color: "#536774", fillColor: area?.color ?? "#176b69", fillOpacity: 0.45 }}><Tooltip>{record.nombre} · <AreaLabel area={area} /></Tooltip></CircleMarker>;
       })}
-      {mode === "analizar" && <TemporaryZones key={polygonSession ?? "publico"} zones={zones} onUpdateSaved={onUpdateSaved} onSavedEditChange={onSavedEditChange} selectedId={selectedZoneId} onSelect={onSelectZone} snapOfficial={snapOfficial} onOfficialSnapChange={onOfficialSnapChange} controls={polygonControls} active={polygonToolsActive} comparisonColors={comparisonColors} />}
+      {mode === "analizar" && zones.filter(({ official }) => official).map((zone) => {
+        const geometry = geometryFor(zone.official);
+        if (!geometry) return null;
+        const color = zone.id === selectedZoneId ? "#614278" : "#8c78a2";
+        return <GeoJSON key={zone.id} data={geometry} pmIgnore snapIgnore
+          style={{ className: "territorial-official-surface", color, fillColor: color, fillOpacity: 0.2, weight: 3, dashArray: "5 4" }}
+          interactive={false} />;
+      })}
+      {mode === "analizar" && <TemporaryZones key={polygonSession ?? "publico"} zones={zones.filter(({ official }) => !official)} onUpdateSaved={onUpdateSaved} onSavedEditChange={onSavedEditChange} selectedId={selectedZoneId} onSelect={onSelectZone} snapOfficial={snapOfficial} onOfficialSnapChange={onOfficialSnapChange} controls={polygonControls} active={polygonToolsActive} comparisonColors={comparisonColors} />}
       {financialResult?.registros.map((record) => <CircleMarker key={`espacial:${record.tipo}:${record.id}`}
         center={[record.coordenadas[1], record.coordenadas[0]]} radius={8} pmIgnore snapIgnore
         pathOptions={{ color: "#125d53", weight: 3, fillColor: "#f2fcf8", fillOpacity: 1 }}>
@@ -165,8 +181,9 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
           <Tooltip>{toolOverlay.points.length === 1 ? "Punto consultado" : index === 0 ? "Punto inicial" : "Punto final"}</Tooltip>
         </CircleMarker>)}
       <MapPointPicker onPick={onPick} />
-      <MapViewport scope={scope} selectedId={selectedId} boundaries={boundaries} target={target} temporaryTarget={toolOverlay?.target} />
+      <MapViewport scope={scope} selectedId={selectedId} boundaries={boundaries} target={mapTarget} temporaryTarget={toolOverlay?.target} />
     </MapContainer>
+    {officialShapes.failed && <p className="map-status" role="status">No se pudo mostrar un límite oficial. <button type="button" onClick={officialShapes.retry}>Reintentar</button></p>}
     {error && <p className="map-status" role="status">Límites comunales no disponibles. <button type="button" onClick={() => { setError(false); setAttempt(attempt + 1); }}>Reintentar límites</button></p>}
     {tileError && <p className="map-status" role="status">No se pudo cargar parte del mapa base de OpenStreetMap.</p>}
   </>;

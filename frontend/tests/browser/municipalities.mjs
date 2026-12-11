@@ -2156,3 +2156,50 @@ test("Chrome ajusta un vértice a un límite distrital solo con la asistencia ac
   await cancel();
   assert.deepEqual(browser.exceptions, []);
 });
+
+test("PostGIS mide y compara referencias oficiales sin recortar la geometría", { timeout: 45000 }, async () => {
+  const comuna = { comuna: "06301" };
+  const distrito = { distrito: "630101" };
+  const selected = await spatialPost(environment, "/territorio/superficie", [comuna]);
+  assert.equal(selected.comunas.find(({ cut }) => cut === comuna.comuna).porcentajeCobertura, 100);
+  const district = await spatialPost(environment, "/territorio/superficie", [distrito]);
+  assert.equal(district.distritos.find(({ codigo }) => codigo === distrito.distrito).porcentajeCobertura, 100);
+  const results = await spatialPost(environment, "/dashboard/comparacion-territorial", [comuna, distrito]);
+  assert.ok(results.individuales[0].superficieM2 > results.individuales[1].superficieM2);
+  assert.ok(results.par.compartidaM2 > 0);
+  const mixed = await spatialPost(environment, "/dashboard/analisis-territorial", [distrito, westernFunding]);
+  assert.equal(typeof mixed.financiamiento.presupuesto, "string");
+  const invalidReference = async (geometry) => {
+    const response = await fetch(new URL("/api/territorio/superficie", origin), {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ geometry }),
+    });
+    return response.status;
+  };
+  assert.equal(await invalidReference({ distrito: "699999" }), 422);
+  assert.equal(await invalidReference({ ...comuna, ...distrito }), 400);
+});
+
+test("Chrome incorpora comunas y distritos oficiales al análisis y conserva sus referencias", { timeout: 55000 }, async (t) => {
+  const browser = await openChrome(t);
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await navigate(browser, "/mapa?municipio=06301&distrito=630101");
+  await browser.waitForText("Analizar límite distrital");
+  await clickText(browser, ".map-district-panel button", "Analizar límite distrital");
+  await waitFor(() => browser.evaluate('Boolean(document.querySelector(".territorial-official-surface"))'), "No se mostró la geometría oficial");
+  await browser.waitForText("Fuente cartográfica");
+  await clickText(browser, ".map-official-action", "Analizar límite comunal");
+  await browser.waitForText("Comparar polígonos");
+  await clickText(browser, ".spatial-analysis-modes button", "Comparar polígonos");
+  await browser.waitForText("Porcentaje de la unión que comparten");
+  const ids = await browser.evaluate('new URLSearchParams(location.search).get("analisis")');
+  assert.equal(ids, "oficial-distrito-630101,oficial-comuna-06301");
+  const store = await browser.evaluate('JSON.parse(sessionStorage.getItem("sigat.temporary-territories.v1")).zones');
+  assert.deepEqual(store.map(({ official }) => official), [{ distrito: "630101" }, { comuna: "06301" }]);
+  assert.ok(store.every((zone) => !Object.hasOwn(zone, "geometry")));
+  await clickText(browser, "a", "Analizar en Dashboard");
+  await waitFor(() => browser.evaluate('location.pathname === "/" && Boolean(document.querySelector(".sigat-dashboard .spatial-comparison"))'), "No se recuperó el análisis oficial en Dashboard");
+  await navigate(browser, "/mapa?modo=analizar&analisis=" + ids + "&compararSuperficies=1");
+  await browser.waitForText("Porcentaje de la unión que comparten");
+  await waitFor(() => browser.evaluate('document.querySelectorAll(".territorial-official-surface").length === 2'), "No se recuperaron ambas geometrías desde sus códigos");
+  assert.deepEqual(browser.exceptions, []);
+});

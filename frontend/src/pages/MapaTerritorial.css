@@ -131,7 +131,7 @@
 .map-district-panel label { display: grid; min-width: 0; gap: 4px; font-size: 13px; font-weight: 600; }
 .map-district-panel select { width: 100%; min-width: 0; }
 .map-district-panel p { margin: 0; }
-.map-district-panel > button { justify-self: start; }
+.map-official-action { margin-bottom: 12px; }
 .regional-leaflet-map .territorial-district-label {
   padding: 1px 4px; color: #44334f; background: #fffc; border: 0; box-shadow: none;
   font: 600 11px/1.2 system-ui, sans-serif; pointer-events: none;

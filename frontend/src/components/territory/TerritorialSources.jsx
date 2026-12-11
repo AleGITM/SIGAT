@@ -10,6 +10,6 @@ export default function TerritorialSources({ municipality }) {
     {municipality && <><h3>{municipality.municipalidad}</h3>{municipality.edificio?.observacion && <p>{municipality.edificio.observacion}</p>}
       {municipality.fotografia && <p>Fotografía: <a href={municipality.fotografia.source} target="_blank" rel="noreferrer">{municipality.fotografia.author}</a>{municipality.fotografia.date && <> · {municipality.fotografia.date}</>} · <a href={municipality.fotografia.licenseUrl} target="_blank" rel="noreferrer">{municipality.fotografia.license}</a>. {municipality.fotografia.changes}</p>}
     </>}
-    <p>Las zonas dibujadas son temporales y se conservan únicamente en esta pestaña; no modifican la cartografía oficial.</p>
+    <p>Las superficies añadidas al análisis se conservan en esta pestaña. Los trazados personalizados se pueden guardar en la biblioteca.</p>
   </details>;
 }

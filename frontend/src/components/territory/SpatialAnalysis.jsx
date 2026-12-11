@@ -1,3 +1,4 @@
+import { spatialSurface } from "../../services/officialSurfaces";
 import { useEffect, useState } from "react";
 import { geospatial } from "../../services/geospatial";
 import SpatialComparison from "./SpatialComparison";
@@ -43,7 +44,7 @@ function SpatialQuery({ request, zones, comparing, areas, localZones, renderChar
 
 export default function SpatialAnalysis({ zones, filters = {}, comparison, onModeChange, areas, localZones, renderChart, onResult, children }) {
   if (!zones.length) return <p className="ws-empty" role="status">La selección ya no está disponible en esta pestaña. Vuelve al mapa para seleccionar superficies temporales.</p>;
-  const request = JSON.stringify({ geometries: zones.map((zone) => zone.geometry), filters });
+  const request = JSON.stringify({ geometries: zones.map(spatialSurface), filters });
   const comparing = Boolean(comparison && zones.length > 1);
   return <>
     {zones.length > 1 && <div className="ws-actions spatial-analysis-modes" role="group" aria-label="Modo de análisis espacial">

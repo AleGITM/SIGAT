@@ -1,6 +1,8 @@
 import { regionBounds } from "../data/territory.js";
 import { maxPolygonCoordinates, polygonCoordinateCount, validateTemporaryPolygon } from "../utils/geometry.js";
 
+import { officialSurfaceId } from "./officialSurfaces.js";
+
 const storageKey = "sigat.temporary-territories.v1";
 const storageLimit = 500000;
 
@@ -41,11 +43,15 @@ function restore() {
     if (!raw) return { zones: [], nextId: 1 };
     const state = JSON.parse(raw);
     if (!Array.isArray(state.zones) || state.zones.length > 20) return { zones: [], nextId: 1 };
-    const identified = state.zones.filter((zone) => /^zona-\d+$/.test(zone?.id) && Number.isSafeInteger(Number(zone.id.slice(5))));
+    const drawn = state.zones.filter((zone) => /^zona-\d+$/.test(zone?.id) && Number.isSafeInteger(Number(zone.id.slice(5))));
+    const official = state.zones.filter((zone) => zone?.id && zone.id === officialSurfaceId(zone.official)
+      && typeof zone.nombre === "string");
+    const identified = [...drawn, ...official];
     if (new Set(identified.map(({ id }) => id)).size !== identified.length) return { zones: [], nextId: 1 };
-    const zones = identified.filter(({ geometry }) => validateTemporaryPolygon(geometry, regionBounds));
+    const zones = state.zones.filter((zone) => official.includes(zone)
+      || (drawn.includes(zone) && validateTemporaryPolygon(zone.geometry, regionBounds)));
     const nextId = Number.isSafeInteger(state.nextId) && state.nextId > 0 ? state.nextId : 1;
-    return { zones, nextId: Math.max(nextId, ...identified.map(({ id }) => Number(id.slice(5)) + 1)) };
+    return { zones, nextId: Math.max(nextId, ...drawn.map(({ id }) => Number(id.slice(5)) + 1)) };
   } catch { return { zones: [], nextId: 1 }; }
 }
 
@@ -53,7 +59,7 @@ export function checkTemporaryGeometry(geometry, zones, replacedId) {
   if (!validateTemporaryPolygon(geometry, regionBounds)) {
     throw new Error("Revisa la geometría: debe cerrar un polígono sin cruces y dentro del encuadre regional.");
   }
-  const total = zones.filter(({ id }) => id !== replacedId)
+  const total = zones.filter(({ id, official }) => id !== replacedId && !official)
     .reduce((sum, zone) => sum + polygonCoordinateCount(zone.geometry), polygonCoordinateCount(geometry));
   if (total > maxPolygonCoordinates) throw new Error("Las zonas temporales admiten hasta 5.000 coordenadas en conjunto.");
 }
@@ -70,6 +76,16 @@ export function createAnalysisStore(initial = { zones: [], nextId: 1 }, persist 
       if (state.zones.length >= 20) throw new Error("Puedes mantener hasta 20 zonas temporales. Elimina alguna para continuar.");
       const zone = { id: `zona-${state.nextId}`, nombre: `Zona temporal ${state.nextId}`, geometry: structuredClone(geometry) };
       publish({ zones: [...state.zones, zone], nextId: state.nextId + 1 });
+      return zone;
+    },
+    addOfficial(reference, name) {
+      const id = officialSurfaceId(reference);
+      if (!id) throw new Error("Selecciona una comuna o un distrito oficial.");
+      const existing = state.zones.find((zone) => zone.id === id);
+      if (existing) return existing;
+      if (state.zones.length >= 20) throw new Error("Puedes mantener hasta 20 zonas temporales. Elimina alguna para continuar.");
+      const zone = { id, nombre: name, official: structuredClone(reference) };
+      publish({ ...state, zones: [...state.zones, zone] });
       return zone;
     },
     update(id, geometry) {

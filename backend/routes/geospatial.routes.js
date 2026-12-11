@@ -12,9 +12,13 @@ const decimal = (check) => (value) => typeof value === "string" && value.length 
 const maxVertices = 5000;
 const maxConcurrent = 2;
 const statementTimeoutMs = 2000;
+const officialReference = (value) => value && typeof value === "object" && Object.keys(value).length === 1
+  && ((typeof value.comuna === "string" && /^06\d{3}$/.test(value.comuna))
+    || (typeof value.distrito === "string" && /^6\d{5}$/.test(value.distrito)));
+const surface = (value) => officialReference(value) || polygonShape(value);
 const selectionBody = {
-  geometry: optional(polygonShape),
-  geometries: optional((value) => Array.isArray(value) && value.length >= 1 && value.length <= 20 && value.every(polygonShape)),
+  geometry: optional(surface),
+  geometries: optional((value) => Array.isArray(value) && value.length >= 1 && value.length <= 20 && value.every(surface)),
 };
 
 function selectionParam({ geometry, geometries }) {
@@ -22,7 +26,7 @@ function selectionParam({ geometry, geometries }) {
     throw new HttpError(400, "VALIDATION_ERROR", "Envía una geometría o una lista de superficies");
   }
   const selection = geometries ?? [geometry];
-  const vertices = selection.flatMap(polygonsOf).flat().reduce((count, ring) => count + ring.length, 0);
+  const vertices = selection.filter((item) => !officialReference(item)).flatMap(polygonsOf).flat().reduce((count, ring) => count + ring.length, 0);
   if (vertices > maxVertices) {
     throw new HttpError(422, "INVALID_GEOMETRY", "La selección admite hasta 5.000 vértices en total");
   }

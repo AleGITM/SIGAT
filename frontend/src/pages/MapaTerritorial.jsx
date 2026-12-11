@@ -13,6 +13,7 @@ import SavedPolygonLibrary from "../components/territory/SavedPolygonLibrary";
 import { territorialRecords } from "../services/territorialAnalysis";
 import { useAuth } from "../context/useAuth";
 import { usePortfolio } from "../context/portfolioState";
+import { officialSurfaceId } from "../services/officialSurfaces";
 import { normalizeText } from "../utils/normalizeText";
 import { AreaLegend } from "../components/areas/AreaIdentity";
 import { ModuleHeader } from "../components/workspace/Workspace";
@@ -189,10 +190,29 @@ export default function MapaTerritorial() {
     const zone = zones.find((item) => item.id === id);
     if (!zone) return;
     selectZone(id);
-    setTarget({ scope, type: "polygon", geometry: zone.geometry });
+    setTarget(zone.official ? { scope, official: zone.official } : { scope, type: "polygon", geometry: zone.geometry });
     mapRef.current?.scrollIntoView({ block: "nearest" });
     if (fromKeyboard) mapRef.current?.focus({ preventScroll: true });
   };
+  function analyzeOfficial(reference, name) {
+    try {
+      const current = spatialSelection.map(({ id }) => id);
+      if (current.length >= 20 && !current.includes(officialSurfaceId(reference))) {
+        setAnalysisError("Retira una superficie del análisis antes de añadir otra.");
+        return;
+      }
+      const zone = analysisStore.addOfficial(reference, name);
+      const ids = [...new Set([...current, zone.id])];
+      setAnalysisError("");
+      setShowTools(false);
+      setMapPick(null);
+      setToolOverlay(null);
+      setTarget({ scope: "analizar", official: zone.official });
+      setFilters({ modo: "analizar", foco: zone.id, analisis: ids.join(",") });
+    } catch (error) {
+      setAnalysisError(error.message);
+    }
+  }
   function loadSaved(id) {
     const ids = [...new Set([...requestedSavedIds, id])];
     if (ids.length > 20) { setAnalysisError("Retira un polígono guardado del mapa antes de cargar otro."); return; }
@@ -212,7 +232,8 @@ export default function MapaTerritorial() {
       } else {
         analysisStore.remove(id);
         const fallback = analysisStore.getSnapshot().zones.at(-1)?.id;
-        if (requestedZoneId === id || selectedZone?.id === id) setFilters({
+        if (requestedZoneId === id || selectedZone?.id === id || spatialIds !== null) setFilters({
+          ...(spatialIds !== null && { analisis: spatialIds.split(",").filter((zoneId) => zoneId !== id).join(",") || "-" }),
           ...(requestedZoneId === id && { zona: fallback }),
           ...(selectedZone?.id === id && { foco: fallback }),
         });
@@ -277,7 +298,7 @@ export default function MapaTerritorial() {
     <div className={comparing ? "territorial-layout territorial-layout-comparison" : "territorial-layout"}>
       <div className="regional-map-panel">
         <div className="regional-map-frame" ref={mapRef} tabIndex={-1} role="region" aria-label="Mapa interactivo de las comunas de O’Higgins">
-          <Suspense fallback={<div className="regional-map-loading" role="status">Cargando el mapa territorial…</div>}><RegionalMap municipalities={municipalities} selectedId={selectedCut} scope={scope} target={activeTarget} onSelect={select} districts={showDistricts ? districts : emptyCatalog} selectedDistrictId={districtId} onSelectDistrict={selectDistrict} snapOfficial={snapOfficial} onOfficialSnapChange={setSnapOfficial} mode={mode} locatedRecords={locatedRecords} areas={data.areas} zones={zones} selectedZoneId={selectedZone?.id} polygonToolsActive={!showTools} comparisonColors={comparing} onSelectZone={selectZone}
+          <Suspense fallback={<div className="regional-map-loading" role="status">Cargando el mapa territorial…</div>}><RegionalMap municipalities={municipalities} selectedId={selectedCut} scope={scope} target={activeTarget} onSelect={select} districts={districts} selectedDistrictId={districtId} onSelectDistrict={selectDistrict} snapOfficial={snapOfficial} onOfficialSnapChange={setSnapOfficial} mode={mode} locatedRecords={locatedRecords} areas={data.areas} zones={zones} selectedZoneId={selectedZone?.id} polygonToolsActive={!showTools} comparisonColors={comparing} onSelectZone={selectZone}
             polygonSession={user?.id} onUpdateSaved={updateSavedGeometry}
             onSavedEditChange={(editing, dirty, saving) => { setEditingSaved(editing); setDirtySaved(dirty); setSavingSaved(saving); }} toolOverlay={activeOverlay} financialResult={mode === "analizar" && financialResult?.key === spatialKey ? financialResult.data : null}
             onPick={activePick && ((point) => { setMapPick(null); activePick.callback(point); })} /></Suspense>
@@ -299,8 +320,14 @@ export default function MapaTerritorial() {
             <option value="">Todos los distritos</option>
             {districts.map(({ codigo, nombre }) => <option key={codigo} value={codigo}>{nombre} · {codigo}</option>)}
           </select></label>}
-          {selectedDistrict && <button type="button" className="ws-button ws-secondary" onClick={() => selectDistrict(selectedDistrict)}>Encuadrar distrito</button>}
+          {selectedDistrict && <div className="ws-actions">
+            <button type="button" className="ws-button ws-secondary" onClick={() => selectDistrict(selectedDistrict)}>Encuadrar distrito</button>
+            <button type="button" className="ws-button ws-secondary" disabled={editingSaved || savingSaved}
+              onClick={() => analyzeOfficial({ distrito: selectedDistrict.codigo }, selectedDistrict.nombre)}>Analizar límite distrital</button>
+          </div>}
         </section>}
+        {catalogSelection && !showTools && <button type="button" className="ws-button ws-secondary map-official-action" disabled={editingSaved || savingSaved}
+          onClick={() => analyzeOfficial({ comuna: selectedCut }, catalogSelection.nombre)}>Analizar límite comunal</button>}
         {!showTools && mode === "analizar" && user && <>
           <SavedPolygonLibrary key={`${user.id}:${sessionVersion}`} library={saved.library} user={user} zones={zones}
             action={action} setAction={setAction} refresh={saved.refresh} locked={editingSaved}

@@ -53,13 +53,13 @@ export default function AnalysisPanel({ user, data, zones, selection, missingZon
         <label><input type="checkbox" checked={selectionIds.includes(item.id)} disabled={!selectionIds.includes(item.id) && selectionIds.length >= 20} onChange={(event) => {
           const ids = event.target.checked ? [...selectionIds, item.id] : selectionIds.filter((id) => id !== item.id);
           onChangeSelection(ids);
-        }} /><span>{item.nombre}{isSavedPolygon(item.id) && <small>Guardado</small>}</span></label>
+        }} /><span>{item.nombre}{item.official ? <small>Límite oficial</small> : isSavedPolygon(item.id) && <small>Guardado</small>}</span></label>
         <button type="button" className="ws-button ws-secondary" aria-label={`Encuadrar ${item.nombre}`} aria-current={focusZone?.id === item.id ? "true" : undefined} onClick={(event) => onSelect(item.id, event.detail === 0)}>Encuadrar</button>
-        {!isSavedPolygon(item.id) && onSave && <button type="button" className="ws-button ws-secondary"
+        {!item.official && !isSavedPolygon(item.id) && onSave && <button type="button" className="ws-button ws-secondary"
           disabled={locked} aria-label={`Guardar ${item.nombre}`} onClick={() => onSave(item)}>Guardar</button>}
         <button type="button" className="ws-button ws-secondary" disabled={locked}
-          aria-label={isSavedPolygon(item.id) ? `Retirar ${item.nombre} del mapa` : `Eliminar ${item.nombre}`}
-          onClick={() => onRemove(item.id)}>{isSavedPolygon(item.id) ? "Retirar" : <Trash2 size={15} aria-hidden="true" />}</button>
+          aria-label={(item.official || isSavedPolygon(item.id)) ? `Retirar ${item.nombre} del mapa` : `Eliminar ${item.nombre}`}
+          onClick={() => onRemove(item.id)}>{(item.official || isSavedPolygon(item.id)) ? "Retirar" : <Trash2 size={15} aria-hidden="true" />}</button>
       </li>)}</ul>
     </fieldset>}
     {selectionIds.length >= 20 && <p className="ws-note">La selección admite hasta 20 polígonos.</p>}
