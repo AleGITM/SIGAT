@@ -1610,3 +1610,31 @@ test("ajustar vértices aproxima el clic al nodo vecino", { timeout: 45000 }, as
   const fitted = await map.draw([[.374,.414],[.56,.45],[.52,.6]]);
   assert.deepEqual(fitted.geometry.coordinates[0][0], original.geometry.coordinates[0][0]);
 });
+
+test("encuadrar mantiene la selección múltiple y cambiar de panel cancela el dibujo en móvil", { timeout: 60000 }, async (t) => {
+  const browser = await openChrome(t);
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await browser.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  const map = await polygonMap(browser, { touch: true });
+  await map.draw([[.39,.42],[.55,.42],[.52,.54]]);
+  await map.draw([[.41,.45],[.57,.45],[.55,.58]]);
+  const panel = (name) => clickText(browser, ".map-modes button", name);
+  await browser.evaluate('document.querySelector(".analysis-zone-list input").click()');
+  const selection = () => browser.evaluate('new URLSearchParams(location.search).get("analisis")');
+  await waitFor(async () => (await selection()) === "zona-2,zona-1", "No quedaron dos superficies seleccionadas");
+  const width = () => browser.evaluate('document.querySelector(\'.leaflet-overlay-pane path[stroke="#965d22"]\')?.getBoundingClientRect().width');
+  const before = await width();
+  await browser.evaluate('document.querySelector(\'[aria-label="Encuadrar Zona temporal 1"]\').click()');
+  await waitFor(async () => (await width()) > before * 1.25, "Encuadrar no amplió la zona");
+  assert.equal(await selection(), "zona-2,zona-1");
+  assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
+  await map.start();
+  await panel("Consultas y mediciones");
+  await waitFor(() => browser.evaluate('!document.querySelector(".polygon-controls") && !document.querySelector(".geoman-draw-cursor")'), "La consulta dejó activo el dibujo");
+  await panel("Analizar zonas");
+  await browser.waitForText("Dibujar polígono");
+  await map.start();
+  await browser.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await browser.waitForText("Dibujar polígono");
+  assert.equal((await map.zones()).length, 2);
+});

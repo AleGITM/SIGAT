@@ -72,7 +72,7 @@
 .analysis-zone-list { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 8px; }
 .analysis-zone-list li { display: flex; gap: 6px; }
 .analysis-zone-list button:first-child { flex: 1; justify-content: flex-start; }
-.analysis-zone-list button[aria-pressed="true"] { border-color: #176b69; background: #edf6f3; }
+.analysis-zone-list button[aria-current="true"] { border-color: #176b69; background: #edf6f3; }
 .territorial-sources { margin-top: 20px; border-top: 1px solid var(--sigat-border); padding-top: 14px; font-size: 12px; line-height: 1.7; color: #526579; }
 .territorial-sources summary { cursor: pointer; color: #176b69; font-weight: 600; }
 .territorial-sources h3 { font-size: 14px; }
@@ -80,7 +80,7 @@
 @media (max-width: 480px) { .regional-leaflet-map, .regional-map-loading { height: 360px; } .territorial-browser { padding: 14px; } .municipality-identity { padding: 10px; } .municipality-card header h2 { font-size: 18px; } }
 
 .regional-map-frame { scroll-margin-top: 1rem; }
-.analysis-zone-list [aria-pressed="true"] {
+.analysis-zone-list [aria-current="true"] {
   background: #fff3e6;
   color: #70340f;
   border-color: #c58a56;
@@ -108,5 +108,9 @@
 
 .polygon-controls { padding: .65rem; border: 1px solid var(--sigat-border); border-radius: .6rem; background: white; margin-bottom: .5rem; }
 .territorial-workspace .polygon-snap { display: inline-flex; flex-direction: row; align-items: center; gap: .4rem; min-height: 34px; }
+
+.polygon-state { font-size: .82rem; font-weight: 650; color: var(--sigat-muted); margin-bottom: .4rem; }
+.polygon-message { margin: .45rem 0 0; }
+.territorial-workspace .analysis-zone-list label { flex: 1; flex-direction: row; align-items: center; }
 
 .regional-leaflet-map .polygon-vertex-selected { border-color: #176b69; background: #d3ece6; }

@@ -16,11 +16,11 @@ const latLngs = (geometry) => L.GeoJSON.coordsToLatLngs(geometry.coordinates, 1)
 const draftGeometry = (layer) => L.polygon(layer.getLatLngs()).toGeoJSON().geometry;
 const idle = { mode: "consulta", count: 0, canUndo: false };
 
-export default function TemporaryZones({ zones, selectedId, controls, onError, onSelect }) {
+export default function TemporaryZones({ zones, selectedId, controls, active, onSelect }) {
   const map = useMap();
   const registry = useRef(null);
-  const selectZone = useEffectEvent(onSelect);
-  const notifyError = useEffectEvent(onError);
+  const selectZone = useEffectEvent((id) => { if (active) onSelect(id); });
+  const [message, notifyError] = useState("");
   const [tool, setTool] = useState(idle);
   const [snap, setSnap] = useState(false);
   const [validating, setValidating] = useState(false);
@@ -279,10 +279,28 @@ export default function TemporaryZones({ zones, selectedId, controls, onError, o
     }
   }, [zones, selectedId]);
 
-  if (!controls) return null;
+  useEffect(() => {
+    if (!active) registry.current?.stop();
+  }, [active]);
+
+  useEffect(() => {
+    if (tool.mode === "consulta" || !active) return;
+    const cancel = (event) => {
+      if (event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      registry.current.stop();
+    };
+    window.addEventListener("keydown", cancel);
+    return () => window.removeEventListener("keydown", cancel);
+  }, [tool.mode, active]);
+
+  if (!controls || !active) return null;
   const drawing = tool.mode === "dibujo";
   const editing = tool.mode === "edicion";
   return createPortal(<div className="polygon-controls" aria-label="Dibujo y edición de polígonos">
+    <div className="polygon-state" role="status">
+      {drawing ? `Dibujo · ${tool.count} ${tool.count === 1 ? "vértice" : "vértices"}` : editing ? "Edición de vértices" : "Polígonos temporales"}
+    </div>
     <div className="ws-actions">
       {tool.mode === "consulta" ? <>
         <button type="button" className="ws-button ws-secondary" onClick={() => registry.current.startDraw(snap)}>Dibujar polígono</button>
@@ -303,5 +321,6 @@ export default function TemporaryZones({ zones, selectedId, controls, onError, o
         </button>
       </>}
     </div>
+    {message && <p className="ws-error polygon-message" role="alert">{message}</p>}
   </div>, controls);
 }

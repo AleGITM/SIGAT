@@ -53,7 +53,7 @@ export default function AnalysisPanel({ user, data, zones, selection, missingZon
           const ids = event.target.checked ? [...selectionIds, item.id] : selectionIds.filter((id) => id !== item.id);
           onChangeSelection(ids);
         }} />{item.nombre}</label>
-        <button type="button" className="ws-button ws-secondary" aria-label={`Enfocar ${item.nombre}`} aria-pressed={focusZone?.id === item.id} onClick={() => onSelect(item.id)}>Enfocar</button>
+        <button type="button" className="ws-button ws-secondary" aria-label={`Encuadrar ${item.nombre}`} aria-current={focusZone?.id === item.id ? "true" : undefined} onClick={() => onSelect(item.id)}>Encuadrar</button>
         <button type="button" className="ws-button ws-secondary" aria-label={`Eliminar ${item.nombre}`} onClick={() => onRemove(item.id)}><Trash2 size={15} aria-hidden="true" /></button>
       </li>)}</ul>
     </fieldset>}

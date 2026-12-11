@@ -43,6 +43,8 @@ export default function MapViewport({ scope, selectedId, boundaries, target, tem
     if (command?.point) {
       const [longitude, latitude] = command.point;
       map.setView([latitude, longitude], 15, { animate: false });
+    } else if (command?.type === "polygon") {
+      map.fitBounds(L.geoJSON(command.geometry).getBounds(), { padding: [30, 30], maxZoom: 17, animate: false });
     } else if (previous && !command) {
       map.setView(previous.center, previous.zoom, { animate: false });
     } else {
