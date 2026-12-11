@@ -1397,3 +1397,87 @@ test("alta integrada y cobertura por proyecto usan solo recursos efectivamente a
   assert.deepEqual(await send(`/api/proyectos/${project.id}/financiamiento`, change, changeKey), first);
   await coverage("/reportes?comuna=06301&anio=2099", ["$100", "$20", "$80", "20 %"]);
 });
+
+test("una cuenta solicitada solo obtiene su rol y acceso después de la aprobación administrativa", { timeout: 90000 }, async (t) => {
+  const site = await startBrowserEnvironment(t);
+  const applicant = await openChrome(t);
+  const admin = await openChrome(t);
+  const password = site.password;
+  const pending = "cuenta-pendiente@fixtures.invalid";
+  const rejected = "cuenta-rechazada@fixtures.invalid";
+  const path = "/solicitudes-cuenta";
+  const api = async (path, { method = "GET", cookie, body } = {}) => {
+    const response = await fetch(new URL("/api" + path, site.origin), {
+      method, headers: { ...(cookie && { cookie }), ...(body && { "Content-Type": "application/json" }) },
+      ...(body && { body: JSON.stringify(body) }),
+    });
+    return { response, payload: await response.json() };
+  };
+  const signIn = (email, password) => api("/auth/login", { method: "POST", body: { email, password } });
+  const submit = (nombre, email, extra) => api(path, { method: "POST", body: { nombre, email, password, ...extra } });
+  const confirm = (id, body, cookie) => api(`${path}/${id}`, { method: "PATCH", cookie, body });
+  const credentials = async (role) => {
+    const { response } = await signIn(role + "@fixtures.invalid", password);
+    assert.equal(response.status, 200);
+    return response.headers.get("set-cookie").split(";")[0];
+  };
+
+  await applicant.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await navigate(applicant, "/login", site.origin);
+  await applicant.waitForText("Solicitar cuenta");
+  await clickText(applicant, "button", "Solicitar cuenta");
+  for (const [field, value] of Object.entries({ name: "Cuenta municipal pendiente", email: pending, password, confirmation: password })) {
+    await setField(applicant, "#request-" + field, value);
+  }
+  assert.ok(await applicant.evaluate("document.documentElement.scrollWidth <= innerWidth"));
+  await clickText(applicant, ".login-submit", "Enviar solicitud");
+  await applicant.waitForText("Solicitud recibida");
+  assert.equal(await applicant.evaluate('Boolean(document.querySelector("input[type=password]"))'), false);
+  const { response: duplicate, payload: duplicateBody } = await submit("Nombre alternativo", pending.toUpperCase());
+  const { response: existing, payload: existingBody } = await submit("Nombre alternativo", "admin@fixtures.invalid");
+  assert.equal(duplicate.status, 202);
+  assert.equal(existing.status, 202);
+  assert.deepEqual(duplicateBody, existingBody);
+  assert.equal((await submit("No autorizado", "extra@fixtures.invalid", { rol: "administrador" })).response.status, 400);
+  assert.equal((await submit("Contraseña insuficiente", "extra@fixtures.invalid", { password: "corta" })).response.status, 400);
+  assert.equal((await submit("Cuenta rechazada", rejected)).response.status, 202);
+  assert.equal((await signIn(pending, password)).response.status, 401);
+  assert.equal((await api(path)).response.status, 401);
+
+  const adminCookie = await credentials("admin");
+  const { payload: { data: rows } } = await api(path, { cookie: adminCookie });
+  assert.equal(rows.filter((row) => row.email === pending).length, 1);
+  assert.equal(rows.some((row) => row.email === "admin@fixtures.invalid"), false);
+  const row = rows.find((row) => row.email === pending);
+  assert.equal(row.nombre, "Cuenta municipal pendiente");
+  assert.deepEqual(Object.keys(row).sort(), ["creadaEn", "email", "id", "nombre"]);
+  assert.equal((await confirm(row.id, { aprobada: true, rol: "consultor" })).response.status, 401);
+  for (const role of ["funcionario", "consultor"]) {
+    const cookie = await credentials(role);
+    assert.equal((await api(path, { cookie })).response.status, 403);
+    assert.equal((await confirm(row.id, { aprobada: true, rol: "consultor" }, cookie)).response.status, 403);
+  }
+  assert.equal((await confirm(row.id, { aprobada: true, rol: "funcionario" }, adminCookie)).response.status, 400);
+  assert.equal((await confirm(row.id, { aprobada: true, rol: "funcionario", comunaId: "99999" }, adminCookie)).response.status, 422);
+
+  await logIn(admin, "admin", "/gestion/usuarios", site);
+  await admin.waitForText("Cuenta municipal pendiente");
+  await admin.evaluate('document.querySelector(\'[aria-label="Aprobar cuenta de Cuenta municipal pendiente"]\').click()');
+  await admin.waitForText("Aprobar solicitud de cuenta");
+  await setField(admin, "dialog select", "funcionario");
+  await setField(admin, 'dialog select[name="comuna"]', "06301");
+  await clickText(admin, "dialog button", "Confirmar aprobación");
+  await admin.waitForText("Cuenta aprobada.");
+  await admin.evaluate('document.querySelector(\'[aria-label="Rechazar cuenta de Cuenta rechazada"]\').click()');
+  await admin.waitForText("Rechazar solicitud de cuenta");
+  await clickText(admin, "dialog button", "Confirmar rechazo");
+  await admin.waitForText("Solicitud rechazada.");
+  const { response: approved, payload: approvedBody } = await signIn(pending, password);
+  assert.equal(approved.status, 200);
+  assert.equal(approvedBody.data.user.role, "funcionario");
+  assert.equal(approvedBody.data.user.comunaId, "06301");
+  assert.equal((await signIn(rejected, password)).response.status, 401);
+  assert.equal((await confirm(row.id, { aprobada: false }, adminCookie)).response.status, 409);
+  assert.equal((await confirm(row.id, { aprobada: true, rol: "funcionario", comunaId: "06301" }, adminCookie)).response.status, 200);
+  assert.equal((await api(path, { cookie: adminCookie })).payload.data.some((request) => [pending, rejected].includes(request.email)), false);
+});

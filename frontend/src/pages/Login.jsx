@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Eye, EyeOff, MapPin, ArrowRight } from "lucide-react";
+import AccountRequestForm from "../components/AccountRequestForm";
 import LocalDevelopmentAccounts from "../components/LocalDevelopmentAccounts";
 import { useAuth } from "../context/useAuth";
 import "./Login.css";
@@ -20,6 +21,7 @@ export default function Login() {
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [requesting, setRequesting] = useState(false);
   function go(path) {
     navigate(path, { replace: true });
   }
@@ -47,29 +49,35 @@ export default function Login() {
         <div><strong>SIGAT</strong><span>Gestión y análisis territorial</span></div>
       </header>
       <section className="login-card" aria-labelledby="login-title">
-        <h1 id="login-title">Iniciar sesión</h1>
-        {sessionEnded && <p role="status">La sesión terminó. Vuelve a iniciar sesión para continuar.</p>}
-        <form onSubmit={submit} noValidate aria-busy={busy}>
-          <label htmlFor="login-email">Correo electrónico</label>
-          <input id="login-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)}
-            autoComplete="username" required disabled={busy} aria-describedby={error ? "login-error" : undefined} />
-          <label htmlFor="login-password">Contraseña</label>
-          <div className="login-password">
-            <input id="login-password" type={visible ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)}
-              autoComplete="current-password" required disabled={busy} aria-describedby={error ? "login-error" : undefined} />
-            <button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
-              aria-pressed={visible}>{visible ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}</button>
+        {requesting ? <AccountRequestForm onBack={() => setRequesting(false)} /> : <>
+          <h1 id="login-title">Iniciar sesión</h1>
+          {sessionEnded && <p role="status">La sesión terminó. Vuelve a iniciar sesión para continuar.</p>}
+          <form onSubmit={submit} noValidate aria-busy={busy}>
+            <label htmlFor="login-email">Correo electrónico</label>
+            <input id="login-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)}
+              autoComplete="username" required disabled={busy} aria-describedby={error ? "login-error" : undefined} />
+            <label htmlFor="login-password">Contraseña</label>
+            <div className="login-password">
+              <input id="login-password" type={visible ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)}
+                autoComplete="current-password" required disabled={busy} aria-describedby={error ? "login-error" : undefined} />
+              <button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
+                aria-pressed={visible}>{visible ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}</button>
+            </div>
+            {error && <p id="login-error" className="login-error" role="alert">{error}</p>}
+            <button className="login-submit" type="submit" disabled={busy}>{busy ? "Procesando…" : "Iniciar sesión"}<ArrowRight size={17} aria-hidden="true" /></button>
+          </form>
+          {import.meta.env.DEV && <LocalDevelopmentAccounts disabled={busy} onSelect={(account) => {
+            setEmail(account.email);
+            setPassword(account.password);
+            setVisible(false);
+            setError("");
+          }} />}
+          <div className="login-links">
+            <button className="login-guest" type="button" onClick={() => { setPassword(""); setError(""); setRequesting(true); }}
+              disabled={busy}>Solicitar cuenta</button>
+            <button className="login-guest" type="button" onClick={() => go("/")} disabled={busy}>Continuar como invitado</button>
           </div>
-          {error && <p id="login-error" className="login-error" role="alert">{error}</p>}
-          <button className="login-submit" type="submit" disabled={busy}>{busy ? "Procesando…" : "Iniciar sesión"}<ArrowRight size={17} aria-hidden="true" /></button>
-        </form>
-        {import.meta.env.DEV && <LocalDevelopmentAccounts disabled={busy} onSelect={(account) => {
-          setEmail(account.email);
-          setPassword(account.password);
-          setVisible(false);
-          setError("");
-        }} />}
-        <button className="login-guest" type="button" onClick={() => go("/")} disabled={busy}>Continuar como invitado</button>
+        </>}
       </section>
     </div>
   </main>;
