@@ -1,6 +1,8 @@
 const { HttpError } = require("./http");
 
-function createLoginLimit({ now = Date.now, windowMs = 15 * 60 * 1000, byAccount = 10, byAddress = 50, capacity = 20_000 } = {}) {
+function createLoginLimit({ now = Date.now, windowMs = 15 * 60 * 1000, byAccount = 10, byAddress = 50, capacity = 20_000,
+  code = "LOGIN_LIMIT", message = "Demasiados intentos de inicio de sesión. Intenta más tarde.",
+} = {}) {
   const attempts = new Map();
   let nextSweep = 0;
   return (req, res, next) => {
@@ -25,7 +27,7 @@ function createLoginLimit({ now = Date.now, windowMs = 15 * 60 * 1000, byAccount
     if (blocked.length || attempts.size + newKeys > capacity) {
       const waitUntil = blocked.length ? Math.max(...blocked.map(({ entry }) => entry.until)) : nextSweep;
       res.set("Retry-After", String(Math.max(1, Math.ceil((waitUntil - time) / 1000))));
-      return next(new HttpError(429, "LOGIN_LIMIT", "Demasiados intentos de inicio de sesión. Intenta más tarde."));
+      return next(new HttpError(429, code, message));
     }
     for (const { key, entry } of counters) attempts.set(key, { ...entry, count: entry.count + 1 });
     next();
