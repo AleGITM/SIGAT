@@ -623,6 +623,7 @@ test("consultor reporta, funcionario ve un resumen comunal y administración res
 
   await logIn(admin, "admin", `/gestion/solicitudes?detalle=${id}`);
   await admin.waitForText("Antecedente reservado del consultor.");
+  await clickText(admin, ".ws-advanced-filters summary", "Filtros avanzados");
   await admin.waitForText("Rol del solicitante");
   await clickText(admin, "button", "Aprobar");
   await setField(admin, "dialog textarea", "Revisión confirmada con los antecedentes de prueba.");

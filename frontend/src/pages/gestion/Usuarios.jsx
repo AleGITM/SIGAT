@@ -7,7 +7,7 @@ import { Badge, DataTable, FilteredEmpty, Dialog, Filters, ModuleHeader } from "
 import { municipalityName } from "../../data/territory";
 
 const permissionLabels = {
-  VIEW_PUBLIC: "Consultar información pública", VIEW_REPORTS: "Consultar reportes", ADVANCED_FILTERS: "Filtros avanzados",
+  VIEW_PUBLIC: "Consultar información pública", VIEW_REPORTS: "Consultar reportes",
   VIEW_REQUESTS: "Consultar solicitudes", REPORT_INCONSISTENCY: "Reportar inconsistencias",
   VIEW_HISTORY: "Consultar historial oficial", REVIEW_REQUESTS: "Resolver solicitudes y definir prioridades",
   CREATE_RESOURCE: "Registrar recursos", EDIT_RESOURCE: "Editar recursos", DELETE_RESOURCE: "Solicitar cancelación de recursos",
@@ -46,7 +46,8 @@ export default function Usuarios() {
     <p className="ws-note">La creación, desactivación de cuentas y asignación de roles se gestionan fuera de este listado.</p>
     {selected && <Dialog title={`Permisos de ${selected.nombre}`} onClose={() => setSelected(null)}>
       <p className="ws-note">{ROLE_LABELS[selected.role]} · {municipalityName(selected.comunaId)}</p>
-      <ul className="ws-permissions">{Object.entries(PERMISSIONS).map(([key, permission]) => <li key={permission}><span>{permissionLabels[key]}</span><strong>{hasPermission(selected, permission) ? "Permitido" : "Sin permiso"}</strong></li>)}</ul>
+      <ul className="ws-permissions">{Object.entries(permissionLabels).map(([key, label]) => <li key={key}><span>{label}</span><strong>{hasPermission(selected, PERMISSIONS[key]) ? "Permitido" : "Sin permiso"}</strong></li>)}</ul>
+      <p className="ws-note">Los filtros de consulta están disponibles para todos los perfiles. En Solicitudes, solo administración puede filtrar por solicitante y rol.</p>
       {selected.role === "funcionario" && <p className="ws-note">La consulta es regional. Las modificaciones de recursos y proyectos se restringen a su comuna asignada; no puede aprobar solicitudes de cancelación.</p>}
       <button type="button" className="ws-button ws-secondary" onClick={() => setSelected(null)}>Cerrar permisos</button>
     </Dialog>}
