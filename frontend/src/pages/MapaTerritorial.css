@@ -105,3 +105,8 @@
 .territorial-workspace .geo-source { display: block; margin-block: 0.5rem; }
 .territorial-workspace .geo-picking,
 .territorial-workspace .geo-picking .leaflet-interactive { cursor: crosshair; }
+
+.polygon-controls { padding: .65rem; border: 1px solid var(--sigat-border); border-radius: .6rem; background: white; margin-bottom: .5rem; }
+.territorial-workspace .polygon-snap { display: inline-flex; flex-direction: row; align-items: center; gap: .4rem; min-height: 34px; }
+
+.regional-leaflet-map .polygon-vertex-selected { border-color: #176b69; background: #d3ece6; }

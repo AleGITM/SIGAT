@@ -1484,7 +1484,7 @@ test("una cuenta solicitada solo obtiene su rol y acceso después de la aprobaci
 
 async function polygonMap(browser, { touch = false } = {}) {
   await navigate(browser, "/mapa?modo=analizar");
-  await waitFor(() => browser.evaluate('Boolean(document.querySelector(".leaflet-pm-icon-polygon"))'), "No apareció el dibujo");
+  await waitFor(() => browser.evaluate('Boolean(document.querySelector(".polygon-controls button"))'), "No apareció el dibujo");
   const zones = () => browser.evaluate('JSON.parse(sessionStorage.getItem("sigat.temporary-territories.v1") || \'{"zones":[]}\').zones');
   const clickPoint = async (x, y) => {
     const point = await browser.evaluate(`(() => {
@@ -1502,8 +1502,8 @@ async function polygonMap(browser, { touch = false } = {}) {
     await browser.send("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button: "left", clickCount: 1 });
     await browser.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button: "left", clickCount: 1 });
   };
-  const start = () => browser.evaluate('document.querySelector(".leaflet-pm-icon-polygon").closest("a").click()');
-  const finish = () => clickText(browser, ".leaflet-pm-actions-container a", "Finalizar");
+  const start = () => clickText(browser, ".polygon-controls button", "Dibujar polígono");
+  const finish = () => clickText(browser, ".polygon-controls button", "Finalizar dibujo");
   async function draw(points) {
     const before = (await zones()).length;
     await start();
@@ -1554,4 +1554,45 @@ test("el dibujo admite polígonos contenidos, superpuestos e independientes", { 
   await browser.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: after.dragX + 54, y: after.dragY, button: "left", clickCount: 1 });
   await waitFor(async () => Math.abs((await extent()).x - after.x) > 25, "El mapa no se desplazó durante el dibujo");
   assert.ok(await browser.evaluate('document.querySelector(".regional-leaflet-map").classList.contains("geoman-draw-cursor")'));
+});
+
+test("la edición conserva el original hasta confirmar y permite deshacer nodos", { timeout: 60000 }, async (t) => {
+  const browser = await openChrome(t);
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  const map = await polygonMap(browser);
+  const original = await map.draw([[.37,.41],[.53,.42],[.49,.56]]);
+  const control = (label) => clickText(browser, ".polygon-controls button", label);
+  const mid = ".marker-icon-middle";
+  const vertices = () => browser.evaluate('document.querySelectorAll(".marker-icon:not(.marker-icon-middle)").length');
+  await control("Editar polígono enfocado");
+  await waitFor(() => vertices().then((n) => n === 3), "No aparecieron los vértices");
+  await browser.evaluate(`document.querySelector("${mid}").click()`);
+  await waitFor(() => vertices().then((n) => n === 4), "No se insertó un vértice");
+  assert.deepEqual(await map.zones(), [original]);
+  await browser.evaluate('document.querySelector(".marker-icon:not(.marker-icon-middle)").click()');
+  await control("Quitar vértice seleccionado");
+  await waitFor(() => vertices().then((n) => n === 3), "No se eliminó el vértice seleccionado");
+  await control("Deshacer cambio");
+  await waitFor(() => vertices().then((n) => n === 4), "No se recuperó el vértice eliminado");
+  await control("Deshacer cambio");
+  await waitFor(() => vertices().then((n) => n === 3), "No se deshizo la inserción");
+  await browser.evaluate(`document.querySelector("${mid}").click()`);
+  await control("Cancelar edición");
+  assert.deepEqual(await map.zones(), [original]);
+  await control("Editar polígono enfocado");
+  await browser.evaluate(`document.querySelector("${mid}").click()`);
+  await control("Confirmar edición");
+  await waitFor(async () => (await map.zones())[0].geometry.coordinates[0].length === 5, "No se guardó el vértice insertado");
+  await browser.evaluate('document.querySelector(".polygon-snap input").click()');
+  assert.equal(await browser.evaluate('document.querySelector(".polygon-snap input").checked'), true);
+});
+
+test("ajustar vértices aproxima el clic al nodo vecino", { timeout: 45000 }, async (t) => {
+  const browser = await openChrome(t);
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  const map = await polygonMap(browser);
+  const original = await map.draw([[.37,.41],[.53,.42],[.49,.56]]);
+  await browser.evaluate('document.querySelector(".polygon-snap input").click()');
+  const fitted = await map.draw([[.374,.414],[.56,.45],[.52,.6]]);
+  assert.deepEqual(fitted.geometry.coordinates[0][0], original.geometry.coordinates[0][0]);
 });

@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
 import "@geoman-io/leaflet-geoman-free";
@@ -11,49 +12,38 @@ const zoneStyle = { color: "#965d22", weight: 2, fillColor: "#e8a45a", fillOpaci
 const selectedStyle = { color: "#894214", weight: 4, fillColor: "#e8a45a", fillOpacity: 0.33 };
 const polygonOptions = { ...zoneStyle, pmIgnore: false, bubblingMouseEvents: false };
 const latLngs = (geometry) => L.GeoJSON.coordsToLatLngs(geometry.coordinates, 1);
+const draftGeometry = (layer) => L.polygon(layer.getLatLngs()).toGeoJSON().geometry;
+const idle = { mode: "consulta", count: 0, canUndo: false };
 
-export default function TemporaryZones({ zones, selectedId, onError, onSelect, onRemove }) {
+export default function TemporaryZones({ zones, selectedId, controls, onError, onSelect }) {
   const map = useMap();
   const registry = useRef(null);
   const selectZone = useEffectEvent(onSelect);
-  const removeZone = useEffectEvent(onRemove);
   const notifyError = useEffectEvent(onError);
-  const hasZones = zones.length > 0;
+  const [tool, setTool] = useState(idle);
+  const [snap, setSnap] = useState(false);
+  const selected = zones.find(({ id }) => id === selectedId);
 
   useEffect(() => {
     const group = L.featureGroup().addTo(map);
     const layers = new Map();
-    let drawing = false;
+    let draft = null;
+    let drawSnapping = false;
+    let edit = null;
+    map.pm.setLang("es");
+    map.pm.setGlobalOptions({ layerGroup: group, allowSelfIntersection: false, pathOptions: polygonOptions });
+
     function setDrawing(active) {
-      drawing = active;
       layers.forEach(({ layer }) => { layer.options.bubblingMouseEvents = active; });
     }
-    const drawStart = () => setDrawing(true);
-    const drawEnd = () => setDrawing(false);
-    map.pm.setLang("es");
-    map.pm.setGlobalOptions({ layerGroup: group, allowSelfIntersection: false, snappable: false, pathOptions: polygonOptions });
 
-    function add(zone, layer = L.polygon(latLngs(zone.geometry), polygonOptions)) {
-      L.Util.setOptions(layer, { ...polygonOptions, bubblingMouseEvents: drawing });
-      L.PM.reInitLayer(layer);
+    function add(zone) {
+      const layer = L.polygon(latLngs(zone.geometry), polygonOptions);
+      layer.options.bubblingMouseEvents = Boolean(draft);
       const entry = { layer, geometry: zone.geometry };
-      const edited = () => {
-        try {
-          analysisStore.update(zone.id, layer.toGeoJSON().geometry);
-          entry.geometry = analysisStore.getSnapshot().zones.find(({ id }) => id === zone.id)?.geometry;
-          notifyError("");
-        } catch (error) {
-          layer.setLatLngs(latLngs(entry.geometry));
-          notifyError(error.message);
-        }
-      };
-      const select = () => {
-        if (!map.pm.globalEditModeEnabled() && !map.pm.globalRemovalModeEnabled() && !map.pm.globalDrawModeEnabled()) selectZone(zone.id);
-      };
-      layer.on("pm:edit", edited);
+      const select = () => { if (!draft && !edit) selectZone(zone.id); };
       layer.on("click", select);
       entry.dispose = () => {
-        layer.off("pm:edit", edited);
         layer.off("click", select);
         group.removeLayer(layer);
         layers.delete(zone.id);
@@ -63,44 +53,144 @@ export default function TemporaryZones({ zones, selectedId, onError, onSelect, o
       return entry;
     }
 
-    const create = ({ layer, shape }) => {
+    function updateDrawing() {
+      setTool({ mode: "dibujo", count: draft.getLatLngs().length, canUndo: draft.getLatLngs().length > 0 });
+    }
+    const drawStart = ({ workingLayer }) => {
+      draft = workingLayer;
+      setDrawing(true);
+      draft.on("pm:vertexadded pm:vertexremoved", updateDrawing);
+      updateDrawing();
+    };
+    const drawEnd = () => {
+      draft?.off("pm:vertexadded pm:vertexremoved", updateDrawing);
+      draft = null;
+      setDrawing(false);
+      setTool(idle);
+    };
+    function saveDrawing(geometry) {
       try {
-        if (shape !== "Polygon") return;
-        const zone = analysisStore.add(layer.toGeoJSON().geometry);
-        add(zone, layer);
+        const zone = analysisStore.add(geometry);
+        add(zone);
+        stop();
         selectZone(zone.id);
-        notifyError("");
       } catch (error) {
         notifyError(error.message);
-      } finally {
-        if (![...layers.values()].some((entry) => entry.layer === layer)) {
-          group.removeLayer(layer);
-          map.removeLayer(layer);
-        }
       }
-    };
-    const remove = ({ layer }) => {
-      const entry = [...layers].find(([, item]) => item.layer === layer);
-      if (!entry) return;
-      const [id, item] = entry;
-      if (removeZone(id)) item.dispose();
-      else if (!map.hasLayer(layer)) { group.removeLayer(layer); group.addLayer(layer); }
+    }
+    const create = ({ layer }) => {
+      const geometry = layer.toGeoJSON().geometry;
+      group.removeLayer(layer);
+      map.removeLayer(layer);
+      if (draft) saveDrawing(geometry);
     };
 
-    registry.current = { layers, add };
+    function clearVertex() {
+      edit.vertex?.getElement()?.classList.remove("polygon-vertex-selected");
+      edit.vertex = null;
+    }
+
+    function selectVertex({ markerEvent }) {
+      clearVertex();
+      const marker = markerEvent.target;
+      const point = marker.getLatLng();
+      const ring = edit.layer.getLatLngs().find((vertices) => vertices.some((vertex) => vertex.equals(point)));
+      edit.vertex = marker;
+      marker.getElement()?.classList.add("polygon-vertex-selected");
+      setTool({ mode: "edicion", canUndo: edit.history.length > 1, canRemove: (ring?.length ?? 0) > 3 });
+    }
+
+    function updateEdit() {
+      clearVertex();
+      const geometry = edit.layer.toGeoJSON().geometry;
+      if (JSON.stringify(geometry) === JSON.stringify(edit.history.at(-1))) return;
+      edit.history.push(geometry);
+      setTool({ mode: "edicion", canUndo: true });
+      notifyError("");
+    }
+
+    function stop(restore = true) {
+      if (draft) map.pm.disableDraw();
+      if (edit) {
+        const { layer, history } = edit;
+        clearVertex();
+        layer.off("pm:edit", updateEdit);
+        layer.off("pm:vertexclick", selectVertex);
+        layer.pm.disable();
+        if (restore) layer.setLatLngs(latLngs(history[0]));
+        edit = null;
+      }
+      setTool(idle);
+      notifyError("");
+    }
+
+    registry.current = {
+      layers, add, stop,
+      startDraw(snappable) {
+        stop();
+        drawSnapping = snappable;
+        map.pm.enableDraw("Polygon", { snappable, tooltips: false, continueDrawing: false });
+      },
+      startEdit(id, snappable) {
+        const entry = layers.get(id);
+        if (!entry) return;
+        stop();
+        edit = { id, layer: entry.layer, history: [entry.geometry], options: {
+          snappable, allowSelfIntersection: false, removeLayerBelowMinVertexCount: false,
+        } };
+        edit.layer.on("pm:edit", updateEdit);
+        edit.layer.on("pm:vertexclick", selectVertex);
+        edit.layer.pm.enable(edit.options);
+        setTool({ mode: "edicion", canUndo: false });
+      },
+      removeVertex() {
+        edit?.vertex?.fire("contextmenu");
+      },
+      undo() {
+        if (draft) {
+          if (draft.getLatLngs().length === 1) {
+            map.pm.disableDraw();
+            map.pm.enableDraw("Polygon", { snappable: drawSnapping, tooltips: false, continueDrawing: false });
+          } else {
+            // Geoman usa este método en su propia acción «Eliminar último vértice».
+            map.pm.Draw.Polygon._removeLastVertex();
+          }
+          return;
+        }
+        if (!edit || edit.history.length < 2) return;
+        clearVertex();
+        edit.history.pop();
+        edit.layer.pm.disable();
+        edit.layer.setLatLngs(latLngs(edit.history.at(-1)));
+        edit.layer.pm.enable(edit.options);
+        setTool({ mode: "edicion", canUndo: edit.history.length > 1 });
+        notifyError("");
+      },
+      finish() {
+        if (draft) {
+          saveDrawing(draftGeometry(draft));
+          return;
+        }
+        if (!edit) return;
+        try {
+          analysisStore.update(edit.id, edit.layer.toGeoJSON().geometry);
+          stop(false);
+        } catch (error) { notifyError(error.message); }
+      },
+      remove(id) {
+        if (edit?.id === id) stop();
+        layers.get(id)?.dispose();
+      },
+    };
     map.on("pm:drawstart", drawStart);
     map.on("pm:drawend", drawEnd);
     map.on("pm:create", create);
-    map.on("pm:remove", remove);
     return () => {
-      if (map.pm.globalDrawModeEnabled()) map.pm.disableDraw();
-      if (map.pm.globalEditModeEnabled()) map.pm.disableGlobalEditMode();
-      if (map.pm.globalRemovalModeEnabled()) map.pm.disableGlobalRemovalMode();
-      map.pm.removeControls();
       map.off("pm:drawstart", drawStart);
       map.off("pm:drawend", drawEnd);
       map.off("pm:create", create);
-      map.off("pm:remove", remove);
+      if (draft) map.pm.disableDraw();
+      if (edit) edit.layer.pm.disable();
       layers.forEach(({ dispose }) => dispose());
       map.removeLayer(group);
       registry.current = null;
@@ -108,9 +198,9 @@ export default function TemporaryZones({ zones, selectedId, onError, onSelect, o
   }, [map]);
 
   useEffect(() => {
-    const { layers, add } = registry.current;
+    const { layers, add, remove } = registry.current;
     const remaining = new Set(zones.map(({ id }) => id));
-    layers.forEach((entry, id) => { if (!remaining.has(id)) entry.dispose(); });
+    layers.forEach((_entry, id) => { if (!remaining.has(id)) remove(id); });
     for (const zone of zones) {
       const entry = layers.get(zone.id) ?? add(zone);
       if (entry.geometry !== zone.geometry) {
@@ -122,21 +212,29 @@ export default function TemporaryZones({ zones, selectedId, onError, onSelect, o
     }
   }, [zones, selectedId]);
 
-  useEffect(() => {
-    map.pm.addControls({
-      position: "topright", drawPolygon: true, editMode: hasZones, removalMode: hasZones,
-      drawMarker: false, drawCircle: false, drawCircleMarker: false, drawPolyline: false,
-      drawRectangle: false, drawText: false, cutPolygon: false, rotateMode: false, dragMode: false,
-    });
-    const toolbar = map.getContainer().querySelectorAll(".leaflet-pm-toolbar [role='button']");
-    for (const button of toolbar) {
-      const title = button.parentElement?.getAttribute("title");
-      if (title && !button.hasAttribute("aria-label")) button.setAttribute("aria-label", title);
-    }
-    if (!hasZones) {
-      if (map.pm.globalEditModeEnabled()) map.pm.disableGlobalEditMode();
-      if (map.pm.globalRemovalModeEnabled()) map.pm.disableGlobalRemovalMode();
-    }
-  }, [map, hasZones]);
-  return null;
+  if (!controls) return null;
+  const drawing = tool.mode === "dibujo";
+  const editing = tool.mode === "edicion";
+  return createPortal(<div className="polygon-controls" aria-label="Dibujo y edición de polígonos">
+    <div className="ws-actions">
+      {tool.mode === "consulta" ? <>
+        <button type="button" className="ws-button ws-secondary" onClick={() => registry.current.startDraw(snap)}>Dibujar polígono</button>
+        <button type="button" className="ws-button ws-secondary" disabled={!selected}
+          onClick={() => registry.current.startEdit(selected.id, snap)}>Editar polígono enfocado</button>
+        <label className="polygon-snap"><input type="checkbox" checked={snap} onChange={(event) => setSnap(event.target.checked)} /> Ajustar vértices</label>
+      </> : <>
+        <button type="button" className="ws-button" disabled={drawing && tool.count < 3} onClick={() => registry.current.finish()}>
+          {editing ? "Confirmar edición" : "Finalizar dibujo"}
+        </button>
+        <button type="button" className="ws-button ws-secondary" disabled={!tool.canUndo} onClick={() => registry.current.undo()}>
+          {editing ? "Deshacer cambio" : "Quitar último vértice"}
+        </button>
+        {editing && <button type="button" className="ws-button ws-secondary" disabled={!tool.canRemove}
+          onClick={() => registry.current.removeVertex()}>Quitar vértice seleccionado</button>}
+        <button type="button" className="ws-button ws-secondary" onClick={() => registry.current.stop()}>
+          {editing ? "Cancelar edición" : "Cancelar dibujo"}
+        </button>
+      </>}
+    </div>
+  </div>, controls);
 }
