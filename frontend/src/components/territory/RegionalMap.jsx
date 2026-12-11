@@ -5,6 +5,7 @@ import L from "leaflet";
 import { getMunicipalBuildingPoint, regionBounds } from "../../data/territory";
 import { geometryBounds, regionMinZoom } from "../../utils/geometry";
 import { loadBoundaries } from "./territoryBoundaries";
+import RegionalDistricts from "./RegionalDistricts";
 import MapViewport from "./MapViewport";
 import TemporaryZones from "./TemporaryZones";
 import "leaflet/dist/leaflet.css";
@@ -46,7 +47,7 @@ function Boundaries({ data, selectedId, onSelect, interactive }) {
     return () => disposers.forEach((dispose) => dispose());
   }, [data, interactive]);
   return <GeoJSON ref={ref} data={data} pmIgnore snapIgnore
-    style={(feature) => ({ color: feature.properties.codigo === selectedId ? "#176b69" : "#718da2", weight: feature.properties.codigo === selectedId ? 2.5 : 1, fillColor: "#176b69", fillOpacity: feature.properties.codigo === selectedId ? 0.15 : 0.035 })}
+    style={(feature) => ({ className: feature.properties.codigo === selectedId ? "territorial-commune-selected" : "territorial-commune", color: feature.properties.codigo === selectedId ? "#176b69" : "#718da2", weight: feature.properties.codigo === selectedId ? 3.5 : 1, fillColor: "#176b69", fillOpacity: feature.properties.codigo === selectedId ? 0.18 : 0.035 })}
     onEachFeature={(feature, layer) => { layer.options.pmIgnore = true; layer.options.snapIgnore = true; layer.bindTooltip(feature.properties.nombre, { sticky: true }); }} />;
 }
 
@@ -98,7 +99,7 @@ function MapPointPicker({ onPick }) {
   return null;
 }
 
-export default function RegionalMap({ municipalities, selectedId, scope, target, onSelect, mode, locatedRecords, areas, zones, selectedZoneId, polygonToolsActive, comparisonColors, onSelectZone, polygonSession, onUpdateSaved, onSavedEditChange, onPick, toolOverlay, financialResult }) {
+export default function RegionalMap({ municipalities, selectedId, scope, target, onSelect, districts, selectedDistrictId, onSelectDistrict, mode, locatedRecords, areas, zones, selectedZoneId, polygonToolsActive, comparisonColors, onSelectZone, polygonSession, onUpdateSaved, onSavedEditChange, onPick, toolOverlay, financialResult }) {
   const [boundaries, setBoundaries] = useState(null);
   const [polygonControls, setPolygonControls] = useState(null);
   const [error, setError] = useState(false);
@@ -120,7 +121,8 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
         attribution={'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · SUBDERE / SMA'}
         eventHandlers={{ tileerror: () => setTileError(true) }} />
       <RegionConstraints boundaries={boundaries} />
-      {boundaries && <Boundaries data={boundaries} selectedId={mode === "explorar" ? selectedId : null} onSelect={onSelect} interactive={mode === "explorar"} />}
+      {boundaries && <Boundaries data={boundaries} selectedId={selectedId} onSelect={onSelect} interactive={mode === "explorar"} />}
+      <RegionalDistricts districts={districts} selectedId={selectedDistrictId} onSelect={mode === "explorar" ? onSelectDistrict : undefined} />
       {mode === "explorar" && municipalities.map((municipality) => {
         const point = getMunicipalBuildingPoint(municipality);
         return point && <Marker key={municipality.id} position={[point[1], point[0]]} icon={municipalityIcon(municipality)} title={municipality.municipalidad} alt={municipality.municipalidad} keyboard riseOnHover pmIgnore snapIgnore eventHandlers={{ click: () => { onSelect(municipality.id); } }}><Tooltip>{municipality.municipalidad}</Tooltip></Marker>;
@@ -152,7 +154,7 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
           <Tooltip>{toolOverlay.points.length === 1 ? "Punto consultado" : index === 0 ? "Punto inicial" : "Punto final"}</Tooltip>
         </CircleMarker>)}
       <MapPointPicker onPick={onPick} />
-      <MapViewport scope={scope} selectedId={mode === "explorar" ? selectedId : null} boundaries={boundaries} target={target} temporaryTarget={toolOverlay?.target} />
+      <MapViewport scope={scope} selectedId={selectedId} boundaries={boundaries} target={target} temporaryTarget={toolOverlay?.target} />
     </MapContainer>
     {error && <p className="map-status" role="status">Límites comunales no disponibles. <button type="button" onClick={() => { setError(false); setAttempt(attempt + 1); }}>Reintentar límites</button></p>}
     {tileError && <p className="map-status" role="status">No se pudo cargar parte del mapa base de OpenStreetMap.</p>}

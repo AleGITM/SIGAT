@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Building2, Layers2, Maximize2, ScanLine } from "lucide-react";
-import { getMunicipalBuildingPoint, getRecordPoint, regionBounds } from "../data/territory";
+import { communeName, getMunicipalBuildingPoint, getRecordPoint, regionBounds } from "../data/territory";
+import useDistricts from "../hooks/useDistricts";
 import useMunicipalities from "../hooks/useMunicipalities";
 import useRouteFilters from "../hooks/useRouteFilters";
 import { analysisStore, resolveAnalysisZone, resolveSpatialZones, readSpatialFilters } from "../services/analysisStore";
@@ -60,6 +61,11 @@ export default function MapaTerritorial() {
   const pickerRef = useRef(null);
   const previousSelection = useRef(null);
   const selectedCut = params.get("municipio") || null;
+  const districtId = params.get("distrito");
+  const [showDistricts, setShowDistricts] = useState(Boolean(districtId));
+  const districtData = useDistricts(showDistricts ? selectedCut : null, "2024", true);
+  const districts = districtData.districts;
+  const selectedDistrict = districts.find(({ codigo }) => codigo === districtId);
   useEffect(() => {
     const previous = previousSelection.current;
     previousSelection.current = selectedCut;
@@ -99,7 +105,9 @@ export default function MapaTerritorial() {
     const point = linked && getRecordPoint(linked);
     return point ? { scope, point, record: { ...linked, kind: linkedKind }, type: "point" } : null;
   }, [linked, linkedKind, scope]);
-  const activeTarget = target?.scope === scope ? target : linkedTarget;
+  const districtTarget = useMemo(() => selectedDistrict
+    ? { scope, type: "polygon", geometry: selectedDistrict.geometry } : null, [scope, selectedDistrict]);
+  const activeTarget = target?.scope === scope ? target : districtTarget ?? linkedTarget;
   const records = territorialRecords(data, { includeCancelled: mode === "explorar" });
   const locatedRecords = mode === "analizar" ? records.flatMap((record) => {
     const point = getRecordPoint(record);
@@ -108,14 +116,18 @@ export default function MapaTerritorial() {
   const markerAreas = new Set(locatedRecords.map(({ record }) => record.categoria_id));
   const areasOnMap = data.areas.filter((area) => markerAreas.has(area.id));
   const visible = municipalities.filter((item) => normalizeText(`${item.nombre} ${item.municipalidad} ${item.id} ${(item.aliases ?? []).join(" ")}`).includes(normalizeText(params.get("buscar"))) && (!params.get("provincia") || item.provincia === params.get("provincia")));
-  const municipalityFilters = { pestana: null, area: null, estado: null, anio: null, tipoRegistro: null, registro: null };
+  const municipalityFilters = { pestana: null, area: null, estado: null, anio: null, tipoRegistro: null, registro: null, distrito: null };
   const select = (id) => {
     if ((id || null) === selectedCut) return;
-    setTarget(id ? { scope: id, type: "municipality" } : null);
+    setTarget(id ? { scope: mode === "analizar" ? scope : id, type: "municipality" } : null);
     setFilters({ ...municipalityFilters, municipio: id }, {
       replace: Boolean(selectedCut) || !id,
       state: id && (location.state?.fromCatalog || !selectedCut) ? { fromCatalog: true } : null,
     });
+  };
+  const selectDistrict = (district) => {
+    setTarget(district ? { scope, type: "polygon", geometry: district.geometry } : { scope, type: "municipality" });
+    setFilter("distrito", district?.codigo ?? null);
   };
   const retryDetail = () => {
     detail.retry();
@@ -256,13 +268,15 @@ export default function MapaTerritorial() {
       </div>
       <div className="map-toolbar-actions">
         <button className="ws-button ws-secondary" type="button" onClick={showRegion}><Maximize2 size={15} aria-hidden="true" />Ver región completa</button>
+        <button type="button" className="ws-button ws-secondary map-layer-toggle" aria-pressed={showDistricts}
+          onClick={() => setShowDistricts((visible) => !visible)}>Distritos 2024</button>
         <Link className="ws-button ws-secondary" to={selectedCut ? `/zonas?comuna=${encodeURIComponent(selectedCut)}` : "/zonas"}>Explorar distritos</Link>
       </div>
     </div>
     <div className={comparing ? "territorial-layout territorial-layout-comparison" : "territorial-layout"}>
       <div className="regional-map-panel">
         <div className="regional-map-frame" ref={mapRef} tabIndex={-1} role="region" aria-label="Mapa interactivo de las comunas de O’Higgins">
-          <Suspense fallback={<div className="regional-map-loading" role="status">Cargando el mapa territorial…</div>}><RegionalMap municipalities={municipalities} selectedId={selectedCut} scope={scope} target={activeTarget} onSelect={select} mode={mode} locatedRecords={locatedRecords} areas={data.areas} zones={zones} selectedZoneId={selectedZone?.id} polygonToolsActive={!showTools} comparisonColors={comparing} onSelectZone={selectZone}
+          <Suspense fallback={<div className="regional-map-loading" role="status">Cargando el mapa territorial…</div>}><RegionalMap municipalities={municipalities} selectedId={selectedCut} scope={scope} target={activeTarget} onSelect={select} districts={showDistricts ? districts : emptyCatalog} selectedDistrictId={districtId} onSelectDistrict={selectDistrict} mode={mode} locatedRecords={locatedRecords} areas={data.areas} zones={zones} selectedZoneId={selectedZone?.id} polygonToolsActive={!showTools} comparisonColors={comparing} onSelectZone={selectZone}
             polygonSession={user?.id} onUpdateSaved={updateSavedGeometry}
             onSavedEditChange={(editing, dirty, saving) => { setEditingSaved(editing); setDirtySaved(dirty); setSavingSaved(saving); }} toolOverlay={activeOverlay} financialResult={mode === "analizar" && financialResult?.key === spatialKey ? financialResult.data : null}
             onPick={activePick && ((point) => { setMapPick(null); activePick.callback(point); })} /></Suspense>
@@ -271,6 +285,21 @@ export default function MapaTerritorial() {
         {analysisError && <p className="map-status" role="alert">{analysisError}</p>}
       </div>
       <aside className="territorial-browser" aria-label="Controles y resultados del mapa">
+        {showDistricts && <section className="map-district-panel" aria-label="Distritos censales 2024">
+          {mode === "analizar" && <label>Comuna de los distritos<select value={selectedCut ?? ""} onChange={(event) => select(event.target.value || null)}>
+            <option value="">Selecciona una comuna</option>
+            {municipalities.map(({ id, nombre }) => <option key={id} value={id}>{nombre}</option>)}
+          </select></label>}
+          {!selectedCut && mode === "explorar" && <p className="ws-note">Selecciona una comuna para ver sus distritos censales de 2024.</p>}
+          {districtData.status === "loading" && <p role="status">Cargando distritos censales…</p>}
+          {districtData.status === "error" && <p role="alert">No se pudieron cargar los distritos. <button type="button" className="ws-text-button" onClick={districtData.retry}>Reintentar</button></p>}
+          {districts.length > 0 && <label>Distrito censal de {communeName(selectedCut)}<select value={selectedDistrict?.codigo ?? ""}
+            onChange={(event) => selectDistrict(districts.find(({ codigo }) => codigo === event.target.value))}>
+            <option value="">Todos los distritos</option>
+            {districts.map(({ codigo, nombre }) => <option key={codigo} value={codigo}>{nombre} · {codigo}</option>)}
+          </select></label>}
+          {selectedDistrict && <button type="button" className="ws-button ws-secondary" onClick={() => selectDistrict(selectedDistrict)}>Encuadrar distrito</button>}
+        </section>}
         {!showTools && mode === "analizar" && user && <>
           <SavedPolygonLibrary key={`${user.id}:${sessionVersion}`} library={saved.library} user={user} zones={zones}
             action={action} setAction={setAction} refresh={saved.refresh} locked={editingSaved}

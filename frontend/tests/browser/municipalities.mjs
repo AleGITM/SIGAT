@@ -2078,3 +2078,31 @@ test("Chrome recupera, edita, compara y administra polígonos guardados sin perd
   await otherDevice.waitForText("Porcentaje de la unión que comparten");
   assert.ok(await otherDevice.evaluate("document.documentElement.scrollWidth <= innerWidth"));
 });
+
+test("Chrome muestra, selecciona y encuadra distritos oficiales sin salir del mapa", { timeout: 45000 }, async (t) => {
+  const browser = await openChrome(t);
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await browser.open("06301");
+  await browser.waitForText("Distritos 2024");
+  await clickText(browser, ".map-toolbar button", "Distritos 2024");
+  await waitFor(() => browser.evaluate('document.querySelectorAll(".map-district-panel select option").length > 2'), "No se cargaron los distritos de San Fernando");
+  const labels = () => browser.evaluate('[...document.querySelectorAll(".territorial-district-label")].map((entry) => entry.textContent.trim())');
+  assert.ok((await waitFor(async () => { const rows = await labels(); return rows.length > 1 && rows; }, "No se rotularon los distritos")).length > 1);
+  const picker = ".map-district-panel select";
+  const district = await browser.evaluate(`(() => {
+    const option = document.querySelector("${picker}").options[1];
+    return { code: option.value, name: option.label.split(" · ")[0] };
+  })()`);
+  await setField(browser, picker, district.code);
+  await browser.waitForText("Encuadrar distrito");
+  assert.ok((await labels()).includes(district.name));
+  await waitFor(() => browser.evaluate(`Boolean(document.querySelector('.territorial-district[stroke="#713c0e"]'))`), "No apareció el límite distrital destacado");
+  await clickText(browser, ".map-district-panel button", "Encuadrar distrito");
+  assert.equal(await browser.evaluate('new URLSearchParams(location.search).get("distrito")'), district.code);
+  await setField(browser, ".municipality-picker select", "06201");
+  await waitFor(() => browser.evaluate('document.querySelector(".map-district-panel label")?.textContent.includes("Pichilemu")'), "No se actualizaron los distritos de la comuna");
+  assert.equal(await browser.evaluate('new URLSearchParams(location.search).get("distrito")'), null);
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
+  assert.deepEqual(browser.exceptions, []);
+});
