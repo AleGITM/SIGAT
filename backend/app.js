@@ -9,6 +9,8 @@ const { createAuthService } = require("./services/auth.service");
 const { createUsersRepository } = require("./repositories/users.repository");
 const { createInvestmentsRepository } = require("./repositories/investments.repository");
 const { investmentsRoutes } = require("./routes/investments.routes");
+const { polygonsRoutes } = require("./routes/polygons.routes");
+const { createPolygonsRepository } = require("./repositories/polygons.repository");
 const defaultRecords = require("./repositories/records.repository");
 const healthRoutes = require("./routes/health.routes");
 const { HttpError, notFound, handleError } = require("./middleware/http");
@@ -29,6 +31,7 @@ function createApp({ config, pool, authPool, geoPool = pool, geoCancellationPool
   app.use("/api", geospatialRoutes(geoPool, geoCancellationPool));
   const auth = createAuthService({ config, users });
   if (typeof pool?.query === "function") app.use("/api", investmentsRoutes(auth, createInvestmentsRepository(pool)));
+  if (typeof pool?.query === "function") app.use("/api", polygonsRoutes(auth, createPolygonsRepository(pool)));
   app.use("/api", accountRequestsRoutes(auth, users));
   app.use("/api", businessRoutes({ auth, records }));
   app.use(notFound);

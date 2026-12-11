@@ -1790,3 +1790,66 @@ test("Mapa, Dashboard y Reportes conservan la comparación en escritorio y móvi
   await browser.waitForText("Financiamiento de los proyectos seleccionados");
   assert.match(await browser.evaluate('document.querySelector(\'[aria-label="Resultados de inversión espacial"]\').innerText'), /\$170/);
 });
+
+const polygonsPath = "/poligonos-personalizados";
+
+function polygonApi(site) {
+  async function call(path, { method = "GET", token, body } = {}) {
+    const response = await fetch(new URL("/api" + path, site.origin), {
+      method,
+      headers: { ...(token && { Authorization: `Bearer ${token}` }), ...(body && { "Content-Type": "application/json" }) },
+      ...(body && { body: JSON.stringify(body) }),
+    });
+    return { status: response.status, body: await response.json() };
+  }
+  async function login(role) {
+    const response = await call("/auth/login", { method: "POST",
+      body: { email: `${role}@fixtures.invalid`, password: site.password } });
+    assert.equal(response.status, 200);
+    return response.body.data.token;
+  }
+  return { call, login };
+}
+
+test("la API de polígonos aplica propiedad, versión y validación PostGIS", { timeout: 50000 }, async (t) => {
+  const site = await startBrowserEnvironment(t);
+  const { call, login } = polygonApi(site);
+  const [staff, reader, admin] = await Promise.all(["funcionario", "consultor", "admin"].map(login));
+  const input = { id: randomUUID(), nombre: "Zona de dos comunas", descripcion: "Cobertura regional",
+    color: "#557799", transparencia: 33, geometry: rectangle(-71.03,-34.63,-70.70,-34.14) };
+  assert.equal((await call(polygonsPath, { method: "POST", body: input })).status, 401);
+  assert.equal((await call(polygonsPath, { method: "POST", token: reader,
+    body: { ...input, propietario_id: randomUUID() } })).status, 400);
+  const first = await call(polygonsPath, { method: "POST", token: staff, body: input });
+  assert.equal(first.status, 201, JSON.stringify(first.body));
+  assert.equal(first.body.data.nombre, input.nombre);
+  assert.equal(first.body.data.version, 1);
+  assert.deepEqual((await call(polygonsPath, { method: "POST", token: staff, body: input })).body, first.body);
+  assert.equal((await call(polygonsPath, { token: reader })).body.data.length, 0);
+  assert.equal((await call(`${polygonsPath}?ids=${input.id}`, { token: reader })).body.data.length, 0);
+  const path = `${polygonsPath}/${input.id}`;
+  assert.equal((await call(path, { token: reader })).status, 404);
+  assert.equal((await call(path, { method: "PATCH", token: reader, body: { version: 1, nombre: "Ajeno" } })).status, 404);
+  assert.equal((await call(path + "?version=1", { method: "DELETE", token: reader })).status, 404);
+  assert.equal((await call(path, { token: admin })).body.data.propietario.id, first.body.data.propietario.id);
+  const measured = await spatialPost(site, "/territorio/superficie", [first.body.data.geometry]);
+  assert.ok(measured.comunas.length > 1 && measured.distritos.length > 1);
+  const invalid = { type: "Polygon", coordinates: [[[-71.01,-34.60],[-70.97,-34.56],[-71.01,-34.56],[-70.98,-34.60],[-71.01,-34.60]]] };
+  assert.equal((await call(path, { method: "PATCH", token: admin, body: { version: 1, geometry: invalid } })).status, 422);
+  const updated = await call(path, { method: "PATCH", token: admin, body: { version: 1,
+    nombre: "Polígono revisado", descripcion: null, transparencia: 24, geometry: westernFunding } });
+  assert.equal(updated.status, 200, JSON.stringify(updated.body));
+  assert.equal(updated.body.data.version, 2);
+  assert.equal(updated.body.data.propietario.id, first.body.data.propietario.id);
+  assert.deepEqual(updated.body.data.geometry, westernFunding);
+  assert.equal((await call(path, { method: "PATCH", token: staff, body: { version: 1, nombre: "Anterior" } })).status, 409);
+  assert.equal((await call(path + "?version=1", { method: "DELETE", token: admin })).status, 409);
+  const owned = await call(polygonsPath, { method: "POST", token: reader, body: { ...input, id: randomUUID() } });
+  assert.equal(owned.status, 201);
+  assert.equal((await call(polygonsPath, { token: admin })).body.data.length, 2);
+  await call("/auth/logout", { method: "POST", token: staff });
+  assert.equal((await call(path, { token: staff })).status, 401);
+  assert.equal((await call(path, { token: await login("funcionario") })).body.data.nombre, "Polígono revisado");
+  assert.equal((await call(path + "?version=2", { method: "DELETE", token: admin })).status, 200);
+  assert.equal((await call(path, { token: admin })).status, 404);
+});

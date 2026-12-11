@@ -2,6 +2,7 @@ const express = require("express");
 const { HttpError, send } = require("../middleware/http");
 const { spatialFilters } = require("../validators/contracts");
 const { optional, required, validate } = require("../validators/request");
+const { point, polygonsOf, polygonShape } = require("../validators/polygons");
 
 const numberIn = (min, max) => (value) => Number.isFinite(value) && value >= min && value <= max;
 const latitude = numberIn(-90, 90);
@@ -11,17 +12,6 @@ const decimal = (check) => (value) => typeof value === "string" && value.length 
 const maxVertices = 5000;
 const maxConcurrent = 2;
 const statementTimeoutMs = 2000;
-const polygonsOf = (geometry) => geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
-const point = (value) => Array.isArray(value) && value.length === 2 && longitude(value[0]) && latitude(value[1]);
-
-function polygonShape(geometry) {
-  if (!geometry || !Array.isArray(geometry.coordinates) || Object.hasOwn(geometry, "crs")) return false;
-  const polygons = polygonsOf(geometry);
-  return ["Polygon", "MultiPolygon"].includes(geometry.type) && polygons.length > 0
-    && polygons.every((polygon) => Array.isArray(polygon) && polygon.length > 0
-      && polygon.every((ring) => Array.isArray(ring) && ring.length >= 4 && ring.every(point)));
-}
-
 const selectionBody = {
   geometry: optional(polygonShape),
   geometries: optional((value) => Array.isArray(value) && value.length >= 1 && value.length <= 20 && value.every(polygonShape)),
