@@ -175,7 +175,7 @@ export default function TerritorialTools({ active, context, zones, selectedZone,
         void run((signal) => geospatial.nearby(center, radiusMeters, signal), (result) => onMarkPoints([center], result));
       }
     } else if (tool === "superficie") {
-      void run((signal) => geospatial.measureArea(selected.map((zone) => zone.geometry), signal), null, selected);
+      void run((signal) => geospatial.measureCoverage(selected.map((zone) => zone.geometry), signal), null, selected);
     } else {
       const start = readPoint(coordinates.inicio);
       const end = readPoint(coordinates.termino);

@@ -67,9 +67,11 @@ async function openChrome(t) {
   const pending = new Map();
   const paused = new Map();
   const canceled = new Set();
+  const exceptions = [];
   let sequence = 0;
   socket.onmessage = ({ data }) => {
     const { id, method, params, result, error } = JSON.parse(data);
+    if (method === "Runtime.exceptionThrown") exceptions.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
     if (method === "Fetch.requestPaused") paused.set(new URL(params.request.url).pathname, params);
     if (method === "Network.loadingFailed" && params.canceled) canceled.add(params.requestId);
     if (id) {
@@ -112,13 +114,14 @@ async function openChrome(t) {
     });
     await send("Fetch.disable");
   }
+  await send("Runtime.enable");
   await send("Page.enable");
   await send("Network.enable");
   await send("Network.setCacheDisabled", { cacheDisabled: true });
   await send("Network.setBlockedURLs", { urls: ["*tile.openstreetmap.org/*"] });
 
   return {
-    send, evaluate, intercept, interceptResponse, take, fail, canceled,
+    send, evaluate, intercept, interceptResponse, take, fail, canceled, exceptions,
     open: (cut) => send("Page.navigate", { url: new URL(`/mapa?municipio=${cut}`, origin).href }),
     waitForText: (text) => waitFor(
       () => evaluate(`document.body?.innerText.includes(${JSON.stringify(text)})`),
@@ -1602,6 +1605,54 @@ test("un vértice rechazado impide finalizar hasta corregir el trazado", { timeo
   await waitFor(async () => (await map.zones()).length === 1, "No se guardó la geometría válida");
 });
 
+test("Chrome conserva los polígonos si el análisis territorial falla, se cancela o devuelve un formato anterior", { timeout: 45000 }, async (t) => {
+  const browser = await openChrome(t);
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  const map = await polygonMap(browser);
+  const surface = "/api/territorio/superficie";
+  const analysis = "/api/dashboard/analisis-territorial";
+  const control = (label) => clickText(browser, ".polygon-controls button", label);
+  const points = [[.38,.42],[.50,.42],[.50,.55],[.38,.55]];
+  await browser.interceptResponse(analysis);
+  const zone = await map.draw(points);
+  const { requestId } = await browser.take(analysis);
+  const response = await browser.send("Fetch.getResponseBody", { requestId });
+  const payload = JSON.parse(response.base64Encoded ? Buffer.from(response.body, "base64").toString() : response.body);
+  delete payload.data.financiamiento;
+  await browser.send("Fetch.fulfillRequest", {
+    requestId, responseCode: 200, responseHeaders: [{ name: "Content-Type", value: "application/json" }],
+    body: Buffer.from(JSON.stringify(payload)).toString("base64"),
+  });
+  await browser.send("Fetch.disable");
+  await browser.waitForText("migración V023");
+  assert.deepEqual(await map.zones(), [zone]);
+
+  await browser.intercept(analysis);
+  await clickText(browser, "button", "Reintentar consulta");
+  await browser.fail(analysis);
+  await browser.waitForText("Reintentar consulta");
+  await clickText(browser, "button", "Reintentar consulta");
+  await browser.waitForText("No hay inversiones con ubicación verificada");
+
+  await browser.intercept(surface);
+  await map.start();
+  for (const point of points) await map.clickPoint(...point);
+  await map.finish();
+  const pending = await browser.take(surface);
+  assert.ok(pending.networkId);
+  await control("Cancelar dibujo");
+  await waitFor(() => browser.canceled.has(pending.networkId), "No se canceló la validación");
+  await browser.send("Fetch.disable");
+  assert.deepEqual(await map.zones(), [zone]);
+  assert.equal(await browser.evaluate('Boolean(document.querySelector(".polygon-message"))'), false);
+  assert.equal(await browser.evaluate('document.body.innerText.includes("No se pudo cargar esta página")'), false);
+  assert.deepEqual(browser.exceptions, []);
+
+  await navigate(browser, "/mapa?modo=analizar");
+  await browser.waitForText("Zona temporal 1");
+  assert.deepEqual(await map.zones(), [zone]);
+});
+
 test("ajustar vértices aproxima el clic al nodo vecino", { timeout: 45000 }, async (t) => {
   const browser = await openChrome(t);
   await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
@@ -1623,13 +1674,10 @@ test("encuadrar mantiene la selección múltiple y cambiar de panel cancela el d
   await browser.evaluate('document.querySelector(".analysis-zone-list input").click()');
   const selection = () => browser.evaluate('new URLSearchParams(location.search).get("analisis")');
   await waitFor(async () => (await selection()) === "zona-2,zona-1", "No quedaron dos superficies seleccionadas");
-  const width = () => browser.evaluate(`(() => {
-    const paths = [...document.querySelectorAll('.leaflet-overlay-pane path[stroke="#965d22"], .leaflet-overlay-pane path[stroke="#894214"]')];
-    return paths.length === 2 && paths.reduce((sum, path) => sum + path.getBoundingClientRect().width, 0);
-  })()`);
-  const before = await waitFor(width, "No se dibujaron ambos polígonos");
+  const width = (color) => browser.evaluate(`document.querySelector('.leaflet-overlay-pane path[stroke="${color}"]')?.getBoundingClientRect().width`);
+  const before = await waitFor(() => width("#965d22"), "No se dibujó la primera zona");
   await browser.evaluate('document.querySelector(\'[aria-label="Encuadrar Zona temporal 1"]\').click()');
-  await waitFor(async () => (await width()) > before * 1.25, "Encuadrar no amplió la zona");
+  await waitFor(async () => (await width("#894214")) > before * 1.25, "Encuadrar no amplió la zona enfocada");
   assert.equal(await selection(), "zona-2,zona-1");
   assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
   await map.start();
@@ -1774,17 +1822,31 @@ test("Mapa, Dashboard y Reportes conservan la comparación en escritorio y móvi
   assert.deepEqual(mapResult[1].at(-1), ["Unión de las superficies", "$170", "$150", "$150", "$20", "88,2 %", "$150", "$11"]);
   await waitFor(() => browser.evaluate(`["#176b69","#965d22"].every((color) => Boolean(document.querySelector('.leaflet-overlay-pane path[stroke="' + color + '"]')))`),
     "Los colores de los polígonos no distinguen la comparación");
-  await clickText(browser, "a", "Analizar en Dashboard");
-  await browser.waitForText("Comparación de superficies");
-  assert.deepEqual(await results(), mapResult);
+  const followLink = (text) => waitFor(() => browser.evaluate(`(() => {
+    const link = [...document.querySelectorAll("a")].find((item) =>
+      item.textContent.trim() === ${JSON.stringify(text)} && item.getClientRects().length > 0);
+    if (!link) return false;
+    link.click();
+    return true;
+  })()`), `No apareció el enlace ${text}`);
+  await followLink("Analizar en Dashboard");
+  const expectComparison = (pathname, title) => waitFor(() => browser.evaluate(`(() => {
+    if (location.pathname !== ${JSON.stringify(pathname)}) return false;
+    const pages = document.querySelectorAll('.territorial-workspace, [aria-label="Análisis de inversiones por superficie"]');
+    const page = [...pages].find((element) => element.getClientRects().length > 0
+      && element.querySelector("h1")?.textContent === ${JSON.stringify(title)});
+    const tables = page?.querySelectorAll(".spatial-comparison tbody");
+    if (!tables || tables.length < 2) return false;
+    return [...tables].slice(0, 2).map((body) => [...body.rows]
+      .map((row) => [...row.cells].map((cell) => cell.textContent.trim())));
+  })()`), `No se cargaron los resultados comparativos en ${title}`);
+  assert.deepEqual(await expectComparison("/", "Dashboard"), mapResult);
   await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-  await clickText(browser, "a", "Consultar en Reportes");
-  await browser.waitForText("Comparación de superficies");
-  assert.deepEqual(await results(), mapResult);
+  await followLink("Consultar en Reportes");
+  assert.deepEqual(await expectComparison("/reportes", "Reportes e indicadores"), mapResult);
   assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
-  await clickText(browser, "a", "Volver al mapa");
-  await browser.waitForText("Porcentaje de la unión que comparten");
-  assert.deepEqual(await results(), mapResult);
+  await followLink("Volver al mapa");
+  assert.deepEqual(await expectComparison("/mapa", "Mapa territorial"), mapResult);
   assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
   await clickText(browser, ".spatial-analysis-modes button", "Análisis conjunto");
   await browser.waitForText("Financiamiento de los proyectos seleccionados");
