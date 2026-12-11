@@ -15,7 +15,7 @@ L.PM.setOptIn(true);
 
 const zoneStyle = { color: "#965d22", weight: 2, fillColor: "#e8a45a", fillOpacity: 0.15 };
 const selectedStyle = { color: "#894214", weight: 4, fillColor: "#e8a45a", fillOpacity: 0.33 };
-const polygonOptions = { ...zoneStyle, pmIgnore: false, bubblingMouseEvents: false };
+const polygonOptions = { ...zoneStyle, className: "territorial-drawn-area", pmIgnore: false, bubblingMouseEvents: false };
 const latLngs = (geometry) => L.GeoJSON.coordsToLatLngs(geometry.coordinates, 1);
 const draftGeometry = (layer) => L.polygon(layer.getLatLngs()).toGeoJSON().geometry;
 const drawLabels = { Polygon: "Polígono", Rectangle: "Rectángulo", Circle: "Círculo" };

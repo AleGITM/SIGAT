@@ -126,7 +126,6 @@
 
 .regional-leaflet-map .polygon-vertex-selected { border-color: #176b69; background: #d3ece6; }
 
-.map-layer-toggle[aria-pressed="true"] { border-color: #176b69; background: #e4f1ed; }
 .map-district-panel { display: grid; gap: 7px; margin-bottom: 12px; }
 .map-district-panel label { display: grid; min-width: 0; gap: 4px; font-size: 13px; font-weight: 600; }
 .map-district-panel select { width: 100%; min-width: 0; }
@@ -136,3 +135,18 @@
   padding: 1px 4px; color: #44334f; background: #fffc; border: 0; box-shadow: none;
   font: 600 11px/1.2 system-ui, sans-serif; pointer-events: none;
 }
+
+.map-layer-control { position: relative; }
+.map-layer-control summary { list-style: none; cursor: pointer; }
+.map-layer-control summary::-webkit-details-marker { display: none; }
+.map-layer-control summary::after { content: "▾"; margin-left: 4px; }
+.map-layer-control[open] summary { border-color: #176b69; }
+.map-layer-options {
+  position: absolute; z-index: 5; inset: calc(100% + 4px) auto auto 0; box-sizing: border-box;
+  width: max-content; max-width: min(240px, 82vw); display: grid; gap: 3px; margin: 0; padding: 8px 10px;
+  border: 1px solid var(--sigat-border); border-radius: 7px; background: white; box-shadow: 0 3px 12px #17324d22;
+}
+.map-layer-options label { display: flex; align-items: center; gap: 6px; min-height: 30px; font-size: 13px; }
+.map-hide-communes .territorial-commune,
+.map-hide-districts .territorial-district,
+.map-hide-surfaces :is(.territorial-drawn-area, .territorial-official-surface) { visibility: hidden; pointer-events: none; }

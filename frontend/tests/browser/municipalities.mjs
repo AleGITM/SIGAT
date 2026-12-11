@@ -2083,8 +2083,9 @@ test("Chrome muestra, selecciona y encuadra distritos oficiales sin salir del ma
   const browser = await openChrome(t);
   await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
   await browser.open("06301");
-  await browser.waitForText("Distritos 2024");
-  await clickText(browser, ".map-toolbar button", "Distritos 2024");
+  await browser.waitForText("Capas");
+  await clickText(browser, ".map-layer-control summary", "Capas");
+  await browser.evaluate(`[...document.querySelectorAll(".map-layer-options label")].find((label) => label.textContent.trim() === "Distritos 2024").querySelector("input").click()`);
   await waitFor(() => browser.evaluate('document.querySelectorAll(".map-district-panel select option").length > 2'), "No se cargaron los distritos de San Fernando");
   const labels = () => browser.evaluate('[...document.querySelectorAll(".territorial-district-label")].map((entry) => entry.textContent.trim())');
   assert.ok((await waitFor(async () => { const rows = await labels(); return rows.length > 1 && rows; }, "No se rotularon los distritos")).length > 1);
@@ -2232,5 +2233,38 @@ test("Chrome dibuja rectángulos y círculos medibles en escritorio y móvil", {
   await mobile.clickPoint(.41,.43);
   await control("Cancelar dibujo");
   assert.deepEqual(await mobile.zones(), [rectangleZone, circle]);
+  assert.deepEqual(browser.exceptions, []);
+});
+
+test("Chrome controla las capas sin perder selecciones ni trazados", { timeout: 55000 }, async (t) => {
+  const browser = await openChrome(t);
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await navigate(browser, "/mapa?municipio=06301&distrito=630101");
+  await waitFor(() => browser.evaluate('Boolean(document.querySelector(".territorial-district-label"))'), "No se cargó la capa inicial");
+  await clickText(browser, ".map-layer-control summary", "Capas");
+  const toggle = (name) => browser.evaluate(`[...document.querySelectorAll(".map-layer-options label")]
+    .find((label) => label.textContent.trim() === ${JSON.stringify(name)}).querySelector("input").click()`);
+  await toggle("Límites comunales");
+  const visibility = (selector) => browser.evaluate(`(() => {
+    const path = document.querySelector(${JSON.stringify(selector)});
+    return path && getComputedStyle(path).visibility;
+  })()`);
+  await waitFor(async () => await visibility(".territorial-commune") === "hidden", "La capa comunal siguió visible");
+  await toggle("Distritos 2024");
+  await waitFor(() => browser.evaluate('!document.querySelector(".territorial-district-label")'), "Los nombres distritales siguieron visibles");
+  assert.equal(await browser.evaluate('new URLSearchParams(location.search).get("distrito")'), "630101");
+  await toggle("Distritos 2024");
+  await browser.waitForText("Encuadrar distrito");
+  await clickText(browser, ".map-layer-control summary", "Capas");
+  const map = await polygonMap(browser);
+  await map.draw([[.38,.42],[.52,.43],[.50,.56]]);
+  await clickText(browser, ".map-layer-control summary", "Capas");
+  await toggle("Superficies de análisis");
+  await waitFor(async () => await visibility(".territorial-drawn-area") === "hidden", "El polígono no se ocultó");
+  assert.equal((await map.zones()).length, 1);
+  await toggle("Superficies de análisis");
+  await waitFor(async () => await visibility(".territorial-drawn-area") === "visible", "El polígono no reapareció");
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
   assert.deepEqual(browser.exceptions, []);
 });

@@ -12,6 +12,7 @@ import TemporaryZones from "./TemporaryZones";
 import "leaflet/dist/leaflet.css";
 
 const icons = new Map();
+const noZones = [];
 function municipalityIcon(municipality) {
   const key = JSON.stringify([municipality.id, municipality.fotografia?.src]);
   if (icons.has(key)) return icons.get(key);
@@ -48,7 +49,7 @@ function Boundaries({ data, selectedId, onSelect, interactive }) {
     return () => disposers.forEach((dispose) => dispose());
   }, [data, interactive]);
   return <GeoJSON ref={ref} data={data} pmIgnore snapIgnore
-    style={(feature) => ({ className: feature.properties.codigo === selectedId ? "territorial-commune-selected" : "territorial-commune", color: feature.properties.codigo === selectedId ? "#176b69" : "#718da2", weight: feature.properties.codigo === selectedId ? 3.5 : 1, fillColor: "#176b69", fillOpacity: feature.properties.codigo === selectedId ? 0.18 : 0.035 })}
+    style={(feature) => ({ className: "territorial-commune", color: feature.properties.codigo === selectedId ? "#176b69" : "#718da2", weight: feature.properties.codigo === selectedId ? 3.5 : 1, fillColor: "#176b69", fillOpacity: feature.properties.codigo === selectedId ? 0.18 : 0.035 })}
     onEachFeature={(feature, layer) => { layer.options.pmIgnore = true; layer.options.officialBoundary = true; layer.options.snapIgnore = true; layer.bindTooltip(feature.properties.nombre, { sticky: true }); }} />;
 }
 
@@ -110,7 +111,7 @@ function MapPointPicker({ onPick }) {
   return null;
 }
 
-export default function RegionalMap({ municipalities, selectedId, scope, target, onSelect, districts, selectedDistrictId, onSelectDistrict, snapOfficial, onOfficialSnapChange, mode, locatedRecords, areas, zones, selectedZoneId, polygonToolsActive, comparisonColors, onSelectZone, polygonSession, onUpdateSaved, onSavedEditChange, onPick, toolOverlay, financialResult }) {
+export default function RegionalMap({ municipalities, selectedId, scope, target, onSelect, districts, selectedDistrictId, onSelectDistrict, layers, snapOfficial, onOfficialSnapChange, mode, locatedRecords, areas, zones, selectedZoneId, polygonToolsActive, comparisonColors, onSelectZone, polygonSession, onUpdateSaved, onSavedEditChange, onPick, toolOverlay, financialResult }) {
   const [boundaries, setBoundaries] = useState(null);
   const [polygonControls, setPolygonControls] = useState(null);
   const [error, setError] = useState(false);
@@ -122,7 +123,7 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
     loadBoundaries().then((data) => { if (active) setBoundaries(data); }).catch(() => { if (active) setError(true); });
     return () => { active = false; };
   }, [attempt]);
-  const officialShapes = useOfficialDistrictShapes(zones, districts);
+  const officialShapes = useOfficialDistrictShapes(mode === "analizar" ? zones : noZones, districts);
   const geometryFor = (official) => official.distrito ? officialShapes.shapes.get(official.distrito)
     : boundaries?.features.find(({ properties }) => properties.codigo === official.comuna)?.geometry;
   const officialGeometry = target?.official && geometryFor(target.official);
@@ -135,19 +136,20 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
     {mode === "analizar" && <div ref={setPolygonControls} />}
     {/* Leaflet puede finalizar un zoom animado después de eliminar el mapa. */}
     <MapContainer className="regional-leaflet-map" bounds={regionBounds} boundsOptions={{ padding: [24, 24] }} maxBounds={regionBounds} maxBoundsViscosity={1} maxZoom={19} zoomSnap={0.25} scrollWheelZoom dragging touchZoom doubleClickZoom pmIgnore={false} zoomAnimation={false} fadeAnimation={!reducedMotion} markerZoomAnimation={!reducedMotion} inertia={!reducedMotion}>
-      <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19}
+      {layers.base && <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19}
         attribution={'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · SUBDERE / SMA'}
-        eventHandlers={{ tileerror: () => setTileError(true) }} />
+        eventHandlers={{ tileerror: () => setTileError(true) }} />}
       <RegionConstraints boundaries={boundaries} />
-      {boundaries && <Boundaries data={boundaries} selectedId={selectedId} onSelect={onSelect} interactive={mode === "explorar"} />}
-      <RegionalDistricts districts={districts} selectedId={selectedDistrictId} onSelect={mode === "explorar" ? onSelectDistrict : undefined} />
+      {boundaries && <Boundaries data={boundaries} selectedId={selectedId} onSelect={onSelect} interactive={layers.communes && mode === "explorar"} />}
+      <RegionalDistricts districts={districts} selectedId={selectedDistrictId} visible={layers.districts}
+        onSelect={layers.districts && mode === "explorar" ? onSelectDistrict : undefined} />
       <OfficialBoundarySnapping enabled={snapOfficial} boundaries={boundaries} districts={districts} />
-      {mode === "explorar" && municipalities.map((municipality) => {
+      {layers.buildings && mode === "explorar" && municipalities.map((municipality) => {
         const point = getMunicipalBuildingPoint(municipality);
         return point && <Marker key={municipality.id} position={[point[1], point[0]]} icon={municipalityIcon(municipality)} title={municipality.municipalidad} alt={municipality.municipalidad} keyboard riseOnHover pmIgnore snapIgnore eventHandlers={{ click: () => { onSelect(municipality.id); } }}><Tooltip>{municipality.municipalidad}</Tooltip></Marker>;
       })}
-      {mode === "explorar" && focusedRecord && <CircleMarker pmIgnore snapIgnore center={[focusedRecord.point[1], focusedRecord.point[0]]} radius={9} pathOptions={{ color: "#17324d", fillColor: areaById.get(focusedRecord.record.categoria_id)?.color ?? "#176b69", fillOpacity: 1 }}><Tooltip permanent>Ubicación del registro: {focusedRecord.record.nombre} · <AreaLabel area={areaById.get(focusedRecord.record.categoria_id)} /></Tooltip></CircleMarker>}
-      {mode === "analizar" && locatedRecords.map(({ record, point }) => {
+      {layers.investments && mode === "explorar" && focusedRecord && <CircleMarker pmIgnore snapIgnore center={[focusedRecord.point[1], focusedRecord.point[0]]} radius={9} pathOptions={{ color: "#17324d", fillColor: areaById.get(focusedRecord.record.categoria_id)?.color ?? "#176b69", fillOpacity: 1 }}><Tooltip permanent>Ubicación del registro: {focusedRecord.record.nombre} · <AreaLabel area={areaById.get(focusedRecord.record.categoria_id)} /></Tooltip></CircleMarker>}
+      {layers.investments && mode === "analizar" && locatedRecords.map(({ record, point }) => {
         const area = areaById.get(record.categoria_id);
         return <CircleMarker key={record.key} pmIgnore snapIgnore center={[point[1], point[0]]} radius={5} pathOptions={{ color: "#536774", fillColor: area?.color ?? "#176b69", fillOpacity: 0.45 }}><Tooltip>{record.nombre} · <AreaLabel area={area} /></Tooltip></CircleMarker>;
       })}
@@ -159,8 +161,8 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
           style={{ className: "territorial-official-surface", color, fillColor: color, fillOpacity: 0.2, weight: 3, dashArray: "5 4" }}
           interactive={false} />;
       })}
-      {mode === "analizar" && <TemporaryZones key={polygonSession ?? "publico"} zones={zones.filter(({ official }) => !official)} onUpdateSaved={onUpdateSaved} onSavedEditChange={onSavedEditChange} selectedId={selectedZoneId} onSelect={onSelectZone} snapOfficial={snapOfficial} onOfficialSnapChange={onOfficialSnapChange} controls={polygonControls} active={polygonToolsActive} comparisonColors={comparisonColors} />}
-      {financialResult?.registros.map((record) => <CircleMarker key={`espacial:${record.tipo}:${record.id}`}
+      {mode === "analizar" && <TemporaryZones key={polygonSession ?? "publico"} zones={zones.filter(({ official }) => !official)} snapOfficial={snapOfficial} onOfficialSnapChange={onOfficialSnapChange} onUpdateSaved={onUpdateSaved} onSavedEditChange={onSavedEditChange} selectedId={selectedZoneId} onSelect={onSelectZone} controls={polygonControls} active={polygonToolsActive} comparisonColors={comparisonColors} />}
+      {layers.investments && financialResult?.registros.map((record) => <CircleMarker key={`espacial:${record.tipo}:${record.id}`}
         center={[record.coordenadas[1], record.coordenadas[0]]} radius={8} pmIgnore snapIgnore
         pathOptions={{ color: "#125d53", weight: 3, fillColor: "#f2fcf8", fillOpacity: 1 }}>
         <Tooltip>Coincidencia del análisis · {record.nombre}</Tooltip>
@@ -185,6 +187,6 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
     </MapContainer>
     {officialShapes.failed && <p className="map-status" role="status">No se pudo mostrar un límite oficial. <button type="button" onClick={officialShapes.retry}>Reintentar</button></p>}
     {error && <p className="map-status" role="status">Límites comunales no disponibles. <button type="button" onClick={() => { setError(false); setAttempt(attempt + 1); }}>Reintentar límites</button></p>}
-    {tileError && <p className="map-status" role="status">No se pudo cargar parte del mapa base de OpenStreetMap.</p>}
+    {layers.base && tileError && <p className="map-status" role="status">No se pudo cargar parte del mapa base de OpenStreetMap.</p>}
   </>;
 }
