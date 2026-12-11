@@ -1481,3 +1481,77 @@ test("una cuenta solicitada solo obtiene su rol y acceso después de la aprobaci
   assert.equal((await confirm(row.id, { aprobada: true, rol: "funcionario", comunaId: "06301" }, adminCookie)).response.status, 200);
   assert.equal((await api(path, { cookie: adminCookie })).payload.data.some((request) => [pending, rejected].includes(request.email)), false);
 });
+
+async function polygonMap(browser, { touch = false } = {}) {
+  await navigate(browser, "/mapa?modo=analizar");
+  await waitFor(() => browser.evaluate('Boolean(document.querySelector(".leaflet-pm-icon-polygon"))'), "No apareció el dibujo");
+  const zones = () => browser.evaluate('JSON.parse(sessionStorage.getItem("sigat.temporary-territories.v1") || \'{"zones":[]}\').zones');
+  const clickPoint = async (x, y) => {
+    const point = await browser.evaluate(`(() => {
+      const map = document.querySelector(".regional-leaflet-map");
+      map.scrollIntoView({ block: "center" });
+      const r = map.getBoundingClientRect();
+      return { x: r.x + r.width * ${x}, y: r.y + r.height * ${y} };
+    })()`);
+    if (touch) {
+      await browser.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+      await browser.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      return;
+    }
+    await browser.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...point });
+    await browser.send("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button: "left", clickCount: 1 });
+    await browser.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button: "left", clickCount: 1 });
+  };
+  const start = () => browser.evaluate('document.querySelector(".leaflet-pm-icon-polygon").closest("a").click()');
+  const finish = () => clickText(browser, ".leaflet-pm-actions-container a", "Finalizar");
+  async function draw(points) {
+    const before = (await zones()).length;
+    await start();
+    for (const [x, y] of points) await clickPoint(x, y);
+    await finish();
+    return waitFor(async () => {
+      const result = await zones();
+      return result.length === before + 1 && result.at(-1);
+    }, "El dibujo no se guardó");
+  }
+  return { zones, clickPoint, start, finish, draw };
+}
+
+test("el dibujo admite polígonos contenidos, superpuestos e independientes", { timeout: 45000 }, async (t) => {
+  const browser = await openChrome(t);
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await browser.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  const map = await polygonMap(browser);
+  for (const points of [
+    [[.35,.40],[.54,.40],[.54,.56],[.35,.56]],
+    [[.39,.44],[.49,.44],[.49,.53],[.39,.53]],
+    [[.47,.49],[.62,.49],[.62,.62],[.47,.62]],
+    [[.28,.55],[.33,.55],[.33,.61],[.28,.61]],
+  ]) {
+    const zone = await map.draw(points);
+    assert.equal(zone.geometry.coordinates[0].length, 5);
+  }
+  await map.start();
+  await map.clickPoint(.4,.44);
+  const extent = () => browser.evaluate(`(() => {
+    const map = document.querySelector(".regional-leaflet-map");
+    const r = map.getBoundingClientRect();
+    const vector = map.querySelector('path[stroke="#894214"]').getBoundingClientRect();
+    return { width: vector.width, x: vector.x, y: vector.y, dragX: r.x + r.width * .33, dragY: r.y + r.height * .49 };
+  })()`);
+  const before = await extent();
+  await browser.evaluate('document.querySelector(".leaflet-control-zoom-in").click()');
+  const after = await waitFor(async () => {
+    const bounds = await extent();
+    return bounds.width >= 1.8 * before.width && bounds;
+  }, "El zoom no cambió durante el dibujo");
+  await browser.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: after.dragX, y: after.dragY });
+  await browser.send("Input.dispatchMouseEvent", { type: "mousePressed", x: after.dragX, y: after.dragY, button: "left", buttons: 1, clickCount: 1 });
+  for (const dx of [18, 36, 54]) {
+    await browser.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: after.dragX + dx, y: after.dragY, button: "left", buttons: 1 });
+    await pause(40);
+  }
+  await browser.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: after.dragX + 54, y: after.dragY, button: "left", clickCount: 1 });
+  await waitFor(async () => Math.abs((await extent()).x - after.x) > 25, "El mapa no se desplazó durante el dibujo");
+  assert.ok(await browser.evaluate('document.querySelector(".regional-leaflet-map").classList.contains("geoman-draw-cursor")'));
+});

@@ -23,11 +23,18 @@ export default function TemporaryZones({ zones, selectedId, onError, onSelect, o
   useEffect(() => {
     const group = L.featureGroup().addTo(map);
     const layers = new Map();
+    let drawing = false;
+    function setDrawing(active) {
+      drawing = active;
+      layers.forEach(({ layer }) => { layer.options.bubblingMouseEvents = active; });
+    }
+    const drawStart = () => setDrawing(true);
+    const drawEnd = () => setDrawing(false);
     map.pm.setLang("es");
     map.pm.setGlobalOptions({ layerGroup: group, allowSelfIntersection: false, snappable: false, pathOptions: polygonOptions });
 
     function add(zone, layer = L.polygon(latLngs(zone.geometry), polygonOptions)) {
-      L.Util.setOptions(layer, polygonOptions);
+      L.Util.setOptions(layer, { ...polygonOptions, bubblingMouseEvents: drawing });
       L.PM.reInitLayer(layer);
       const entry = { layer, geometry: zone.geometry };
       const edited = () => {
@@ -81,6 +88,8 @@ export default function TemporaryZones({ zones, selectedId, onError, onSelect, o
     };
 
     registry.current = { layers, add };
+    map.on("pm:drawstart", drawStart);
+    map.on("pm:drawend", drawEnd);
     map.on("pm:create", create);
     map.on("pm:remove", remove);
     return () => {
@@ -88,6 +97,8 @@ export default function TemporaryZones({ zones, selectedId, onError, onSelect, o
       if (map.pm.globalEditModeEnabled()) map.pm.disableGlobalEditMode();
       if (map.pm.globalRemovalModeEnabled()) map.pm.disableGlobalRemovalMode();
       map.pm.removeControls();
+      map.off("pm:drawstart", drawStart);
+      map.off("pm:drawend", drawEnd);
       map.off("pm:create", create);
       map.off("pm:remove", remove);
       layers.forEach(({ dispose }) => dispose());
