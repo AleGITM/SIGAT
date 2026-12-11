@@ -71,10 +71,10 @@ export function createAnalysisStore(initial = { zones: [], nextId: 1 }, persist 
   return {
     getSnapshot: () => state,
     subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener); },
-    add(geometry) {
+    add(geometry, name = "Zona temporal") {
       checkTemporaryGeometry(geometry, state.zones);
       if (state.zones.length >= 20) throw new Error("Puedes mantener hasta 20 zonas temporales. Elimina alguna para continuar.");
-      const zone = { id: `zona-${state.nextId}`, nombre: `Zona temporal ${state.nextId}`, geometry: structuredClone(geometry) };
+      const zone = { id: `zona-${state.nextId}`, nombre: `${name} ${state.nextId}`, geometry: structuredClone(geometry) };
       publish({ zones: [...state.zones, zone], nextId: state.nextId + 1 });
       return zone;
     },

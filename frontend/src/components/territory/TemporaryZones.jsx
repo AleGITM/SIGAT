@@ -8,6 +8,7 @@ import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
 import { isSavedPolygon } from "../../services/savedPolygons";
 import { spatialColor } from "../../services/spatialColors";
 import { geospatial } from "../../services/geospatial";
+import { circlePolygon } from "../../utils/geometry";
 import { analysisStore, checkTemporaryGeometry } from "../../services/analysisStore";
 
 L.PM.setOptIn(true);
@@ -17,6 +18,11 @@ const selectedStyle = { color: "#894214", weight: 4, fillColor: "#e8a45a", fillO
 const polygonOptions = { ...zoneStyle, pmIgnore: false, bubblingMouseEvents: false };
 const latLngs = (geometry) => L.GeoJSON.coordsToLatLngs(geometry.coordinates, 1);
 const draftGeometry = (layer) => L.polygon(layer.getLatLngs()).toGeoJSON().geometry;
+const drawLabels = { Polygon: "Polígono", Rectangle: "Rectángulo", Circle: "Círculo" };
+const drawInstructions = {
+  Rectangle: "Marca dos esquinas opuestas.",
+  Circle: "Marca el centro y después un punto del borde.",
+};
 const idle = { mode: "consulta", count: 0, canUndo: false };
 
 function SavedDraftGuard() {
@@ -53,6 +59,7 @@ export default function TemporaryZones({ zones, selectedId, controls, active, sn
     const group = L.featureGroup().addTo(map);
     const layers = new Map();
     let draft = null;
+    let drawingShape = null;
     let drawSnapping = false;
     let edit = null;
     let rejection = "";
@@ -78,7 +85,7 @@ export default function TemporaryZones({ zones, selectedId, controls, active, sn
     }
 
     function checkClick({ originalEvent }) {
-      if (!draft || originalEvent?.target?.closest?.(".leaflet-control, .marker-icon")) return;
+      if (drawingShape !== "Polygon" || !draft || originalEvent?.target?.closest?.(".leaflet-control, .marker-icon")) return;
       const layer = draft;
       const count = layer.getLatLngs().length;
       queueMicrotask(() => {
@@ -146,17 +153,21 @@ export default function TemporaryZones({ zones, selectedId, controls, active, sn
           if (draft === layer && layer.getLatLngs().length >= 3) saveDrawing(draftGeometry(layer));
         });
       }
-      setTool({ mode: "dibujo", count: draft.getLatLngs().length, canUndo: draft.getLatLngs().length > 0 });
+      setTool({ mode: "dibujo", shape: drawingShape, count: draft.getLatLngs().length, canUndo: draft.getLatLngs().length > 0 });
     }
-    const drawStart = ({ workingLayer }) => {
+    const drawStart = ({ shape, workingLayer }) => {
       draft = workingLayer;
+      drawingShape = shape;
       setDrawing(true);
-      draft.on("pm:vertexadded pm:vertexremoved", updateDrawing);
-      updateDrawing();
+      if (shape === "Polygon") {
+        draft.on("pm:vertexadded pm:vertexremoved", updateDrawing);
+        updateDrawing();
+      } else setTool({ ...idle, mode: "dibujo", shape });
     };
     const drawEnd = () => {
       draft?.off("pm:vertexadded pm:vertexremoved", updateDrawing);
       draft = null;
+      drawingShape = null;
       rejection = "";
       if (!nativeFinish) {
         abortValidation();
@@ -166,19 +177,24 @@ export default function TemporaryZones({ zones, selectedId, controls, active, sn
       setDrawing(false);
       setTool(idle);
     };
-    function saveDrawing(geometry) {
+    function saveDrawing(geometry, name) {
       void confirm(geometry, () => {
-        const zone = analysisStore.add(geometry);
+        const zone = analysisStore.add(geometry, name);
         add(zone);
         stop();
         selectZone(zone.id);
       });
     }
-    const create = ({ layer }) => {
+    const create = ({ layer, shape }) => {
       group.removeLayer(layer);
       if (!draft || rejection || pending) return;
       nativeFinish = true;
-      saveDrawing(layer.toGeoJSON().geometry);
+      if (shape === "Circle") {
+        const { lat, lng } = layer.getLatLng();
+        const radius = layer.getRadius();
+        if (radius <= 0) { notifyError("El círculo necesita un radio mayor que cero."); return; }
+        saveDrawing(circlePolygon([lng, lat], radius), "Círculo temporal");
+      } else saveDrawing(layer.toGeoJSON().geometry, shape === "Rectangle" ? "Rectángulo temporal" : undefined);
     };
 
     function clearVertex() {
@@ -210,7 +226,7 @@ export default function TemporaryZones({ zones, selectedId, controls, active, sn
     function stop(restore = true) {
       abortValidation();
       rejection = "";
-      if (draft) map.pm.disableDraw();
+      if (draft) map.pm.disableDraw(drawingShape);
       if (edit) {
         const { layer, history } = edit;
         clearVertex();
@@ -233,10 +249,10 @@ export default function TemporaryZones({ zones, selectedId, controls, active, sn
         if (edit?.zone && edit.history.length > 1 && !window.confirm("¿Descartar los cambios de geometría sin guardar?")) return;
         stop();
       },
-      startDraw(snappable) {
+      startDraw(shape, snappable) {
         stop();
         drawSnapping = snappable;
-        map.pm.enableDraw("Polygon", { snappable, tooltips: false, continueDrawing: false });
+        map.pm.enableDraw(shape, { snappable, tooltips: false, continueDrawing: false });
       },
       startEdit(id, snappable) {
         const entry = layers.get(id);
@@ -309,7 +325,7 @@ export default function TemporaryZones({ zones, selectedId, controls, active, sn
       map.off("pm:drawstart", drawStart);
       map.off("pm:drawend", drawEnd);
       map.off("pm:create", create);
-      if (draft) map.pm.disableDraw();
+      if (draft) map.pm.disableDraw(drawingShape);
       if (edit) edit.layer.pm.disable();
       layers.forEach(({ dispose }) => dispose());
       map.removeLayer(group);
@@ -365,9 +381,11 @@ export default function TemporaryZones({ zones, selectedId, controls, active, sn
   if (!controls || !active) return null;
   const drawing = tool.mode === "dibujo";
   const editing = tool.mode === "edicion";
+  const drawingPolygon = drawing && tool.shape === "Polygon";
   return createPortal(<div className="polygon-controls" aria-label="Dibujo y edición de polígonos">
     <div className="polygon-state" role="status">
-      {drawing ? `Dibujo · ${tool.count} ${tool.count === 1 ? "vértice" : "vértices"}` : editing ? "Edición de vértices" : "Polígonos temporales"}
+      {drawingPolygon ? `Dibujo · ${tool.count} ${tool.count === 1 ? "vértice" : "vértices"}`
+        : drawing ? `${drawLabels[tool.shape]} · ${drawInstructions[tool.shape]}` : editing ? "Edición de vértices" : "Polígonos temporales"}
     </div>
     {tool.saved && tool.canUndo && <p className="ws-note">Geometría sin guardar.</p>}
     {tool.saved && tool.canUndo && <SavedDraftGuard />}
@@ -376,18 +394,19 @@ export default function TemporaryZones({ zones, selectedId, controls, active, sn
         <span role="status">Validando…</span>
         <button type="button" className="ws-button ws-secondary" onClick={() => registry.current.cancel()}>Cancelar validación</button>
       </> : tool.mode === "consulta" ? <>
-        <button type="button" className="ws-button ws-secondary" onClick={() => registry.current.startDraw(snap || snapOfficial)}>Dibujar polígono</button>
+        {Object.entries(drawLabels).map(([shape, label]) => <button key={shape} type="button" className="ws-button ws-secondary"
+          onClick={() => registry.current.startDraw(shape, snap || snapOfficial)}>Dibujar {label.toLowerCase()}</button>)}
         <button type="button" className="ws-button ws-secondary" disabled={!selected}
           onClick={() => registry.current.startEdit(selected.id, snap || snapOfficial)}>Editar polígono enfocado</button>
         <label className="polygon-snap"><input type="checkbox" checked={snap} onChange={(event) => setSnap(event.target.checked)} /> Ajustar vértices a trazados</label>
         <label className="polygon-snap"><input type="checkbox" checked={snapOfficial} onChange={(event) => onOfficialSnapChange(event.target.checked)} /> Ajustar a límites oficiales</label>
       </> : <>
-        <button type="button" className="ws-button" disabled={validating || (drawing && tool.count < 3)} onClick={() => registry.current.finish()}>
+        {(editing || drawingPolygon) && <><button type="button" className="ws-button" disabled={validating || (drawing && tool.count < 3)} onClick={() => registry.current.finish()}>
           {validating ? "Validando…" : editing ? "Confirmar edición" : "Finalizar dibujo"}
         </button>
         <button type="button" className="ws-button ws-secondary" disabled={validating || !tool.canUndo} onClick={() => registry.current.undo()}>
           {editing ? "Deshacer cambio" : "Quitar último vértice"}
-        </button>
+        </button></>}
         {editing && <button type="button" className="ws-button ws-secondary" disabled={!tool.canRemove}
           onClick={() => registry.current.removeVertex()}>Quitar vértice seleccionado</button>}
         <button type="button" className="ws-button ws-secondary" disabled={Boolean(validating && tool.saved)} onClick={() => registry.current.cancel()}>

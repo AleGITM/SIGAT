@@ -96,3 +96,23 @@ export function validateTemporaryPolygon(geometry, bounds) {
     // Los anillos múltiples se comprueban definitivamente en PostGIS al confirmar.
   });
 }
+
+// Mismo radio terrestre que Leaflet. El servidor mide el polígono resultante.
+export function circlePolygon([longitude, latitude], radius) {
+  const radians = Math.PI / 180;
+  const lat = latitude * radians;
+  const delta = radius / 6371000;
+  const sinLat = Math.sin(lat);
+  const cosLat = Math.cos(lat);
+  const sinDelta = Math.sin(delta);
+  const cosDelta = Math.cos(delta);
+  const ring = Array.from({ length: 128 }, (_, index) => {
+    const bearing = index * Math.PI / 64;
+    const pointLat = Math.asin(sinLat * cosDelta + cosLat * sinDelta * Math.cos(bearing));
+    const pointLon = longitude + Math.atan2(Math.sin(bearing) * sinDelta * cosLat,
+      cosDelta - sinLat * Math.sin(pointLat)) / radians;
+    return [pointLon, pointLat / radians];
+  });
+  ring.push(ring[0]);
+  return { type: "Polygon", coordinates: [ring] };
+}

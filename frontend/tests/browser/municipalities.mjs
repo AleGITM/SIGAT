@@ -2203,3 +2203,34 @@ test("Chrome incorpora comunas y distritos oficiales al análisis y conserva sus
   await waitFor(() => browser.evaluate('document.querySelectorAll(".territorial-official-surface").length === 2'), "No se recuperaron ambas geometrías desde sus códigos");
   assert.deepEqual(browser.exceptions, []);
 });
+
+test("Chrome dibuja rectángulos y círculos medibles en escritorio y móvil", { timeout: 55000 }, async (t) => {
+  const browser = await openChrome(t);
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  const desktop = await polygonMap(browser);
+  const control = (label) => clickText(browser, ".polygon-controls button", label);
+  await control("Dibujar rectángulo");
+  await desktop.clickPoint(.38,.41);
+  await desktop.clickPoint(.52,.55);
+  const rectangleZone = await waitFor(async () => (await desktop.zones()).find(({ nombre }) => nombre === "Rectángulo temporal 1"), "No se guardó el rectángulo");
+  assert.equal(rectangleZone.geometry.coordinates[0].length, 5);
+  assert.ok((await spatialPost(environment, "/territorio/superficie", [rectangleZone.geometry])).perimetroMetros > 0);
+
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await browser.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  const mobile = await polygonMap(browser, { touch: true });
+  await control("Dibujar círculo");
+  await mobile.clickPoint(.48,.47);
+  await mobile.clickPoint(.57,.49);
+  const circle = await waitFor(async () => (await mobile.zones()).find(({ nombre }) => nombre === "Círculo temporal 2"), "No se guardó el círculo en móvil");
+  assert.equal(circle.geometry.coordinates[0].length, 129);
+  assert.ok((await spatialPost(environment, "/territorio/superficie", [circle.geometry])).seleccionM2 > 0);
+  await control("Editar polígono enfocado");
+  await browser.waitForText("Edición de vértices");
+  await control("Cancelar edición");
+  await control("Dibujar rectángulo");
+  await mobile.clickPoint(.41,.43);
+  await control("Cancelar dibujo");
+  assert.deepEqual(await mobile.zones(), [rectangleZone, circle]);
+  assert.deepEqual(browser.exceptions, []);
+});
