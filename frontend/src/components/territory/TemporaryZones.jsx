@@ -4,6 +4,7 @@ import { useMap } from "react-leaflet";
 import L from "leaflet";
 import "@geoman-io/leaflet-geoman-free";
 import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
+import { spatialColor } from "../../services/spatialColors";
 import { geospatial } from "../../services/geospatial";
 import { analysisStore, checkTemporaryGeometry } from "../../services/analysisStore";
 
@@ -16,7 +17,7 @@ const latLngs = (geometry) => L.GeoJSON.coordsToLatLngs(geometry.coordinates, 1)
 const draftGeometry = (layer) => L.polygon(layer.getLatLngs()).toGeoJSON().geometry;
 const idle = { mode: "consulta", count: 0, canUndo: false };
 
-export default function TemporaryZones({ zones, selectedId, controls, active, onSelect }) {
+export default function TemporaryZones({ zones, selectedId, controls, active, comparisonColors, onSelect }) {
   const map = useMap();
   const registry = useRef(null);
   const selectZone = useEffectEvent((id) => { if (active) onSelect(id); });
@@ -274,10 +275,12 @@ export default function TemporaryZones({ zones, selectedId, controls, active, on
         entry.layer.setLatLngs(latLngs(zone.geometry));
         entry.geometry = zone.geometry;
       }
-      entry.layer.setStyle(zone.id === selectedId ? selectedStyle : zoneStyle);
+      const style = zone.id === selectedId ? selectedStyle : zoneStyle;
+      const color = spatialColor(zone.id);
+      entry.layer.setStyle(comparisonColors ? { ...style, color, fillColor: color } : style);
       if (zone.id === selectedId) entry.layer.bringToFront();
     }
-  }, [zones, selectedId]);
+  }, [zones, selectedId, comparisonColors]);
 
   useEffect(() => {
     if (!active) registry.current?.stop();

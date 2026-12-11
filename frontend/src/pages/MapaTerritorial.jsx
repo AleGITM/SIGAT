@@ -58,9 +58,11 @@ export default function MapaTerritorial() {
   const defaultZone = resolveAnalysisZone(zones, requestedZoneId);
   const selectedZone = resolveAnalysisZone(zones, params.get("foco") || requestedZoneId);
   const spatialIds = params.get("analisis");
+  const comparison = params.get("compararSuperficies") === "1";
   const { selected: spatialSelection, missing: missingZones } = spatialIds === null
     ? { selected: defaultZone ? [defaultZone] : [], missing: requestedZoneId && !defaultZone ? [requestedZoneId] : [] }
     : resolveSpatialZones(zones, spatialIds);
+  const comparing = !showTools && mode === "analizar" && comparison && spatialSelection.length > 1 && missingZones.length === 0;
   const spatialFilters = readSpatialFilters(params, true);
   const spatialKey = JSON.stringify([spatialSelection, spatialFilters, missingZones]);
   const markFinancialResult = useCallback((data) => {
@@ -170,10 +172,10 @@ export default function MapaTerritorial() {
       <button className="ws-button ws-secondary" type="button" onClick={showRegion}><Maximize2 size={15} aria-hidden="true" />Ver región completa</button>
       <Link className="ws-button ws-secondary" to={selectedCut ? `/zonas?comuna=${encodeURIComponent(selectedCut)}` : "/zonas"}>Explorar distritos</Link>
     </ModuleHeader>
-    <div className="territorial-layout">
+    <div className={comparing ? "territorial-layout territorial-layout-comparison" : "territorial-layout"}>
       <div className="regional-map-panel">
         <div className="regional-map-frame" ref={mapRef} tabIndex={-1} role="region" aria-label="Mapa interactivo de las comunas de O’Higgins">
-          <Suspense fallback={<div className="regional-map-loading" role="status">Cargando el mapa territorial…</div>}><RegionalMap municipalities={municipalities} selectedId={selectedCut} scope={scope} target={activeTarget} onSelect={select} mode={mode} locatedRecords={locatedRecords} areas={data.areas} zones={zones} selectedZoneId={selectedZone?.id} polygonToolsActive={!showTools} onSelectZone={selectZone} toolOverlay={activeOverlay} financialResult={mode === "analizar" && financialResult?.key === spatialKey ? financialResult.data : null}
+          <Suspense fallback={<div className="regional-map-loading" role="status">Cargando el mapa territorial…</div>}><RegionalMap municipalities={municipalities} selectedId={selectedCut} scope={scope} target={activeTarget} onSelect={select} mode={mode} locatedRecords={locatedRecords} areas={data.areas} zones={zones} selectedZoneId={selectedZone?.id} polygonToolsActive={!showTools} comparisonColors={comparing} onSelectZone={selectZone} toolOverlay={activeOverlay} financialResult={mode === "analizar" && financialResult?.key === spatialKey ? financialResult.data : null}
             onPick={activePick && ((point) => { setMapPick(null); activePick.callback(point); })} /></Suspense>
         </div>
         <AreaLegend areas={areasOnMap} />
@@ -195,7 +197,8 @@ export default function MapaTerritorial() {
             setTarget({ scope: cut, type: "municipality" });
             setFilters({ ...municipalityFilters, municipio: cut, modo: null }, { replace: false });
           }} />
-        {showTools ? null : mode === "analizar" ? <AnalysisPanel user={user} data={data} zones={zones} selection={spatialSelection} missingZones={missingZones} filters={spatialFilters} onResult={markFinancialResult} focusZone={selectedZone}
+        {showTools ? null : mode === "analizar" ? <AnalysisPanel user={user} data={data} zones={zones} selection={spatialSelection} comparison={comparison}
+          onComparison={(enabled) => setFilter("compararSuperficies", enabled ? "1" : null)} missingZones={missingZones} filters={spatialFilters} onResult={markFinancialResult} focusZone={selectedZone}
           onClearFilters={() => setFilters({ comuna: null, area: null, categoria: null, anio: null, zonaLocal: null, tipo: null })}
           onChangeSelection={(ids) => setFilter("analisis", ids.join(",") || "-")} onSelect={frameZone} onRemove={removeZone} onLocateRecord={(record) => locate(getRecordPoint(record), record)} /> : <>
           <div className="municipality-picker">

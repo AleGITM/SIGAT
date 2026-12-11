@@ -10,7 +10,7 @@ import { localZoneLabel } from "../../services/localZones";
 import { communeName, getRecordPoint } from "../../data/territory";
 import { Dialog } from "../workspace/Workspace";
 
-export default function AnalysisPanel({ user, data, zones, selection, missingZones, filters, onClearFilters, onResult, focusZone, onSelect, onChangeSelection, onRemove, onLocateRecord }) {
+export default function AnalysisPanel({ user, data, zones, selection, missingZones, filters, onClearFilters, onResult, focusZone, onSelect, onChangeSelection, comparison, onComparison, onRemove, onLocateRecord }) {
   const [detail, setDetail] = useState(null);
   const [loaded, setLoaded] = useState(null);
   const requestKey = JSON.stringify([selection, filters, missingZones]);
@@ -60,8 +60,8 @@ export default function AnalysisPanel({ user, data, zones, selection, missingZon
     {missingZones.length > 0 && <p role="status">Ya no están disponibles: {missingZones.join(", ")}. Se conservan las demás zonas. Confirma la selección restante para calcular sus resultados.{" "}
       <button type="button" className="ws-button ws-secondary" onClick={() => onChangeSelection(selectionIds)}>Confirmar selección restante</button></p>}
     {!missingZones.length && selection.length > 0 && <>
-      <MapDashboardLink filters={{ ...filters, zoneId: selectionIds.join(",") }}>Analizar en Dashboard</MapDashboardLink>
-      <SpatialAnalysis zones={selection} filters={filters} areas={data.areas} localZones={data.zonas} onResult={onResult}>{(result) => <>
+      <MapDashboardLink filters={{ ...filters, zoneId: selectionIds.join(","), comparison }}>Analizar en Dashboard</MapDashboardLink>
+      <SpatialAnalysis zones={selection} filters={filters} comparison={comparison} onModeChange={onComparison} areas={data.areas} localZones={data.zonas} onResult={onResult}>{(result) => <>
         {result.cantidad > result.registros.length && <p className="ws-note">Se muestran hasta {result.registros.length} registros. Los totales incluyen todas las coincidencias.</p>}
         <ul className="municipality-record-list">{result.registros.map((row) => <li key={`${row.tipo}:${row.id}`}>
           <div><small>{row.tipo === "recursos" ? "Recurso" : "Proyecto"} · {row.anio}</small><strong>{row.nombre}</strong><AreaLabel areas={data.areas} id={row.areaId} /></div>

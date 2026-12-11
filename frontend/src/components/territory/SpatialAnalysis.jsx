@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { geospatial } from "../../services/geospatial";
+import SpatialComparison from "./SpatialComparison";
 import SpatialInvestmentSummary from "./SpatialInvestmentSummary";
 
-function SpatialQuery({ request, areas, localZones, renderChart, onResult, children }) {
+function SpatialQuery({ request, zones, comparing, areas, localZones, renderChart, onResult, children }) {
   const [attempt, setAttempt] = useState(0);
   const [cancelled, setCancelled] = useState(false);
   const [query, setQuery] = useState(null);
@@ -11,19 +12,20 @@ function SpatialQuery({ request, areas, localZones, renderChart, onResult, child
     const controller = new AbortController();
     // Agrupa cambios consecutivos de selección antes de consultar PostGIS.
     const start = setTimeout(() => {
-      geospatial.analyze(JSON.parse(request), controller.signal).then(
+      const execute = comparing ? geospatial.compare : geospatial.analyze;
+      execute(JSON.parse(request), controller.signal).then(
         (data) => { if (!controller.signal.aborted) setQuery({ attempt, data }); },
         (error) => { if (!controller.signal.aborted) setQuery({ attempt, error: error.message }); },
       );
     }, 100);
     return () => { clearTimeout(start); controller.abort(); };
-  }, [request, attempt, cancelled]);
+  }, [request, attempt, cancelled, comparing]);
 
   const current = query?.attempt === attempt ? query : null;
   useEffect(() => {
-    if (!cancelled && current?.data) onResult?.(current.data);
+    if (!comparing && !cancelled && current?.data) onResult?.(current.data);
     return () => onResult?.(null);
-  }, [current, cancelled, onResult]);
+  }, [current, cancelled, comparing, onResult]);
   if (cancelled || current?.error) return <div>
     <p role={current?.error ? "alert" : "status"}>{current?.error || "Consulta cancelada."}</p>
     <button type="button" className="ws-button ws-secondary" onClick={() => {
@@ -33,13 +35,23 @@ function SpatialQuery({ request, areas, localZones, renderChart, onResult, child
   </div>;
   if (!current) return <div><p role="status">Analizando inversiones en PostGIS…</p>
     <button type="button" className="ws-button ws-secondary" onClick={() => setCancelled(true)}>Cancelar consulta</button></div>;
+  if (comparing) return <SpatialComparison data={current.data} zones={zones} areas={areas} />;
   return <SpatialInvestmentSummary areas={areas} localZones={localZones} renderChart={renderChart} data={current.data}>
     {children?.(current.data)}
   </SpatialInvestmentSummary>;
 }
 
-export default function SpatialAnalysis({ zones, filters = {}, areas, localZones, renderChart, onResult, children }) {
+export default function SpatialAnalysis({ zones, filters = {}, comparison, onModeChange, areas, localZones, renderChart, onResult, children }) {
   if (!zones.length) return <p className="ws-empty" role="status">La selección ya no está disponible en esta pestaña. Vuelve al mapa para seleccionar superficies temporales.</p>;
   const request = JSON.stringify({ geometries: zones.map((zone) => zone.geometry), filters });
-  return <SpatialQuery key={request} request={request} areas={areas} localZones={localZones} renderChart={renderChart} onResult={onResult}>{children}</SpatialQuery>;
+  const comparing = Boolean(comparison && zones.length > 1);
+  return <>
+    {zones.length > 1 && <div className="ws-actions spatial-analysis-modes" role="group" aria-label="Modo de análisis espacial">
+      <button type="button" className="ws-button ws-secondary" aria-pressed={!comparing} onClick={() => onModeChange(false)}>Análisis conjunto</button>
+      <button type="button" className="ws-button ws-secondary" aria-pressed={comparing} onClick={() => onModeChange(true)}>Comparar polígonos</button>
+    </div>}
+    <SpatialQuery key={JSON.stringify([request, comparing])} {...{ request, zones, comparing, areas, localZones, renderChart, onResult }}>
+      {children}
+    </SpatialQuery>
+  </>;
 }

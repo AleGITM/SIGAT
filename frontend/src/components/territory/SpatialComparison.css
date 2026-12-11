@@ -1,0 +1,15 @@
+.spatial-comparison { min-width: 0; }
+.spatial-comparison > :is(section, details) { margin-block: 1rem; }
+.spatial-comparison summary, .geo-coverage summary { color: var(--sigat-accent); cursor: pointer; font-weight: 650; padding-block: .35rem; }
+.spatial-comparison .ws-table th { white-space: normal; }
+.spatial-zone-name { display: inline-flex; align-items: center; gap: .4rem; }
+.spatial-zone-color { display: inline-block; flex: none; width: .65rem; height: .65rem; border-radius: 50%; }
+.spatial-overlap { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .65rem; }
+.spatial-overlap div { padding: .65rem; border: 1px solid var(--sigat-border); border-radius: .45rem; background: #f8fafc; }
+.spatial-overlap dt { font-weight: 650; font-size: .82rem; }
+.spatial-overlap dd { margin: .2rem 0 0; }
+.spatial-analysis-modes { margin-block: .65rem; }
+.spatial-analysis-modes .ws-button[aria-pressed="true"] { color: #fff; background: var(--sigat-accent); }
+
+.territorial-layout.territorial-layout-comparison { grid-template-columns: minmax(0, 1fr); }
+.territorial-layout-comparison .regional-map-panel { position: static; }

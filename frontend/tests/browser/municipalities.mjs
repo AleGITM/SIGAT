@@ -1623,8 +1623,11 @@ test("encuadrar mantiene la selección múltiple y cambiar de panel cancela el d
   await browser.evaluate('document.querySelector(".analysis-zone-list input").click()');
   const selection = () => browser.evaluate('new URLSearchParams(location.search).get("analisis")');
   await waitFor(async () => (await selection()) === "zona-2,zona-1", "No quedaron dos superficies seleccionadas");
-  const width = () => browser.evaluate('document.querySelector(\'.leaflet-overlay-pane path[stroke="#965d22"]\')?.getBoundingClientRect().width');
-  const before = await width();
+  const width = () => browser.evaluate(`(() => {
+    const paths = [...document.querySelectorAll('.leaflet-overlay-pane path[stroke="#965d22"], .leaflet-overlay-pane path[stroke="#894214"]')];
+    return paths.length === 2 && paths.reduce((sum, path) => sum + path.getBoundingClientRect().width, 0);
+  })()`);
+  const before = await waitFor(width, "No se dibujaron ambos polígonos");
   await browser.evaluate('document.querySelector(\'[aria-label="Encuadrar Zona temporal 1"]\').click()');
   await waitFor(async () => (await width()) > before * 1.25, "Encuadrar no amplió la zona");
   assert.equal(await selection(), "zona-2,zona-1");
@@ -1747,4 +1750,43 @@ test("comparar polígonos conserva resultados individuales y deduplica la unión
   assert.equal(three.individuales.length, 3);
   assert.equal(three.par, null);
   assert.deepEqual(three.conjunto.financiamiento, result.conjunto.financiamiento);
+});
+
+test("Mapa, Dashboard y Reportes conservan la comparación en escritorio y móvil", { timeout: 65000 }, async (t) => {
+  const site = await startBrowserEnvironment(t);
+  await seedSpatialFunding(site);
+  const browser = await openChrome(t);
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await logIn(browser, "consultor", "/", site);
+  await browser.waitForText("Cerrar sesión");
+  const shapes = { nextId: 3, zones: [westernFunding, easternFunding].map((geometry, index) => ({
+    id: `zona-${index + 1}`, nombre: index ? "Oriente" : "Poniente", geometry,
+  })) };
+  await browser.evaluate(`sessionStorage.setItem("sigat.temporary-territories.v1", ${JSON.stringify(JSON.stringify(shapes))})`);
+  await navigate(browser, "/mapa?modo=analizar&analisis=zona-1,zona-2&anio=2098", site.origin);
+  await browser.waitForText("Comparar polígonos");
+  await clickText(browser, ".spatial-analysis-modes button", "Comparar polígonos");
+  await browser.waitForText("Porcentaje de la unión que comparten");
+  const results = () => browser.evaluate(`[...document.querySelectorAll(".spatial-comparison tbody")].slice(0,2)
+    .map((body) => [...body.rows].map((row) => [...row.cells].map((cell) => cell.textContent.trim())))`);
+  const mapResult = await results();
+  assert.deepEqual(mapResult[0].at(-1).slice(-2), ["3", "2"]);
+  assert.deepEqual(mapResult[1].at(-1), ["Unión de las superficies", "$170", "$150", "$150", "$20", "88,2 %", "$150", "$11"]);
+  await waitFor(() => browser.evaluate(`["#176b69","#965d22"].every((color) => Boolean(document.querySelector('.leaflet-overlay-pane path[stroke="' + color + '"]')))`),
+    "Los colores de los polígonos no distinguen la comparación");
+  await clickText(browser, "a", "Analizar en Dashboard");
+  await browser.waitForText("Comparación de superficies");
+  assert.deepEqual(await results(), mapResult);
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await clickText(browser, "a", "Consultar en Reportes");
+  await browser.waitForText("Comparación de superficies");
+  assert.deepEqual(await results(), mapResult);
+  assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
+  await clickText(browser, "a", "Volver al mapa");
+  await browser.waitForText("Porcentaje de la unión que comparten");
+  assert.deepEqual(await results(), mapResult);
+  assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
+  await clickText(browser, ".spatial-analysis-modes button", "Análisis conjunto");
+  await browser.waitForText("Financiamiento de los proyectos seleccionados");
+  assert.match(await browser.evaluate('document.querySelector(\'[aria-label="Resultados de inversión espacial"]\').innerText'), /\$170/);
 });

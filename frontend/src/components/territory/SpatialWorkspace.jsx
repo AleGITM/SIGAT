@@ -51,18 +51,23 @@ export default function SpatialWorkspace({ title, route, showReports, mapOrigin 
   const setFilter = (key, value) => setFilters({ [key]: value, ...(key === "area" && { categoria: null }) });
   const { zones } = useAnalysisZones();
   const selection = params.get("analisis");
+  const comparison = params.get("compararSuperficies") === "1";
   const { selected, missing } = resolveSpatialZones(zones, selection);
   const filters = readSpatialFilters(params);
   const years = [...new Set([...data.recursos, ...data.proyectos].map((item) => item.anio))].sort((a, b) => b - a);
   const mapParams = spatialMapParams(mapOrigin?.split("?")[1], selection, filters);
   const reportParams = new URLSearchParams({ analisis: selection });
+  if (comparison) {
+    mapParams.set("compararSuperficies", "1");
+    reportParams.set("compararSuperficies", "1");
+  } else mapParams.delete("compararSuperficies");
   Object.entries(filters).forEach(([key, value]) => { if (value) reportParams.set(key, value); });
 
   return <section className="sigat-workspace sigat-dashboard" aria-label="Análisis de inversiones por superficie">
     <ModuleHeader eyebrow="Selección territorial temporal" title={title}>
       <Link className="ws-button ws-secondary" to={`/mapa?${mapParams}`}>Volver al mapa</Link>
       {showReports && <Link className="ws-button ws-secondary" to={`/reportes?${reportParams}`} state={{ mapOrigin }}>Consultar en Reportes</Link>}
-      <button className="ws-button ws-secondary" type="button" onClick={() => setFilter("analisis", null)}>Quitar selección territorial</button>
+      <button className="ws-button ws-secondary" type="button" onClick={() => setFilters({ analisis: null, compararSuperficies: null })}>Quitar selección territorial</button>
     </ModuleHeader>
     {selected.length > 0 && <>
       <p className="ws-note">{selected.map((item) => item.nombre).join(" · ")}</p>
@@ -86,7 +91,8 @@ export default function SpatialWorkspace({ title, route, showReports, mapOrigin 
     {missing.length > 0 ? <p role="status">Ya no están disponibles: {missing.join(", ")}. Se conservan las demás zonas.{" "}
       {selected.length > 0 && <button type="button" className="ws-button ws-secondary"
         onClick={() => setFilter("analisis", selected.map((zone) => zone.id).join(","))}>Confirmar selección restante</button>}</p>
-      : <SpatialAnalysis zones={selected} filters={filters} areas={data.areas} localZones={data.zonas} renderChart={(options) => <SpatialChart {...options} />}>
+      : <SpatialAnalysis zones={selected} filters={filters} comparison={comparison}
+        onModeChange={(enabled) => setFilter("compararSuperficies", enabled ? "1" : null)} areas={data.areas} localZones={data.zonas} renderChart={(options) => <SpatialChart {...options} />}>
       {(result) => <>
         {result.cantidad > result.registros.length && <p className="ws-note">Se muestran hasta {result.registros.length} registros. Los totales incluyen todas las coincidencias.</p>}
         <DataTable rows={result.registros.map((row) => ({ ...row, key: `${row.tipo}:${row.id}` }))}
