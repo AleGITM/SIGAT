@@ -48,7 +48,17 @@ function Boundaries({ data, selectedId, onSelect, interactive }) {
   }, [data, interactive]);
   return <GeoJSON ref={ref} data={data} pmIgnore snapIgnore
     style={(feature) => ({ className: feature.properties.codigo === selectedId ? "territorial-commune-selected" : "territorial-commune", color: feature.properties.codigo === selectedId ? "#176b69" : "#718da2", weight: feature.properties.codigo === selectedId ? 3.5 : 1, fillColor: "#176b69", fillOpacity: feature.properties.codigo === selectedId ? 0.18 : 0.035 })}
-    onEachFeature={(feature, layer) => { layer.options.pmIgnore = true; layer.options.snapIgnore = true; layer.bindTooltip(feature.properties.nombre, { sticky: true }); }} />;
+    onEachFeature={(feature, layer) => { layer.options.pmIgnore = true; layer.options.officialBoundary = true; layer.options.snapIgnore = true; layer.bindTooltip(feature.properties.nombre, { sticky: true }); }} />;
+}
+
+function OfficialBoundarySnapping({ enabled, boundaries, districts }) {
+  const map = useMap();
+  useEffect(() => {
+    map.eachLayer((layer) => {
+      if (layer.options?.officialBoundary) layer.options.snapIgnore = !enabled;
+    });
+  }, [map, enabled, boundaries, districts]);
+  return null;
 }
 
 function RegionConstraints({ boundaries }) {
@@ -99,7 +109,7 @@ function MapPointPicker({ onPick }) {
   return null;
 }
 
-export default function RegionalMap({ municipalities, selectedId, scope, target, onSelect, districts, selectedDistrictId, onSelectDistrict, mode, locatedRecords, areas, zones, selectedZoneId, polygonToolsActive, comparisonColors, onSelectZone, polygonSession, onUpdateSaved, onSavedEditChange, onPick, toolOverlay, financialResult }) {
+export default function RegionalMap({ municipalities, selectedId, scope, target, onSelect, districts, selectedDistrictId, onSelectDistrict, snapOfficial, onOfficialSnapChange, mode, locatedRecords, areas, zones, selectedZoneId, polygonToolsActive, comparisonColors, onSelectZone, polygonSession, onUpdateSaved, onSavedEditChange, onPick, toolOverlay, financialResult }) {
   const [boundaries, setBoundaries] = useState(null);
   const [polygonControls, setPolygonControls] = useState(null);
   const [error, setError] = useState(false);
@@ -123,6 +133,7 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
       <RegionConstraints boundaries={boundaries} />
       {boundaries && <Boundaries data={boundaries} selectedId={selectedId} onSelect={onSelect} interactive={mode === "explorar"} />}
       <RegionalDistricts districts={districts} selectedId={selectedDistrictId} onSelect={mode === "explorar" ? onSelectDistrict : undefined} />
+      <OfficialBoundarySnapping enabled={snapOfficial} boundaries={boundaries} districts={districts} />
       {mode === "explorar" && municipalities.map((municipality) => {
         const point = getMunicipalBuildingPoint(municipality);
         return point && <Marker key={municipality.id} position={[point[1], point[0]]} icon={municipalityIcon(municipality)} title={municipality.municipalidad} alt={municipality.municipalidad} keyboard riseOnHover pmIgnore snapIgnore eventHandlers={{ click: () => { onSelect(municipality.id); } }}><Tooltip>{municipality.municipalidad}</Tooltip></Marker>;
@@ -132,7 +143,7 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
         const area = areaById.get(record.categoria_id);
         return <CircleMarker key={record.key} pmIgnore snapIgnore center={[point[1], point[0]]} radius={5} pathOptions={{ color: "#536774", fillColor: area?.color ?? "#176b69", fillOpacity: 0.45 }}><Tooltip>{record.nombre} · <AreaLabel area={area} /></Tooltip></CircleMarker>;
       })}
-      {mode === "analizar" && <TemporaryZones key={polygonSession ?? "publico"} zones={zones} onUpdateSaved={onUpdateSaved} onSavedEditChange={onSavedEditChange} selectedId={selectedZoneId} onSelect={onSelectZone} controls={polygonControls} active={polygonToolsActive} comparisonColors={comparisonColors} />}
+      {mode === "analizar" && <TemporaryZones key={polygonSession ?? "publico"} zones={zones} onUpdateSaved={onUpdateSaved} onSavedEditChange={onSavedEditChange} selectedId={selectedZoneId} onSelect={onSelectZone} snapOfficial={snapOfficial} onOfficialSnapChange={onOfficialSnapChange} controls={polygonControls} active={polygonToolsActive} comparisonColors={comparisonColors} />}
       {financialResult?.registros.map((record) => <CircleMarker key={`espacial:${record.tipo}:${record.id}`}
         center={[record.coordenadas[1], record.coordenadas[0]]} radius={8} pmIgnore snapIgnore
         pathOptions={{ color: "#125d53", weight: 3, fillColor: "#f2fcf8", fillOpacity: 1 }}>

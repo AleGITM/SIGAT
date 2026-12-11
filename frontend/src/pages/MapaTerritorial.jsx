@@ -62,8 +62,10 @@ export default function MapaTerritorial() {
   const previousSelection = useRef(null);
   const selectedCut = params.get("municipio") || null;
   const districtId = params.get("distrito");
+  const mode = params.get("modo") === "analizar" ? "analizar" : "explorar";
+  const [snapOfficial, setSnapOfficial] = useState(false);
   const [showDistricts, setShowDistricts] = useState(Boolean(districtId));
-  const districtData = useDistricts(showDistricts ? selectedCut : null, "2024", true);
+  const districtData = useDistricts(showDistricts || (snapOfficial && mode === "analizar") ? selectedCut : null, "2024", true);
   const districts = districtData.districts;
   const selectedDistrict = districts.find(({ codigo }) => codigo === districtId);
   useEffect(() => {
@@ -72,7 +74,6 @@ export default function MapaTerritorial() {
     if (selectedCut || !previous) return;
     (document.getElementById(`commune-option-${previous}`) ?? pickerRef.current)?.focus({ preventScroll: true });
   }, [selectedCut]);
-  const mode = params.get("modo") === "analizar" ? "analizar" : "explorar";
   const catalog = useMunicipalities();
   const detail = useMunicipalities(mode === "explorar" ? selectedCut : null);
   const municipalities = catalog.data ?? emptyCatalog;
@@ -276,7 +277,7 @@ export default function MapaTerritorial() {
     <div className={comparing ? "territorial-layout territorial-layout-comparison" : "territorial-layout"}>
       <div className="regional-map-panel">
         <div className="regional-map-frame" ref={mapRef} tabIndex={-1} role="region" aria-label="Mapa interactivo de las comunas de O’Higgins">
-          <Suspense fallback={<div className="regional-map-loading" role="status">Cargando el mapa territorial…</div>}><RegionalMap municipalities={municipalities} selectedId={selectedCut} scope={scope} target={activeTarget} onSelect={select} districts={showDistricts ? districts : emptyCatalog} selectedDistrictId={districtId} onSelectDistrict={selectDistrict} mode={mode} locatedRecords={locatedRecords} areas={data.areas} zones={zones} selectedZoneId={selectedZone?.id} polygonToolsActive={!showTools} comparisonColors={comparing} onSelectZone={selectZone}
+          <Suspense fallback={<div className="regional-map-loading" role="status">Cargando el mapa territorial…</div>}><RegionalMap municipalities={municipalities} selectedId={selectedCut} scope={scope} target={activeTarget} onSelect={select} districts={showDistricts ? districts : emptyCatalog} selectedDistrictId={districtId} onSelectDistrict={selectDistrict} snapOfficial={snapOfficial} onOfficialSnapChange={setSnapOfficial} mode={mode} locatedRecords={locatedRecords} areas={data.areas} zones={zones} selectedZoneId={selectedZone?.id} polygonToolsActive={!showTools} comparisonColors={comparing} onSelectZone={selectZone}
             polygonSession={user?.id} onUpdateSaved={updateSavedGeometry}
             onSavedEditChange={(editing, dirty, saving) => { setEditingSaved(editing); setDirtySaved(dirty); setSavingSaved(saving); }} toolOverlay={activeOverlay} financialResult={mode === "analizar" && financialResult?.key === spatialKey ? financialResult.data : null}
             onPick={activePick && ((point) => { setMapPick(null); activePick.callback(point); })} /></Suspense>

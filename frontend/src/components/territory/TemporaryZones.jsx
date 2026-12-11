@@ -36,7 +36,7 @@ function SavedDraftGuard() {
   return null;
 }
 
-export default function TemporaryZones({ zones, selectedId, controls, active, comparisonColors, onSelect, onUpdateSaved, onSavedEditChange }) {
+export default function TemporaryZones({ zones, selectedId, controls, active, snapOfficial, onOfficialSnapChange, comparisonColors, onSelect, onUpdateSaved, onSavedEditChange }) {
   const map = useMap();
   const registry = useRef(null);
   const selectZone = useEffectEvent((id) => { if (active) onSelect(id); });
@@ -46,6 +46,7 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
   const [tool, setTool] = useState(idle);
   const [snap, setSnap] = useState(false);
   const [validating, setValidating] = useState(false);
+  const personalSnapping = useEffectEvent(() => snap);
   const selected = zones.find(({ id }) => id === selectedId);
 
   useEffect(() => {
@@ -119,6 +120,7 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
     function add(zone) {
       const layer = L.polygon(latLngs(zone.geometry), polygonOptions);
       layer.options.bubblingMouseEvents = Boolean(draft);
+      layer.options.snapIgnore = !personalSnapping();
       const entry = { layer, geometry: zone.geometry, zone };
       const select = () => { if (!draft && !edit) selectZone(zone.id); };
       layer.on("click", select);
@@ -336,6 +338,10 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
   }, [zones, selectedId, comparisonColors]);
 
   useEffect(() => {
+    registry.current.layers.forEach(({ layer }) => { layer.options.snapIgnore = !snap; });
+  }, [snap]);
+
+  useEffect(() => {
     informSavedEdit(Boolean(tool.saved), Boolean(tool.saved && tool.canUndo), Boolean(tool.saved && validating));
   }, [tool.saved, tool.canUndo, validating]);
 
@@ -370,10 +376,11 @@ export default function TemporaryZones({ zones, selectedId, controls, active, co
         <span role="status">Validando…</span>
         <button type="button" className="ws-button ws-secondary" onClick={() => registry.current.cancel()}>Cancelar validación</button>
       </> : tool.mode === "consulta" ? <>
-        <button type="button" className="ws-button ws-secondary" onClick={() => registry.current.startDraw(snap)}>Dibujar polígono</button>
+        <button type="button" className="ws-button ws-secondary" onClick={() => registry.current.startDraw(snap || snapOfficial)}>Dibujar polígono</button>
         <button type="button" className="ws-button ws-secondary" disabled={!selected}
-          onClick={() => registry.current.startEdit(selected.id, snap)}>Editar polígono enfocado</button>
-        <label className="polygon-snap"><input type="checkbox" checked={snap} onChange={(event) => setSnap(event.target.checked)} /> Ajustar vértices</label>
+          onClick={() => registry.current.startEdit(selected.id, snap || snapOfficial)}>Editar polígono enfocado</button>
+        <label className="polygon-snap"><input type="checkbox" checked={snap} onChange={(event) => setSnap(event.target.checked)} /> Ajustar vértices a trazados</label>
+        <label className="polygon-snap"><input type="checkbox" checked={snapOfficial} onChange={(event) => onOfficialSnapChange(event.target.checked)} /> Ajustar a límites oficiales</label>
       </> : <>
         <button type="button" className="ws-button" disabled={validating || (drawing && tool.count < 3)} onClick={() => registry.current.finish()}>
           {validating ? "Validando…" : editing ? "Confirmar edición" : "Finalizar dibujo"}

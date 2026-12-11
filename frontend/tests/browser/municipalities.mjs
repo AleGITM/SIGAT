@@ -2106,3 +2106,53 @@ test("Chrome muestra, selecciona y encuadra distritos oficiales sin salir del ma
   assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
   assert.deepEqual(browser.exceptions, []);
 });
+
+test("Chrome ajusta un vértice a un límite distrital solo con la asistencia activada", { timeout: 45000 }, async (t) => {
+  const browser = await openChrome(t);
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await navigate(browser, "/mapa?modo=analizar&municipio=06301&distrito=630101");
+  await waitFor(() => browser.evaluate(`Boolean(document.querySelector('.territorial-district[stroke="#713c0e"]'))`), "No se dibujó el distrito seleccionado");
+  const start = () => clickText(browser, ".polygon-controls button", "Dibujar polígono");
+  const cancel = () => clickText(browser, ".polygon-controls button", "Cancelar dibujo");
+  await start();
+  const clickAtBoundary = await browser.evaluate(`(() => {
+    const map = document.querySelector(".regional-leaflet-map");
+    map.scrollIntoView({ block: "center" });
+    const path = map.querySelector('.territorial-district[stroke="#713c0e"]');
+    const bounds = map.getBoundingClientRect();
+    const matrix = path.getScreenCTM();
+    for (let offset = 20; offset < path.getTotalLength() - 20; offset += 5) {
+      const a = path.getPointAtLength(offset - 8);
+      const b = path.getPointAtLength(offset + 8);
+      const center = path.getPointAtLength(offset);
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const size = Math.hypot(dx, dy);
+      if (size < 15.9) continue;
+      const pixel = new DOMPoint(center.x - 7 * dy / size, center.y + 7 * dx / size).matrixTransform(matrix);
+      if (pixel.x > bounds.left + 32 && pixel.x < bounds.right - 32 &&
+          pixel.y > Math.max(20, bounds.top + 32) && pixel.y < Math.min(innerHeight - 20, bounds.bottom - 32)
+          && !document.elementFromPoint(pixel.x, pixel.y)?.closest(".leaflet-control")) return { x: pixel.x, y: pixel.y };
+    }
+  })()`);
+  assert.ok(clickAtBoundary, "No se encontró un tramo distrital visible");
+  async function placeVertex() {
+    for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) {
+      await browser.send("Input.dispatchMouseEvent", { type, ...clickAtBoundary, button: "left", clickCount: 1 });
+    }
+    await browser.waitForText("Dibujo · 1 vértice");
+    return browser.evaluate(`(() => {
+      const vertex = document.querySelector(".marker-icon:not(.cursor-marker)");
+      const r = vertex.getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    })()`);
+  }
+  const free = await placeVertex();
+  await cancel();
+  await browser.evaluate(`[...document.querySelectorAll(".polygon-snap")].find((label) =>
+    label.textContent.trim() === "Ajustar a límites oficiales").querySelector("input").click()`);
+  await start();
+  const snapped = await placeVertex();
+  assert.ok(Math.hypot(free[0] - snapped[0], free[1] - snapped[1]) >= 3, "La asistencia no ajustó el vértice");
+  await cancel();
+  assert.deepEqual(browser.exceptions, []);
+});
