@@ -6,6 +6,8 @@ import { money, number } from "../../utils/format";
 import { localZoneOptions } from "../../services/localZones";
 import { usePortfolio } from "../../context/portfolioState";
 import useAnalysisZones from "../../hooks/useAnalysisZones";
+import useSavedPolygons from "../../hooks/useSavedPolygons";
+import { savedSelection } from "../../services/savedPolygons";
 import { communeName, communes } from "../../data/territory";
 import { readSpatialFilters, resolveSpatialZones, spatialMapParams } from "../../services/analysisStore";
 import { AreaFilter, AreaLabel } from "../areas/AreaIdentity";
@@ -52,7 +54,8 @@ export default function SpatialWorkspace({ title, route, showReports, mapOrigin 
   const { zones } = useAnalysisZones();
   const selection = params.get("analisis");
   const comparison = params.get("compararSuperficies") === "1";
-  const { selected, missing } = resolveSpatialZones(zones, selection);
+  const { layers, refresh } = useSavedPolygons(savedSelection(selection));
+  const { selected, missing } = resolveSpatialZones([...zones, ...layers.rows], selection);
   const filters = readSpatialFilters(params);
   const years = [...new Set([...data.recursos, ...data.proyectos].map((item) => item.anio))].sort((a, b) => b - a);
   const mapParams = spatialMapParams(mapOrigin?.split("?")[1], selection, filters);
@@ -88,7 +91,9 @@ export default function SpatialWorkspace({ title, route, showReports, mapOrigin 
         <button type="button" className="ws-button ws-secondary" onClick={() => setFilters(Object.fromEntries([...Object.keys(filters), "categoria"].map((key) => [key, null])))}>Limpiar filtros</button>
       </form>
     </>}
-    {missing.length > 0 ? <p role="status">Ya no están disponibles: {missing.join(", ")}. Se conservan las demás zonas.{" "}
+    {layers.loading && layers.rows.length === 0 ? <p role="status">Cargando polígonos guardados…</p>
+      : layers.error ? <p role="alert">{layers.error} <button type="button" className="ws-text-button" onClick={refresh}>Reintentar</button></p>
+      : missing.length > 0 ? <p role="status">Ya no están disponibles: {missing.join(", ")}. Se conservan las demás zonas.{" "}
       {selected.length > 0 && <button type="button" className="ws-button ws-secondary"
         onClick={() => setFilter("analisis", selected.map((zone) => zone.id).join(","))}>Confirmar selección restante</button>}</p>
       : <SpatialAnalysis zones={selected} filters={filters} comparison={comparison}

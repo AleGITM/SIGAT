@@ -12,7 +12,7 @@ const percentage = new Intl.NumberFormat("es-CL", { style: "percent", maximumFra
 function SurfaceName({ zone }) {
   if (!zone) return <strong>Unión de las superficies</strong>;
   return <span className="spatial-zone-name"><span className="spatial-zone-color" aria-hidden="true"
-    style={{ backgroundColor: spatialColor(zone.id) }} />{zone.nombre}</span>;
+    style={{ backgroundColor: zone.color ?? spatialColor(zone.id) }} />{zone.nombre}</span>;
 }
 
 const surfaceColumn = { label: "Superficie", render: ({ zone }) => <SurfaceName zone={zone} /> };

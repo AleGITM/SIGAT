@@ -1854,7 +1854,7 @@ test("la API de polígonos aplica propiedad, versión y validación PostGIS", { 
   assert.equal((await call(path, { token: admin })).status, 404);
 });
 
-test("Chrome recupera, edita y administra polígonos guardados sin perder el flujo temporal", { timeout: 95000 }, async (t) => {
+test("Chrome recupera, edita, compara y administra polígonos guardados sin perder el flujo temporal", { timeout: 95000 }, async (t) => {
   const site = await startBrowserEnvironment(t);
   const browser = await openChrome(t);
   const otherDevice = await openChrome(t);
@@ -1939,4 +1939,18 @@ test("Chrome recupera, edita y administra polígonos guardados sin perder el flu
   assert.equal((await call(polygonsPath, { token })).body.data.length, 1);
   await otherDevice.evaluate('document.querySelector(\'[aria-label="Retirar Polígono renombrado del mapa"]\').click()');
   assert.equal((await call(polygonsPath, { token })).body.data.length, 1);
+
+  const state = { nextId: 2, zones: [{ id: "zona-1", nombre: "Temporal de comparación", geometry: westernFunding }] };
+  await otherDevice.evaluate(`sessionStorage.setItem("sigat.temporary-territories.v1", ${JSON.stringify(JSON.stringify(state))})`);
+  const mixed = `analisis=zona-1,guardado-${record.id}&compararSuperficies=1`;
+  await navigate(otherDevice, "/mapa?modo=analizar&" + mixed, site.origin);
+  await otherDevice.waitForText("Porcentaje de la unión que comparten");
+  await clickText(otherDevice, "a", "Analizar en Dashboard");
+  await waitFor(() => otherDevice.evaluate(`location.pathname === "/" && Boolean(document.querySelector('[aria-label="Análisis de inversiones por superficie"] .spatial-comparison'))`), "No se cargó la comparación en Dashboard");
+  await clickText(otherDevice, "a", "Consultar en Reportes");
+  await waitFor(() => otherDevice.evaluate(`location.pathname === "/reportes" && Boolean(document.querySelector('[aria-label="Análisis de inversiones por superficie"] .spatial-comparison'))`), "No se cargó la comparación en Reportes");
+  await otherDevice.waitForText("Polígono renombrado");
+  await otherDevice.waitForText("Temporal de comparación");
+  await otherDevice.waitForText("Porcentaje de la unión que comparten");
+  assert.ok(await otherDevice.evaluate("document.documentElement.scrollWidth <= innerWidth"));
 });

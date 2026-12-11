@@ -67,8 +67,7 @@ export default function AnalysisPanel({ user, data, zones, selection, missingZon
     {!savedLoading && missingZones.length > 0 && <p role="status">Ya no están disponibles: {missingZones.join(", ")}. Se conservan las demás zonas. Confirma la selección restante para calcular sus resultados.{" "}
       <button type="button" className="ws-button ws-secondary" onClick={() => onChangeSelection(selectionIds)}>Confirmar selección restante</button></p>}
     {!savedLoading && !missingZones.length && selection.length > 0 && <>
-      {selectionIds.every((id) => !isSavedPolygon(id)) &&
-        <MapDashboardLink filters={{ ...filters, zoneId: selectionIds.join(","), comparison }}>Analizar en Dashboard</MapDashboardLink>}
+      <MapDashboardLink filters={{ ...filters, zoneId: selectionIds.join(","), comparison }}>Analizar en Dashboard</MapDashboardLink>
       <SpatialAnalysis zones={selection} filters={filters} comparison={comparison} onModeChange={onComparison} areas={data.areas} localZones={data.zonas} onResult={onResult}>{(result) => <>
         {result.cantidad > result.registros.length && <p className="ws-note">Se muestran hasta {result.registros.length} registros. Los totales incluyen todas las coincidencias.</p>}
         <ul className="municipality-record-list">{result.registros.map((row) => <li key={`${row.tipo}:${row.id}`}>
