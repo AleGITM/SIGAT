@@ -47,7 +47,7 @@ function geospatialRoutes(pool, cancellationPool) {
 
   let active = 0;
 
-  async function read(response, sql, params) {
+  async function read(response, sql, params, timeoutMs) {
     if (typeof pool?.connect !== "function") throw new HttpError(503, "GEO_UNAVAILABLE", "La consulta territorial no está disponible");
     if (active >= maxConcurrent) throw new HttpError(429, "GEO_BUSY", "Hay otras consultas territoriales en curso. Intenta nuevamente en unos instantes.");
     active++;
@@ -66,10 +66,10 @@ function geospatialRoutes(pool, cancellationPool) {
     try {
       client = await pool.connect();
       await client.query("BEGIN READ ONLY");
-      await client.query(`SET LOCAL statement_timeout = '${statementTimeoutMs}ms'`);
+      await client.query(`SET LOCAL statement_timeout = '${timeoutMs}ms'`);
       if (response.destroyed) return;
       response.once("close", cancel);
-      const { rows } = await client.query({ text: sql, values: params, query_timeout: statementTimeoutMs + 1000 });
+      const { rows } = await client.query({ text: sql, values: params, query_timeout: timeoutMs + 1000 });
       return rows[0].data;
     } catch (error) {
       if (response.destroyed) return;
@@ -98,8 +98,8 @@ function geospatialRoutes(pool, cancellationPool) {
     }
   }
 
-  async function answer(res, sql, params, format = (data) => data) {
-    const data = await read(res, sql, params);
+  async function answer(res, sql, params, format = (data) => data, timeoutMs = statementTimeoutMs) {
+    const data = await read(res, sql, params, timeoutMs);
     if (!res.destroyed) send(res, format(data));
   }
 
@@ -116,6 +116,11 @@ function geospatialRoutes(pool, cancellationPool) {
   router.post("/dashboard/analisis-territorial", validate({ query: spatialFilters, body: selectionBody }), async (req, res) => {
     await answer(res, "SELECT sigat_api.analizar_inversiones_espaciales($1,$2,$3,$4,$5,$6) AS data",
       [selectionParam(req.input.body), ...filterParams(req.input.query)]);
+  });
+
+  router.post("/dashboard/comparacion-territorial", validate({ query: spatialFilters, body: selectionBody }), async (req, res) => {
+    await answer(res, "SELECT sigat_api.comparar_poligonos($1,$2,$3,$4,$5,$6) AS data",
+      [selectionParam(req.input.body), ...filterParams(req.input.query)], undefined, 12000);
   });
 
   router.post("/territorio/proximidad", validate({ query: spatialFilters, body: {

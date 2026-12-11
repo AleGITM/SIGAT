@@ -21,6 +21,9 @@ export const geospatial = {
   analyze({ geometries, filters }, signal) {
     return api(filteredPath("/dashboard/analisis-territorial", filters), { method: "POST", body: { geometries }, signal });
   },
+  compare({ geometries, filters }, signal) {
+    return api(filteredPath("/dashboard/comparacion-territorial", filters), { method: "POST", body: { geometries }, signal });
+  },
   readInvestment(tipo, id, signal) {
     return api(`/inversiones/${tipo}/${id}`, { signal });
   },

@@ -1720,3 +1720,31 @@ test("medición espacial calcula perímetro y cobertura oficial distrital y comu
     assert.equal(row.porcentajeCobertura, 0);
   }
 });
+
+test("comparar polígonos conserva resultados individuales y deduplica la unión", { timeout: 45000 }, async (t) => {
+  const site = await startBrowserEnvironment(t);
+  await seedSpatialFunding(site);
+  const endpoint = "/dashboard/comparacion-territorial?anio=2098";
+  const result = await spatialPost(site, endpoint, [westernFunding, easternFunding]);
+  assert.equal(result.individuales.length, 2);
+  assert.deepEqual(result.individuales.map(({ financiamiento }) => financiamiento.asignado), ["70", "80"]);
+  assert.deepEqual(result.individuales.map(({ financiamiento }) => financiamiento.independientes), ["11", "11"]);
+  assert.equal(result.conjunto.financiamiento.independientes, "11");
+  assert.equal(result.conjunto.financiamiento.asignado, "150");
+  assert.equal(result.conjunto.areas.find(({ clave }) => clave === "2").cantidad, 5);
+  const { compartidaM2, exclusivaPrimeraM2, exclusivaSegundaM2, unionM2, porcentajeSuperposicion } = result.par;
+  assert.ok(compartidaM2 > 0 && exclusivaPrimeraM2 > 0 && exclusivaSegundaM2 > 0);
+  assert.equal(unionM2, result.conjunto.superficieM2);
+  assert.ok(Math.abs(unionM2 - compartidaM2 - exclusivaPrimeraM2 - exclusivaSegundaM2) < 1);
+  assert.equal(porcentajeSuperposicion, 100 * compartidaM2 / unionM2);
+  const inside = rectangle(-71.003, -34.59, -70.998, -34.58);
+  const separate = rectangle(-70.98, -34.59, -70.975, -34.58);
+  assert.equal((await spatialPost(site, endpoint, [westernFunding, inside])).par.exclusivaSegundaM2, 0);
+  assert.equal((await spatialPost(site, endpoint, [westernFunding, separate])).par.porcentajeSuperposicion, 0);
+  const touching = rectangle(-70.988, -34.594, -70.982, -34.577);
+  assert.equal((await spatialPost(site, endpoint, [westernFunding, touching])).par.compartidaM2, 0);
+  const three = await spatialPost(site, endpoint, [westernFunding, easternFunding, inside]);
+  assert.equal(three.individuales.length, 3);
+  assert.equal(three.par, null);
+  assert.deepEqual(three.conjunto.financiamiento, result.conjunto.financiamiento);
+});
