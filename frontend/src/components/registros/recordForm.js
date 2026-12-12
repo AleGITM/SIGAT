@@ -7,6 +7,18 @@ const validDate = (value) => {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 };
 
+export const financialDateRange = (year) => ({ min: `${year}-01-01`, max: `${year}-12-31` });
+
+function financialDateError(value, year, original, field) {
+  if (!value) {
+    if (original?.[field]) return "No puedes eliminar una fecha financiera registrada.";
+    if (original) return "";
+    return field === "fechaAsignacion" ? "Ingresa la fecha de asignación." : "Ingresa la fecha presupuestaria.";
+  }
+  if (!validDate(value)) return "Ingresa una fecha válida.";
+  return Number(value.slice(0, 4)) === year ? "" : `La fecha debe corresponder al año de inversión ${year}.`;
+}
+
 export const unavailableZoneDecision = "Selecciona una zona compatible con la comuna o elige «Sin zona asignada» para retirar la asignación.";
 
 const validAmount = (value) => String(value).trim() !== "" && Number.isSafeInteger(Number(value)) && Number(value) >= 0;
@@ -24,6 +36,15 @@ export function validateRecordDraft(draft, { resource, original, reason, subarea
   const year = Number(draft.anio);
   if (!Number.isInteger(year) || year > lastInvestmentYear || (year < firstInvestmentYear && year !== Number(original?.anio))) {
     errors.anio = `El año debe estar entre ${firstInvestmentYear} y ${lastInvestmentYear}.`;
+  }
+  const dateField = resource ? "fechaAsignacion" : "fechaPresupuestaria";
+  const dateError = financialDateError(draft[dateField], year, original, dateField);
+  if (dateError) errors[dateField] = dateError;
+  if (!resource && !original) {
+    draft.financiamiento?.nuevos.forEach((item, index) => {
+      const issue = financialDateError(item.fechaAsignacion, year, null, "fechaAsignacion");
+      if (issue) errors[`recurso-fecha-${index}`] = issue;
+    });
   }
   const amount = resource ? "monto_asignado" : "presupuesto";
   if (!validAmount(draft[amount])) errors[amount] = "Ingresa un monto entero en CLP entre 0 y 9.007.199.254.740.991.";

@@ -61,7 +61,7 @@ test("las fechas ausentes quedan al final en ambos sentidos y los empates tienen
 
 test("formulario permite fechas opcionales y detecta montos y calendarios inválidos", () => {
   const options = { resource: false, subareas: [{ id: base.subareaId }], form: { elements: [] } };
-  const draft = { ...base, anio: 2027, presupuesto: "0", fechaInicio: "2028-02-29", fechaTermino: "" };
+  const draft = { ...base, anio: 2027, presupuesto: "0", fechaPresupuestaria: "2027-05-01", fechaInicio: "2028-02-29", fechaTermino: "" };
   assert.deepEqual(validateRecordDraft(draft, options), {});
   for (const value of ["", "-1", "4.5", "9007199254740992"]) {
     assert.ok(validateRecordDraft({ ...draft, presupuesto: value }, options).presupuesto);
@@ -108,4 +108,30 @@ test("el año de inversión admite 2027–2100 y conserva solo el histórico ori
     assert.equal(check("2025", { anio: 2025 }), undefined);
     assert.ok(check("2026", { anio: 2025 }));
   }
+});
+
+test("fechas financieras de altas, históricos y modificaciones", () => {
+  for (const [kind, field] of [["recursos", "fechaAsignacion"], ["proyectos", "fechaPresupuestaria"]]) {
+    const draft = { ...base, anio: 2028, presupuesto: 100, monto_asignado: 100, [field]: "2028-02-29" };
+    const options = { resource: kind === "recursos", subareas: [{ id: base.subareaId }], form: { elements: [] }, reason: "Cambio" };
+    const check = (value, original) => validateRecordDraft({ ...draft, [field]: value }, { ...options, original })[field];
+    assert.equal(check(draft[field]), undefined);
+    for (const invalid of ["", "2028-02-30", "2027-12-31", "2029-01-01"]) assert.ok(check(invalid));
+    assert.ok(check("", draft));
+    assert.equal(investmentFields(kind, draft)[field], draft[field]);
+    const historical = { ...draft, anio: 2026, [field]: null };
+    assert.deepEqual(validateRecordDraft({ ...historical, [field]: "" }, { ...options, original: historical }), {});
+    const proposal = (original, value) => requestFields(kind, original, "modificacion", "Cambio", { ...original, [field]: value }).campos;
+    assert.equal(Object.hasOwn(proposal(historical, ""), field), false);
+    assert.equal(Object.hasOwn(proposal(draft, draft[field]), field), false);
+    assert.equal(proposal(historical, "2026-12-31")[field], "2026-12-31");
+    assert.equal(proposal(draft, "2028-03-01")[field], "2028-03-01");
+  }
+});
+
+test("cada recurso nuevo del proyecto requiere una fecha propia del año seleccionado", () => {
+  const draft = { ...base, anio: 2027, presupuesto: 100, fechaPresupuestaria: "2027-03-01",
+    financiamiento: { nuevos: [{ fechaAsignacion: "2027-12-31" }, { fechaAsignacion: "2026-12-31" }, { fechaAsignacion: "" }] } };
+  const errors = validateRecordDraft(draft, { resource: false, subareas: [{ id: base.subareaId }], form: { elements: [] } });
+  assert.deepEqual(Object.keys(errors), ["recurso-fecha-1", "recurso-fecha-2"]);
 });

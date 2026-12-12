@@ -41,8 +41,8 @@ export default function GestionRegistros({ kind }) {
       const fields = investmentFields(kind, draft);
       const { existentes, nuevos } = draft.financiamiento;
       if (kind === "proyectos" && (existentes.length || nuevos.length)) {
-        const body = { proyecto: fields, existentes, nuevos: nuevos.map(({ nombre, monto_asignado }) =>
-          ({ nombre: nombre.trim(), monto_asignado: Number(monto_asignado) })) };
+        const body = { proyecto: fields, existentes, nuevos: nuevos.map(({ nombre, monto_asignado, fechaAsignacion }) =>
+          ({ nombre: nombre.trim(), monto_asignado: Number(monto_asignado), fechaAsignacion })) };
         await submitFunding(user.id, null, body, (key) => createFundedProject(body, key));
       } else {
         await submitCreate(user.id, kind, fields, createRecord);

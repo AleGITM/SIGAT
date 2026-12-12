@@ -13,6 +13,7 @@ export default function RecordDetails({ item, kind, areas, zonas }) {
   const { user } = useAuth();
   const resource = kind === "recursos";
   const { proyectos, vinculosFinanciamiento = [] } = usePortfolio();
+  const financialDate = resource ? item.fechaAsignacion : item.fechaPresupuestaria;
   const projectId = resource ? vinculosFinanciamiento.find(({ recursoId }) => recursoId === item.id)?.proyectoId : null;
   const funded = projectId == null ? null : proyectos.find(({ id }) => id === projectId);
   const point = getRecordPoint(item);
@@ -46,6 +47,8 @@ export default function RecordDetails({ item, kind, areas, zonas }) {
         <dt>{resource ? "Monto asignado" : "Presupuesto"}</dt><dd>{money.format(resource ? item.monto_asignado : item.presupuesto)}</dd>
         {resource && <><dt>Proyecto financiado</dt><dd>{funded ? `${funded.nombre} · #${funded.id}` : "Sin proyecto asociado"}</dd></>}
         <dt>Año presupuestario</dt><dd>{item.anio}</dd>
+        <dt>{resource ? "Fecha de asignación" : "Fecha presupuestaria"}</dt>
+        <dd>{financialDate ? calendarDate(financialDate) : "Sin fecha registrada"}</dd>
         <dt>Fecha de registro</dt><dd>{registeredDate(item.creadoEn)}</dd>
         {!resource && <>
           <dt>Fecha de inicio</dt><dd>{calendarDate(item.fechaInicio)}</dd>

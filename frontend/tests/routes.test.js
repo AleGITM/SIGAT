@@ -37,6 +37,13 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
       const { prelude } = await prerender(tree);
       return new Response(prelude).text();
     }
+    const { default: RecordDetails } = await server.ssrLoadModule("/src/components/registros/RecordDetails.jsx");
+    for (const [kind, label] of [["recursos", "Fecha de asignación"], ["proyectos", "Fecha presupuestaria"]]) {
+      const historical = await render("/recursos", null, () => React.createElement(RecordDetails, {
+        kind, item: portfolio[kind][0], areas: portfolio.areas, zonas: portfolio.zonas,
+      }));
+      assert.ok(historical.includes(`<dt>${label}</dt><dd>Sin fecha registrada</dd>`));
+    }
     const pendingPage = renderToStaticMarkup(routeTree("/", null, App, false));
     assert.match(pendingPage, /<p[^>]*role="status">Cargando página…<\/p>/);
     assert.ok(pendingPage.includes('aria-label="Navegación principal"'));

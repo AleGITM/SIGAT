@@ -21,6 +21,7 @@ const fields = {
   monto_asignado: ["Monto asignado", "Alta"], presupuesto: ["Presupuesto", "Alta"],
   categoria_id: ["Área", "Media"], subareaId: ["Subárea", "Media"],
   estado: ["Estado", "Media"], ubicacion: ["Ubicación", "Media"],
+  fechaAsignacion: ["Fecha de asignación", "Media"], fechaPresupuestaria: ["Fecha presupuestaria", "Media"],
   fechaInicio: ["Fecha de inicio", "Media"], fechaTermino: ["Fecha de término", "Media"],
   prioridad: ["Prioridad del registro", "Media"], zona_id: ["Zona de referencia", "Alta"],
 };

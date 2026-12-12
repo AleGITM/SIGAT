@@ -10,6 +10,7 @@ export const requestDate = (value) => date.format(new Date(value));
 
 export function requestValue(name, value, { areas, zonas }) {
   if (name === "zona_id") return localZoneLabel(value, zonas);
+  if (name === "fechaAsignacion" || name === "fechaPresupuestaria") return value ? calendarDate(value) : "Sin fecha registrada";
   if (value == null || value === "") return "Sin valor";
   if (name === "fechaInicio" || name === "fechaTermino") return calendarDate(value);
   if (name === "comunaId") return communeName(value);

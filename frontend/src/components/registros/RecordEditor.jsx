@@ -12,12 +12,14 @@ import { locationCoordinates } from "../../services/recordLocation";
 import ProjectFundingFields from "./ProjectFundingFields";
 import FormDialog from "../workspace/FormDialog";
 import { hasDraftChanges } from "../../utils/formDraft";
-import { serverFieldErrors, unavailableZoneDecision, validateRecordDraft } from "./recordForm";
+import { financialDateRange, serverFieldErrors, unavailableZoneDecision, validateRecordDraft } from "./recordForm";
 
 const TerritoryPointPicker = lazy(() => import("../territory/TerritoryPointPicker"));
 
 export default function RecordEditor({ kind, item, areas, zonas, user, onSave, onSaved, onClose, title }) {
   const resource = kind === "recursos";
+  const dateField = resource ? "fechaAsignacion" : "fechaPresupuestaria";
+  const dateRequired = !item || Boolean(item[dateField]);
   const staff = user?.role === ROLES.FUNCIONARIO;
   const formId = useId();
   const [initial] = useState(() => ({
@@ -26,6 +28,7 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
     cambiarUbicacion: false, retirarUbicacion: false, longitud: "", latitud: "", fuenteUbicacion: "",
     estado: resource ? "Activo" : "En formulación", monto_asignado: "", presupuesto: "", ...item,
     financiamiento: { existentes: [], nuevos: [] },
+    [dateField]: item?.[dateField] ?? "",
     zona_id: item?.zona_id ?? "", descripcion: item?.descripcion ?? "", fechaInicio: item?.fechaInicio ?? "", fechaTermino: item?.fechaTermino ?? "",
   }));
   const [draft, setDraft] = useState(initial);
@@ -168,6 +171,9 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
           {item?.anio < firstInvestmentYear && <option value={item.anio}>{item.anio} (año original)</option>}
           {investmentYears.map((year) => <option key={year} value={year}>{year}</option>)}
         </select>, { required: true })}
+        {field(dateField, resource ? "Fecha de asignación" : "Fecha presupuestaria",
+          <input type="date" {...financialDateRange(draft.anio)} />,
+          { required: dateRequired, hint: !dateRequired && !draft[dateField] ? "Sin fecha registrada" : undefined })}
         {field(amount, resource ? "Monto asignado (CLP)" : "Presupuesto (CLP)", <input type="number" min="0" max={Number.MAX_SAFE_INTEGER} step="1" />, { required: true })}
         {field("prioridad", "Prioridad del registro", <select>{prioridades.map((value) => <option key={value}>{value}</option>)}</select>, { required: true })}
         {!resource && <>

@@ -46,7 +46,7 @@ export async function startBrowserEnvironment(t, { seedZones = true } = {}) {
   let shortRoot = root;
   const dataDir = join(root, "pg");
   const marker = `sigat_browser_${randomBytes(8).toString("hex")}`;
-  const dbName = "sigat_pruebas_navegador";
+  const dbName = "sigat_pruebas_reportes";
   const bootstrapUser = "sigat_browser_bootstrap";
   let server, vite, pool, authPool, postgres, postgresClosed;
   t.after(async () => {
@@ -89,7 +89,7 @@ export async function startBrowserEnvironment(t, { seedZones = true } = {}) {
     assert.equal(postgres.exitCode, null, output);
     try { await exec("pg_isready", ["-q", "-d", "postgres"]); break; }
     catch (error) {
-      if (error.code !== 2 || attempt === 49) throw error;
+      if (![1, 2].includes(error.code) || attempt === 49) throw error;
       await pause(100);
     }
   }
@@ -160,7 +160,7 @@ export async function startBrowserEnvironment(t, { seedZones = true } = {}) {
       method: "POST",
       headers: { cookie, "Content-Type": "application/json", "Idempotency-Key": randomUUID() },
       body: JSON.stringify({ nombre, comunaId, descripcion: "", categoria_id: 2, subareaId: "espacios-plazas",
-        ...(seedZones && { zona_id: 1 }), anio: 2027, prioridad: "Media", monto_asignado: 1000 }),
+        ...(seedZones && { zona_id: 1 }), anio: 2027, fechaAsignacion: "2027-01-15", prioridad: "Media", monto_asignado: 1000 }),
     });
     assert.equal(response.status, 201, `El recurso sintético debe crearse: ${nombre}`);
   }
@@ -184,9 +184,9 @@ export async function startBrowserEnvironment(t, { seedZones = true } = {}) {
   async function seedVerifiedResources(resources) {
     await withBootstrap(dbName, async (client) => {
       for (const { nombre, monto, zona, comunaId = "06301", coordinates = [-70.984, -34.582] } of resources) {
-        await client.query(`INSERT INTO sigat.recursos(nombre,comuna_cut,area_id,subarea_slug,zona_id,anio,prioridad,monto_asignado,
+        await client.query(`INSERT INTO sigat.recursos(nombre,comuna_cut,area_id,subarea_slug,zona_id,anio,prioridad,monto_asignado,fecha_asignacion,
           ubicacion_geom,ubicacion_fuente_id,ubicacion_verificada_en,creado_por,actualizado_por)
-          SELECT $1,$2,2,'espacios-plazas',$3,2098,'Media',$4,
+          SELECT $1,$2,2,'espacios-plazas',$3,2098,'Media',$4,DATE '2098-01-15',
             public.ST_SetSRID(public.ST_MakePoint($5,$6),4326),f.id,now(),u.id,u.id
           FROM sigat.fuentes f CROSS JOIN sigat.usuarios u
           WHERE f.conjunto='fixture' AND u.email='admin@fixtures.invalid'`, [nombre, comunaId, zona, monto, ...coordinates]);
@@ -202,9 +202,9 @@ export async function startBrowserEnvironment(t, { seedZones = true } = {}) {
       for (const { name, budget, point, resources, state = "En ejecución" } of projects) {
         await client.query(`
           WITH project AS (
-            INSERT INTO sigat.proyectos(nombre,comuna_cut,area_id,subarea_slug,anio,prioridad,presupuesto,
+            INSERT INTO sigat.proyectos(nombre,comuna_cut,area_id,subarea_slug,anio,prioridad,presupuesto,fecha_presupuestaria,
               estado,ubicacion_geom,ubicacion_fuente_id,ubicacion_verificada_en,creado_por,actualizado_por)
-            SELECT $1,'06301',2,'espacios-plazas',2098,'Media',$2,$6,
+            SELECT $1,'06301',2,'espacios-plazas',2098,'Media',$2,DATE '2098-01-15',$6,
               public.ST_SetSRID(public.ST_MakePoint($3,$4),4326),f.id,now(),u.id,u.id
             FROM sigat.fuentes f CROSS JOIN sigat.usuarios u
             WHERE f.conjunto='fixture' AND u.email='admin@fixtures.invalid'

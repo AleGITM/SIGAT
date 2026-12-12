@@ -1,3 +1,4 @@
+import { financialDateRange } from "./recordForm";
 import { usePortfolio } from "../../context/portfolioState";
 import { eligibleFundingResources } from "../../services/projectFunding";
 import { money } from "../../utils/format";
@@ -46,9 +47,14 @@ export default function ProjectFundingFields({ draft, errors, disabled, onChange
         aria-invalid={Boolean(errors[`recurso-monto-${index}`])}
         onChange={(event) => edit(index, "monto_asignado", event.target.value)} />
         {errors[`recurso-monto-${index}`] && <small className="ws-error">{errors[`recurso-monto-${index}`]}</small>}</label>
+      <label>Fecha de asignación * <input name={`recurso-fecha-${index}`} type="date" required
+        {...financialDateRange(draft.anio)} value={item.fechaAsignacion}
+        aria-invalid={Boolean(errors[`recurso-fecha-${index}`])}
+        onChange={(event) => edit(index, "fechaAsignacion", event.target.value)} />
+        {errors[`recurso-fecha-${index}`] && <small className="ws-error">{errors[`recurso-fecha-${index}`]}</small>}</label>
       <button type="button" className="ws-text-button" onClick={() => onChange({ existentes, nuevos: nuevos.filter((_, i) => i !== index) })}>Quitar recurso nuevo {index + 1}</button>
     </fieldset>)}
     <div className="ws-full"><button type="button" className="ws-button ws-secondary" disabled={nuevos.length >= 30}
-      onClick={() => onChange({ existentes, nuevos: [...nuevos, { key: crypto.randomUUID(), nombre: "", monto_asignado: "" }] })}>Agregar recurso nuevo</button></div>
+      onClick={() => onChange({ existentes, nuevos: [...nuevos, { key: crypto.randomUUID(), nombre: "", monto_asignado: "", fechaAsignacion: "" }] })}>Agregar recurso nuevo</button></div>
   </fieldset>;
 }

@@ -376,6 +376,10 @@ test("las solicitudes, el historial y la lectura se conservan entre sesiones del
   await clickText(staff, "dialog button", submitLabel);
   await staff.waitForText("La solicitud no contiene cambios efectivos");
   assert.equal(await staff.evaluate('document.querySelector("dialog textarea[maxlength=\'4000\']").value'), "Corregir el nombre del recurso.");
+  await setField(staff, 'dialog [name="fechaAsignacion"]', "");
+  await clickText(staff, "dialog button", submitLabel);
+  await staff.waitForText("No puedes eliminar una fecha financiera registrada.");
+  await setField(staff, 'dialog [name="fechaAsignacion"]', "2027-02-15");
   await setField(staff, "dialog input[maxlength='160']", revised);
   await clickText(staff, "dialog button", submitLabel);
   await staff.waitForText("Solicitud enviada a revisión administrativa.");
@@ -389,6 +393,7 @@ test("las solicitudes, el historial y la lectura se conservan entre sesiones del
   await logIn(admin, "admin", `/gestion/solicitudes?detalle=${requestId}`);
   await admin.waitForText(`Solicitud #${requestId}`);
   await admin.waitForText(revised);
+  await admin.waitForText("Fecha de asignación");
   await waitFor(() => admin.evaluate('Array.from(document.querySelectorAll("button")).some((button) => button.textContent === "Aprobar" && !button.disabled)'), "La aprobación no quedó disponible");
   await clickText(admin, "button", "Aprobar");
   await admin.waitForText("Motivo de la resolución");
@@ -499,6 +504,8 @@ test("el formulario registra un proyecto con fechas y la consulta conserva sus f
   await browser.waitForText("Ingresa un monto entero");
   await browser.waitForText("Debe ser igual o posterior a la fecha de inicio.");
   assert.equal(await browser.evaluate('document.querySelector(\'dialog [name="nombre"]\').value'), name);
+  await browser.waitForText("Ingresa la fecha presupuestaria.");
+  await setField(browser, 'dialog [name="fechaPresupuestaria"]', "2027-03-01");
   await setField(browser, 'dialog [name="presupuesto"]', "250000");
   await setField(browser, 'dialog [name="fechaTermino"]', "2026-09-01");
   await clickText(browser, "dialog button", "Guardar registro");
@@ -508,6 +515,7 @@ test("el formulario registra un proyecto con fechas y la consulta conserva sus f
   await navigate(browser, "/recursos?vista=proyectos&buscar=peatonal&categoria=2&subarea=espacios-plazas&orden=fecha");
   await browser.waitForText(name);
   await browser.evaluate(`document.querySelector(${JSON.stringify(`[aria-label="Ver detalle de ${name}"]`)}).click()`);
+  await browser.waitForText("Fecha presupuestaria");
   await browser.waitForText("Fecha de término");
   assert.ok(await browser.evaluate('document.querySelector("dialog").innerText.includes("01-09-26") || document.querySelector("dialog").innerText.includes("01-09-2026") || /1[-/]0?9[-/](?:20)?26/.test(document.querySelector("dialog").innerText)'));
   await clickText(browser, "dialog button", "Cerrar detalle");
@@ -525,7 +533,7 @@ test("un alta guardada se distingue de una recarga fallida y reintenta solo la l
   await browser.waitForText(records.local);
   await clickText(browser, "button", "Registrar recurso");
   for (const [field, value] of Object.entries({
-    nombre: name, categoria_id: "2", subareaId: "espacios-plazas", zona_id: "1", monto_asignado: "250",
+    nombre: name, categoria_id: "2", subareaId: "espacios-plazas", zona_id: "1", monto_asignado: "250", fechaAsignacion: "2027-03-31",
   })) await setField(browser, `dialog [name="${field}"]`, value);
   await clickText(browser, "dialog button", "Guardar registro");
   await browser.waitForText("Confirma el alta");
@@ -568,7 +576,7 @@ test("un total fuera del rango entero de JavaScript se muestra igual en consulta
       method: "POST",
       headers: { Cookie: `${session.name}=${session.value}`, "Content-Type": "application/json", "Idempotency-Key": randomUUID() },
       body: JSON.stringify({ nombre: "Monto de prueba exacto", comunaId: "06301", categoria_id: 2,
-        subareaId: "espacios-plazas", zona_id: 1, anio: 2099, prioridad: "Media", monto_asignado }),
+        subareaId: "espacios-plazas", zona_id: 1, anio: 2099, fechaAsignacion: "2099-12-31", prioridad: "Media", monto_asignado }),
     });
     assert.equal(response.status, 201);
   }
@@ -924,6 +932,7 @@ test("un alta con ubicación identifica la comuna y excluye una ubicación incom
   await setField(browser, 'dialog [name="nombre"]', name);
   await setField(browser, 'dialog [name="categoria_id"]', "2");
   await setField(browser, 'dialog [name="subareaId"]', "espacios-plazas");
+  await setField(browser, 'dialog [name="fechaPresupuestaria"]', "2027-01-01");
   await setField(browser, 'dialog [name="presupuesto"]', "1000");
   await browser.evaluate('Array.from(document.querySelectorAll("dialog label")).find((label) => label.textContent.includes("Agregar una ubicación")).querySelector("input").click()');
   await clickText(browser, "dialog button", "Elegir en el mapa");
@@ -1048,6 +1057,10 @@ test("el funcionario registra un recurso desde una instalación con el catálogo
   await setField(browser, 'dialog [name="categoria_id"]', "2");
   await setField(browser, 'dialog [name="subareaId"]', "espacios-plazas");
   await setField(browser, 'dialog [name="monto_asignado"]', "1250");
+  await setField(browser, 'dialog [name="fechaAsignacion"]', "2026-12-31");
+  await clickText(browser, "dialog button", "Guardar registro");
+  await browser.waitForText("La fecha debe corresponder al año de inversión 2027.");
+  await setField(browser, 'dialog [name="fechaAsignacion"]', "2027-01-01");
   await clickText(browser, "dialog button", "Guardar registro");
   await browser.waitForText("Confirma el alta");
   await clickText(browser, "dialog button", "Confirmar alta");
@@ -1057,6 +1070,7 @@ test("el funcionario registra un recurso desde una instalación con el catálogo
   const record = data.recursos.find((item) => item.nombre === name);
   assert.equal(record.comunaId, "06301");
   assert.equal(record.zona_id, null);
+  assert.equal(record.fechaAsignacion, "2027-01-01");
 });
 
 test("Dashboard y Reportes grafican zonas y ausencia de zona con los mismos datos de PostGIS", { timeout: 65000 }, async (t) => {
@@ -1342,8 +1356,8 @@ test("alta integrada y cobertura por proyecto usan solo recursos efectivamente a
     return { status: response.status, payload: await response.json() };
   })()`, true);
   const portfolio = async () => (await (await fetch(new URL("/api/inversiones", site.origin))).json()).data;
-  const existent = await send("/api/recursos", { ...common, nombre: "Aporte existente", monto_asignado: 40 });
-  const independent = await send("/api/recursos", { ...common, nombre: "Asignación independiente", monto_asignado: 1000 });
+  const existent = await send("/api/recursos", { ...common, fechaAsignacion: "2099-01-01", nombre: "Aporte existente", monto_asignado: 40 });
+  const independent = await send("/api/recursos", { ...common, fechaAsignacion: "2099-01-03", nombre: "Asignación independiente", monto_asignado: 1000 });
   assert.equal(existent.status, 201);
   assert.equal(independent.status, 201);
   const existingId = existent.payload.data.id;
@@ -1355,11 +1369,15 @@ test("alta integrada y cobertura por proyecto usan solo recursos efectivamente a
   await setField(browser, 'dialog [name="categoria_id"]', "2");
   await setField(browser, 'dialog [name="subareaId"]', "espacios-plazas");
   await setField(browser, 'dialog [name="anio"]', "2099");
+  await setField(browser, 'dialog [name="fechaPresupuestaria"]', "2099-03-31");
   await setField(browser, 'dialog [name="presupuesto"]', "100");
   await setField(browser, 'dialog [name="recurso-existente"]', String(existingId));
   await clickText(browser, "dialog button", "Agregar recurso nuevo");
   await setField(browser, 'dialog [name="recurso-nombre-0"]', "Aporte nuevo");
   await setField(browser, 'dialog [name="recurso-monto-0"]', "20");
+  await clickText(browser, "dialog button", "Guardar registro");
+  await browser.waitForText("Ingresa la fecha de asignación.");
+  await setField(browser, 'dialog [name="recurso-fecha-0"]', "2099-05-15");
   await clickText(browser, "dialog button", "Guardar registro");
   await clickText(browser, "dialog button", "Confirmar alta");
   await browser.waitForText("Registro guardado.");
@@ -1368,6 +1386,8 @@ test("alta integrada y cobertura por proyecto usan solo recursos efectivamente a
   const project = data.proyectos.find(({ nombre }) => nombre === "Proyecto financiado");
   assert.ok(project);
   const linked = data.recursos.filter(({ id }) => data.vinculosFinanciamiento.some((link) => link.proyectoId === project.id && link.recursoId === id));
+  assert.equal(project.fechaPresupuestaria, "2099-03-31");
+  assert.deepEqual(linked.map((item) => item.fechaAsignacion), ["2099-01-01", "2099-05-15"]);
   assert.deepEqual(linked.map(({ nombre, monto_asignado, comunaId, categoria_id, anio }) =>
     [nombre, monto_asignado, comunaId, categoria_id, anio]), [
     ["Aporte existente", 40, "06301", 2, 2099], ["Aporte nuevo", 20, "06301", 2, 2099],
@@ -1382,8 +1402,8 @@ test("alta integrada y cobertura por proyecto usan solo recursos efectivamente a
   await coverage("/reportes?comuna=06301&anio=2099", ["$100", "$60", "$40", "60 %"]);
 
   const duplicate = await send("/api/proyectos/con-financiamiento", {
-    proyecto: { ...common, nombre: "Alta rechazada", presupuesto: 100, estado: "En formulación" },
-    existentes: [existingId], nuevos: [{ nombre: "Recurso revertido", monto_asignado: 10 }],
+    proyecto: { ...common, nombre: "Alta rechazada", fechaPresupuestaria: "2099-02-01", presupuesto: 100, estado: "En formulación" },
+    existentes: [existingId], nuevos: [{ nombre: "Recurso revertido", fechaAsignacion: "2099-01-01", monto_asignado: 10 }],
   });
   assert.equal(duplicate.status, 409);
   const after = await portfolio();
@@ -1392,8 +1412,8 @@ test("alta integrada y cobertura por proyecto usan solo recursos efectivamente a
 
   const retryKey = randomUUID();
   const atomicBody = {
-    proyecto: { ...common, nombre: "Alta repetible", anio: 2098, presupuesto: 60, estado: "En formulación" },
-    existentes: [], nuevos: [{ nombre: "Recurso repetible", monto_asignado: 60 }],
+    proyecto: { ...common, nombre: "Alta repetible", anio: 2098, fechaPresupuestaria: "2098-02-01", presupuesto: 60, estado: "En formulación" },
+    existentes: [], nuevos: [{ nombre: "Recurso repetible", fechaAsignacion: "2098-02-02", monto_asignado: 60 }],
   };
   const atomicFirst = await send("/api/proyectos/con-financiamiento", atomicBody, retryKey);
   assert.equal(atomicFirst.status, 201);
