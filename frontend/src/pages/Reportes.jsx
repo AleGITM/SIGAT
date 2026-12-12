@@ -1,5 +1,6 @@
 import { ProjectFundingTable } from "../components/registros/ProjectFunding";
-import { filterTerritorialRecords, territorialRecords } from "../services/territorialAnalysis";
+import PeriodFilters from "../components/workspace/PeriodFilters";
+import { readPeriod } from "../services/periods";
 import { useLocation } from "react-router-dom";
 import { AreaFilter, AreaLabel } from "../components/areas/AreaIdentity";
 import SpatialWorkspace from "../components/territory/SpatialWorkspace";
@@ -38,11 +39,11 @@ export default function Reportes() {
 function ConventionalReports({ route }) {
   const data = usePortfolio();
   const { params, setFilter, clearFilters } = route;
-  const filters = { comuna: params.get("comuna") ?? "", area: params.get("area") ?? "", zona: params.get("zona") ?? "" };
+  const filters = { ...readPeriod(params), comuna: params.get("comuna") ?? "", area: params.get("area") ?? "", zona: params.get("zona") ?? "" };
   const availableYears = reportYears(data, filters);
-  const anios = [...new Set([defaults.anio, ...availableYears])].sort((a, b) => Number(b) - Number(a));
-  const hasRecords = availableYears.length > 0 || reportYears(data).length > 0;
-  const anio = anios.includes(params.get("anio")) ? params.get("anio") : defaults.anio;
+  const anios = reportYears(data);
+  const hasRecords = anios.length > 0;
+  const { anio } = filters;
   const comparisonYears = availableYears.filter((year) => year !== anio);
   const comparar = comparisonYears.includes(params.get("comparar")) ? params.get("comparar") : comparisonYears[0] ?? "";
   const report = buildReport(data, { ...filters, anio, comparar });
@@ -82,9 +83,7 @@ function ConventionalReports({ route }) {
         value={filters.comuna ?? ""} onChange={(value) => setFilter("comuna", value)} />
       <AreaFilter areas={data.areas} value={params.get("area") ?? ""} onChange={(value) => setFilter("area", value)} />
       <label>Zona local<select value={filters.zona} onChange={(event) => setFilter("zona", event.target.value)}><option value="">Todas las zonas</option>{localZoneOptions(data.zonas).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
-      <label>Año de análisis<select value={anio} onChange={(event) => setFilter("anio", event.target.value)}>
-        {anios.map((year) => <option key={year}>{year}</option>)}
-      </select></label>
+      <PeriodFilters filters={filters} years={anios} setFilters={route.setFilters} />
       {comparar && <label>Comparar con<select value={comparar} onChange={(event) => setFilter("comparar", event.target.value)}>{comparisonYears.map((year) => <option key={year}>{year}</option>)}</select></label>}
       <button className="ws-button ws-secondary" type="button" onClick={clearFilters}>Limpiar filtros</button>
     </form>}
@@ -132,8 +131,7 @@ function ConventionalReports({ route }) {
     ]} /></section>}
     {byArea.length > 0 && <section className="ws-section"><h2>{comparar ? "Detalle de comparación por área" : "Detalle de asignación por área"}</h2><DataTable rows={byArea}
       caption={comparar ? "Montos por área y año de comparación" : `Montos por área en ${anio}`} columns={areaColumns} /></section>}
-    <ProjectFundingTable projects={anio ? filterTerritorialRecords(territorialRecords(data), { ...filters, anio })
-      .filter(({ kind }) => kind === "proyectos") : []} data={data} />
+    <ProjectFundingTable projects={report.projects} data={data} />
     <p id="report-export-note" className="ws-note">Exportación PDF y CSV no disponible.</p>
   </section>;
 }

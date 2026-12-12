@@ -1,3 +1,4 @@
+import { periodKeys, readPeriod } from "./periods.js";
 import { regionBounds } from "../data/territory.js";
 import { maxPolygonCoordinates, polygonCoordinateCount, validateTemporaryPolygon } from "../utils/geometry.js";
 
@@ -19,16 +20,17 @@ export function resolveSpatialZones(zones, selection) {
 const spatialFilters = ["comuna", "area", "anio", "zona", "tipo"];
 
 export function readSpatialFilters(params, map = false) {
-  return Object.fromEntries(spatialFilters.map((key) => [
+  const filters = Object.fromEntries(spatialFilters.map((key) => [
     key, params.get(map && key === "zona" ? "zonaLocal" : key) ?? (key === "area" ? params.get("categoria") : null) ?? "",
   ]));
+  return params.has("periodicidad") ? { ...filters, ...readPeriod(params, true) } : filters;
 }
 
 export function spatialMapParams(params, selection, filters) {
   const next = new URLSearchParams(params);
   next.set("modo", "analizar");
   next.set("analisis", selection);
-  for (const key of spatialFilters) {
+  for (const key of [...spatialFilters, ...periodKeys]) {
     const name = key === "zona" ? "zonaLocal" : key;
     if (filters[key]) next.set(name, filters[key]);
     else next.delete(name);

@@ -1,3 +1,5 @@
+import { periodKeys, readPeriod } from "../../services/periods";
+import PeriodFilters from "../workspace/PeriodFilters";
 import TerritorialSelect from "./TerritorialSelect";
 import { communeOptions } from "../../services/territorialOptions";
 import { useState } from "react";
@@ -50,9 +52,13 @@ export default function SpatialWorkspace({ title, route, showReports, mapOrigin 
   const { layers, refresh } = useSavedPolygons(savedSelection(selection));
   const { selected, missing } = resolveSpatialZones([...zones, ...layers.rows], selection);
   const filters = readSpatialFilters(params);
-  const years = [...new Set([...data.recursos, ...data.proyectos].map((item) => item.anio))].sort((a, b) => b - a);
+  // Desde el mapa se respeta la selección original de todos los años.
+  if (!params.has("anio") && (mapOrigin || params.get("origen") === "mapa") && !filters.periodicidad) filters.anio = "";
+  else Object.assign(filters, readPeriod(params, true));
+  const years = [...data.recursos, ...data.proyectos].map((item) => item.anio);
   const mapParams = spatialMapParams(mapOrigin?.split("?")[1], selection, filters);
   const reportParams = new URLSearchParams({ analisis: selection });
+  if (!filters.anio) reportParams.set("anio", "todos");
   if (comparison) {
     mapParams.set("compararSuperficies", "1");
     reportParams.set("compararSuperficies", "1");
@@ -71,16 +77,14 @@ export default function SpatialWorkspace({ title, route, showReports, mapOrigin 
         <TerritorialSelect name="comuna" label="Comuna" emptyLabel="Todas las comunas" options={communeOptions}
           value={filters.comuna} onChange={(value) => setFilter("comuna", value)} />
         <AreaFilter areas={data.areas} value={filters.area} onChange={(value) => setFilter("area", value)} name="area" />
-        <label>Año<select value={filters.anio} onChange={(event) => setFilter("anio", event.target.value)}>
-          <option value="">Todos los años</option>{years.map((year) => <option key={year}>{year}</option>)}
-        </select></label>
+        <PeriodFilters filters={filters} years={years} setFilters={setFilters} allowAll />
         <label>Zona local<select value={filters.zona} onChange={(event) => setFilter("zona", event.target.value)}>
           <option value="">Todas las zonas</option>{localZoneOptions(data.zonas).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
         </select></label>
         <label>Tipo de registro<select value={filters.tipo} onChange={(event) => setFilter("tipo", event.target.value)}>
           <option value="">Todos los tipos</option>{Object.entries(investmentTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></label>
-        <button type="button" className="ws-button ws-secondary" onClick={() => setFilters(Object.fromEntries([...Object.keys(filters), "categoria"].map((key) => [key, null])))}>Limpiar filtros</button>
+        <button type="button" className="ws-button ws-secondary" onClick={() => setFilters(Object.fromEntries([...Object.keys(filters), ...periodKeys, "categoria"].map((key) => [key, null])))}>Limpiar filtros</button>
       </form>
     </>}
     {layers.loading && layers.rows.length === 0 ? <p role="status">Cargando polígonos guardados…</p>

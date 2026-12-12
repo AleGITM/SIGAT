@@ -220,7 +220,8 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     assert.ok((await render("/?comuna=06102", null)).includes("No hay coincidencias"));
     const reportsWithoutMatches = await render("/reportes?comuna=06102", { role: ROLES.CONSULTOR });
     assert.ok(reportsWithoutMatches.includes("No hay coincidencias"));
-    for (const fragment of ["$0", "<canvas", "report-indicators", "Detalle anual", "Trimestral"]) assert.ok(!reportsWithoutMatches.includes(fragment), fragment);
+    assert.ok(reportsWithoutMatches.includes("Trimestral"));
+    for (const fragment of ["$0", "<canvas", "report-indicators", "Detalle anual"]) assert.ok(!reportsWithoutMatches.includes(fragment), fragment);
     const managementWithoutMatches = await render("/gestion/recursos?buscar=sin-coincidencias", { role: ROLES.ADMIN });
     assert.ok(managementWithoutMatches.includes("No hay coincidencias"));
     assert.ok(managementWithoutMatches.includes("/gestion/solicitudes"));

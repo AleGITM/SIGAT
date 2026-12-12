@@ -1,8 +1,9 @@
+import { periodKeys } from "./periods.js";
 import { api } from "./api.js";
 
 function filteredPath(path, filters) {
   const params = new URLSearchParams();
-  for (const key of ["comuna", "area", "anio", "zona", "tipo"]) {
+  for (const key of ["comuna", "area", "anio", "zona", "tipo", ...periodKeys]) {
     if (filters[key]) params.set(key, filters[key]);
   }
   return params.size ? `${path}?${params}` : path;

@@ -10,6 +10,7 @@ import { geospatial } from "../../services/geospatial";
 import { localZoneLabel } from "../../services/localZones";
 import { communeName, getRecordPoint } from "../../data/territory";
 import { Dialog } from "../workspace/Workspace";
+import { periodLabel } from "../../services/periods";
 
 export default function AnalysisPanel({ user, data, zones, selection, missingZones, filters, onClearFilters, onResult, focusZone, onSelect, onChangeSelection, comparison, onComparison, onRemove, onSave, savedLoading, locked, onLocateRecord }) {
   const [detail, setDetail] = useState(null);
@@ -39,7 +40,7 @@ export default function AnalysisPanel({ user, data, zones, selection, missingZon
   const filterLabels = [
     filters.comuna && communeName(filters.comuna),
     filters.area && data.areas.find((area) => String(area.id) === filters.area)?.nombre,
-    filters.anio,
+    filters.anio && periodLabel(filters),
     filters.zona && localZoneLabel(filters.zona, data.zonas),
     filters.tipo && (filters.tipo === "recursos" ? "Recursos" : "Proyectos"),
   ].filter(Boolean);

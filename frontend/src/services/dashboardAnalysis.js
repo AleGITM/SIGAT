@@ -1,10 +1,13 @@
+import { financialDate, inPeriod, isSubannual } from "./periods.js";
 import { localZoneKey, localZoneLabel } from "./localZones.js";
 import { municipalities } from "../data/territory.js";
 import { compactClp, sumClp } from "../utils/clp.js";
 import { filterTerritorialRecords, territorialRecords } from "./territorialAnalysis.js";
 
 export function buildDashboardAnalysis(data, filters = {}, regionalRecords = territorialRecords(data)) {
-  const records = filters.region && filters.region !== "06" ? [] : filterTerritorialRecords(regionalRecords, filters);
+  const scoped = filters.region && filters.region !== "06" ? [] : filterTerritorialRecords(regionalRecords, filters);
+  const records = scoped.filter((record) => inPeriod(record, filters));
+  const sinFecha = isSubannual(filters) ? scoped.filter((record) => !financialDate(record)).length : 0;
   const indicator = ["monto", "presupuesto", "registros"].includes(filters.indicador) ? filters.indicador : "monto";
   const entries = records.filter((record) => indicator === "registros" || record.kind === (indicator === "monto" ? "recursos" : "proyectos"));
   const groupings = ["area", "comuna", "anual", "zona"];
@@ -29,5 +32,5 @@ export function buildDashboardAnalysis(data, filters = {}, regionalRecords = ter
   const projects = records.filter((item) => item.kind === "proyectos");
   const totalResource = sumClp(resourceRecords, "monto");
   const totalProject = sumClp(projects, "monto");
-  return { records, entries, indicator, grouping, groupings, groups: chartGroups, resourceRecords, projects, totalResource, totalProject };
+  return { sinFecha, records, entries, indicator, grouping, groupings, groups: chartGroups, resourceRecords, projects, totalResource, totalProject };
 }
