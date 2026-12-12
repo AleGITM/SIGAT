@@ -1,3 +1,4 @@
+import { MissingDates } from "../workspace/PeriodFilters";
 import { useState } from "react";
 import { communeName } from "../../data/territory";
 import { money, number } from "../../utils/format";
@@ -32,7 +33,8 @@ export default function SpatialInvestmentSummary({ data, areas, localZones, rend
   ]} />;
   const showChart = renderChart && rows.some((row) => row.cantidad > 0 && (metric === "cantidad" || row[metric] !== "0"));
   return <section aria-label="Resultados de inversión espacial">
-    {data.cantidad === 0 ? <p role="status">No hay inversiones con ubicación verificada dentro de la selección y los filtros aplicados.</p> : <>
+    <MissingDates count={data.sinFecha} />
+    {data.cantidad === 0 ? <p role="status">No hay inversiones con ubicación verificada para el período y la selección territorial.</p> : <>
       <dl className="municipality-summary">
         <div><dt>Inversiones encontradas</dt><dd>{number.format(data.cantidad)}</dd></div>
         <div><dt>Recursos independientes en la selección</dt><dd>{money.format(BigInt(funding.independientes))}</dd></div>
@@ -47,7 +49,7 @@ export default function SpatialInvestmentSummary({ data, areas, localZones, rend
           <div><dt>Cobertura financiera</dt><dd>{fundingCoverage(funding)}</dd></div>
           <div><dt>Financiamiento dentro de la selección y sus filtros</dt><dd>{money.format(BigInt(funding.asignadoEnSeleccion))}</dd></div>
         </dl>
-        <p className="ws-note">El financiamiento asociado incluye los recursos activos de estos proyectos, aunque queden fuera de la superficie o de los filtros de recursos.</p>
+        <p className="ws-note">El financiamiento asociado incluye los recursos activos de estos proyectos, incluso los asignados fuera del período o de la superficie.</p>
       </details>}
       <label>Distribuir por <select value={dimension} onChange={(event) => setDimension(event.target.value)}>
         {Object.entries(dimensions).filter(([value]) => value !== "zona" || data.distribucion.some((row) => row.dimension === "zona")).map(([value, label]) => <option key={value} value={value}>{label}</option>)}

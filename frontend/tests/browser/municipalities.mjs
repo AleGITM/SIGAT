@@ -1935,12 +1935,21 @@ test("Mapa, Dashboard y Reportes conservan la comparación en escritorio y móvi
       .map((row) => [...row.cells].map((cell) => cell.textContent.trim())));
   })()`), `No se cargaron los resultados comparativos en ${title}`);
   assert.deepEqual(await expectComparison("/", "Dashboard"), mapResult);
+  await setField(browser, "select[name=periodicidad]", "mensual");
+  await waitFor(() => browser.evaluate('Boolean(document.querySelector("select[name=mes]"))'), "No apareció el mes");
+  await setField(browser, "select[name=mes]", "2");
+  await browser.waitForText("No hay inversiones con ubicación verificada para el período");
+  await setField(browser, "select[name=periodicidad]", "trimestral");
+  await waitFor(() => browser.evaluate('Boolean(document.querySelector("select[name=trimestre]"))'), "No apareció el trimestre");
+  await browser.waitForText("88,2 %");
+  assert.deepEqual(await expectComparison("/", "Dashboard"), mapResult);
   await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await followLink("Consultar en Reportes");
   assert.deepEqual(await expectComparison("/reportes", "Reportes e indicadores"), mapResult);
   assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
   await followLink("Volver al mapa");
   assert.deepEqual(await expectComparison("/mapa", "Mapa territorial"), mapResult);
+  assert.equal(await browser.evaluate('new URLSearchParams(location.search).get("trimestre")'), "1");
   assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
   await clickText(browser, ".spatial-analysis-modes button", "Análisis conjunto");
   await browser.waitForText("Financiamiento de los proyectos seleccionados");
@@ -2324,7 +2333,8 @@ test("Chrome renderiza gráficos compatibles con los datos reales en Dashboard y
     await setField(browser, selector, type);
     await ready(container, type);
   };
-  await navigate(browser, "/?vista=comuna", site.origin);
+  // Las comunas y series de prueba se reparten entre 2027 y 2098.
+  await navigate(browser, "/?vista=comuna&anio=todos", site.origin);
   await ready(panel, "barras");
   for (const type of ["horizontal", "distribucion", "dispersion", "radar"]) {
     await selectChart(chartSelect, panel, type);
@@ -2344,10 +2354,10 @@ test("Chrome renderiza gráficos compatibles con los datos reales en Dashboard y
   })()`, true);
   assert.equal(chartInfo.direction, "y");
   assert.equal(chartInfo.tooltip, chartInfo.exactCell);
-  await navigate(browser, "/?vista=anual", site.origin);
+  await navigate(browser, "/?vista=anual&anio=todos", site.origin);
   await ready(panel, "barras");
   for (const type of ["linea", "area", "burbujas"]) await selectChart(chartSelect, panel, type);
-  await navigate(browser, "/?vista=anual&indicador=registros", site.origin);
+  await navigate(browser, "/?vista=anual&indicador=registros&anio=todos", site.origin);
   await ready(panel, "barras");
   for (const type of ["apiladas", "combinado"]) await selectChart(chartSelect, panel, type);
   await logIn(browser, "consultor", "/reportes", site);
@@ -2422,5 +2432,43 @@ test("Chrome permite buscar, elegir con teclado y limpiar comunas y distritos en
   await browser.select("06201");
   await waitFor(() => browser.evaluate(`document.querySelectorAll('${district} [role=option]').length === 6`), "No se actualizaron los distritos al cambiar de comuna");
   assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
+  assert.deepEqual(browser.exceptions, []);
+});
+
+test("Chrome filtra períodos, compara el mismo mes y conserva los filtros en la URL", { timeout: 65000 }, async (t) => {
+  const site = await startBrowserEnvironment(t);
+  await seedSpatialFunding(site);
+  const browser = await openChrome(t);
+  await logIn(browser, "consultor", "/reportes?comuna=06301&area=2", site);
+  await browser.waitForText("Detalle anual");
+  const change = (name, value) => setField(browser, "select[name=" + name + "]", value);
+  const query = () => browser.evaluate("Object.fromEntries(new URLSearchParams(location.search))");
+  await change("periodicidad", "mensual");
+  await browser.waitForText("Enero de 2027");
+  await browser.waitForText("Enero de 2098");
+  assert.deepEqual(await query(), { comuna: "06301", area: "2", periodicidad: "mensual", anio: "2027", mes: "1" });
+  const report = await browser.evaluate('fetch("/api/reportes" + location.search + "&comparar=2098").then(r=>r.json()).then(r=>r.data)', true);
+  assert.equal(report.monto, "3000");
+  assert.equal(report.comparacion.monto, "161");
+  assert.equal(report.comparacion.financiamiento.presupuesto, "170");
+  await change("mes", "2");
+  await browser.waitForText("No hay inversiones para Febrero de 2027");
+  assert.equal(await browser.evaluate('document.querySelectorAll(".sigat-reports canvas").length'), 0);
+  await change("periodicidad", "trimestral");
+  await browser.waitForText("T1 de 2027");
+  assert.equal((await query()).mes, undefined);
+  await change("anio", "2098");
+  await browser.waitForText("Financiamiento por proyecto");
+  await browser.waitForText("80 %");
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await navigate(browser, "/?anio=2098&comuna=06301&area=2&periodicidad=trimestral&trimestre=1", site.origin);
+  await browser.waitForText("Financiamiento por proyecto");
+  assert.match(await browser.evaluate('document.querySelector(".dash-summary").innerText'), /\$161/);
+  assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
+  await change("trimestre", "4");
+  await browser.waitForText("No hay inversiones para T4 de 2098");
+  await change("periodicidad", "anual");
+  await browser.waitForText("Financiamiento por proyecto");
+  assert.deepEqual(await query(), { anio: "2098", comuna: "06301", area: "2" });
   assert.deepEqual(browser.exceptions, []);
 });

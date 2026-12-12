@@ -44,8 +44,11 @@ export function Filters({ params, setFilter, clearFilters, fields, searchLabel =
   </form>;
 }
 
-export function FilteredEmpty({ onClear }) {
-  return <p className="ws-empty" role="status">No hay coincidencias. <button className="ws-text-button" type="button" onClick={onClear}>Limpiar filtros</button></p>;
+export function FilteredEmpty({ onClear, period }) {
+  return <p className="ws-empty" role="status">
+    {period ? `No hay inversiones para ${period}.` : "No hay coincidencias."}{" "}
+    <button className="ws-text-button" type="button" onClick={onClear}>Limpiar filtros</button>
+  </p>;
 }
 
 export function DataTable({ columns, rows, caption, empty = null }) {

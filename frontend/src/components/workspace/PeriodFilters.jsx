@@ -29,3 +29,11 @@ export default function PeriodFilters({ filters, years, setFilters, allowAll = f
     </label>}
   </>;
 }
+
+export function MissingDates({ count, year }) {
+  if (!count) return null;
+  return <p className="ws-note" role="status">
+    {year && <strong>{year} · </strong>}
+    {count === 1 ? "Se excluyó 1 registro" : `Se excluyeron ${count} registros`} sin fecha financiera. Consulta el año completo para incluir {count === 1 ? "ese registro" : "esos registros"}.
+  </p>;
+}

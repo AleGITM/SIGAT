@@ -1,6 +1,6 @@
 import { ProjectFundingTable } from "../components/registros/ProjectFunding";
-import PeriodFilters from "../components/workspace/PeriodFilters";
-import { periodKeys, readPeriod } from "../services/periods";
+import PeriodFilters, { MissingDates } from "../components/workspace/PeriodFilters";
+import { periodKeys, readPeriod, periodLabel, isSubannual } from "../services/periods";
 import { AreaFilter, AreaLabel, AreaLegend } from "../components/areas/AreaIdentity";
 import ChartPanel from "../components/charts/ChartPanel";
 import InvestmentChart, { ChartTypeSelect } from "../components/charts/InvestmentChart";
@@ -60,8 +60,10 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
   const formatValue = (value) => counting ? new Intl.NumberFormat("es-CL").format(value) : money.format(value);
   const groups = analysis.groups;
   const temporal = analysis.grouping === "anual";
+  const period = periodLabel(filters);
+  const periodGroup = temporal && isSubannual(filters);
   const model = {
-    rows: groups.map((item) => ({ ...item, label: item.nombre, year: temporal ? Number(item.id) : null,
+    rows: groups.map((item) => ({ ...item, label: periodGroup ? period : item.nombre, year: temporal ? Number(item.id) : null,
       color: analysis.grouping === "area" ? item.color : undefined })),
     series: [{ key: "value", label: indicatorTitles[analysis.indicator], ...(!counting && temporal && { sizeKey: "count" }) }],
     breakdown: counting ? [{ key: "recursos", label: "Recursos" }, { key: "proyectos", label: "Proyectos" }] : [],
@@ -88,12 +90,13 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
       <AreaFilter areas={data.areas} value={filters.area} onChange={changeArea} name="area" />
       <PeriodFilters filters={filters} years={years} setFilters={route.setFilters} allowAll />
       <label>Indicador<select value={analysis.indicator} onChange={(event) => setFilter("indicador", event.target.value)}>{Object.entries(indicatorTitles).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-      <label>Agrupar por<select value={analysis.grouping} onChange={(event) => setFilter("vista", event.target.value)}><option value="area">Área</option><option value="comuna">Comuna</option><option value="anual">Evolución anual</option><option value="zona">Zona de referencia local</option></select></label>
+      <label>Agrupar por<select value={analysis.grouping} onChange={(event) => setFilter("vista", event.target.value)}><option value="area">Área</option><option value="comuna">Comuna</option><option value="anual">{isSubannual(filters) ? "Período" : "Evolución anual"}</option><option value="zona">Zona de referencia local</option></select></label>
       <ChartTypeSelect model={model} selected={chart} onChange={(value) => setFilter("grafico", value)} />
       <label>Zona local<select value={filters.zona ?? ""} onChange={(event) => setFilter("zona", event.target.value)}><option value="">Todas las zonas</option>{localZoneOptions(data.zonas).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
       <button type="button" className="ws-button ws-secondary" onClick={clear}>Limpiar filtros</button>
       </>}
     </form>}
+    <MissingDates count={analysis.sinFecha} year={filters.anio} />
     {analysis.records.length > 0 && (analysis.grouping === "zona" || filters.zona === "sin-zona") && <p className="ws-note">{unassignedZoneScope}</p>}
     {analysis.records.length > 0 ? <>
       <dl className="dash-summary" aria-label="Indicadores de la selección">
@@ -104,15 +107,15 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
         {resourceZones > 0 && <div><dt>Zonas con recursos</dt><dd>{resourceZones}</dd></div>}
       </dl>
       {groups.length > 0 && <ChartPanel
-        title={titles[analysis.grouping]}
-        description={`${indicatorTitles[analysis.indicator]} · ${filters.comuna ? communeName(filters.comuna) : "O’Higgins"}`}
+        title={periodGroup ? "Inversión del período" : titles[analysis.grouping]}
+        description={`${indicatorTitles[analysis.indicator]} · ${filters.comuna ? communeName(filters.comuna) : "O’Higgins"} · ${period}`}
         panelClass="dash-panel"
         descriptionClass="dash-description"
         chartClass={`dash-chart ${graph === "distribucion" ? "dashboard-doughnut" : ""}`}
         chart={graph && <InvestmentChart model={model} selected={chart} label="Indicador de los registros seleccionados; detalle en la tabla" />}
       >
         {analysis.grouping === "area" && graph !== "distribucion" && <AreaLegend areas={data.areas.filter((area) => groups.some((group) => group.id === area.id))} />}
-        <DataTable caption="Detalle del indicador por agrupación" rows={groups} columns={[{ label: analysis.grouping === "anual" ? "Año" : "Agrupación", render: (item) => analysis.grouping === "area" ? <AreaLabel areas={data.areas} id={item.id} /> : item.nombre }, { label: indicatorTitles[analysis.indicator], render: (item) => formatValue(item.value) }]} />
+        <DataTable caption="Detalle del indicador por agrupación" rows={groups} columns={[{ label: periodGroup ? "Período" : temporal ? "Año" : "Agrupación", render: (item) => analysis.grouping === "area" ? <AreaLabel areas={data.areas} id={item.id} /> : periodGroup ? period : item.nombre }, { label: indicatorTitles[analysis.indicator], render: (item) => formatValue(item.value) }]} />
       </ChartPanel>}
       <ProjectFundingTable projects={analysis.projects} data={data} />
       <section className="ws-section"><h2>Registros de la selección</h2><DataTable rows={analysis.records} caption="Recursos y proyectos del análisis" columns={[
@@ -120,13 +123,13 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
         { label: "Tipo", render: (item) => item.kind === "recursos" ? "Recurso" : "Proyecto" },
         { label: "Comuna", render: (item) => communeName(item.comunaId) },
         { label: "Área", render: (item) => <AreaLabel areas={data.areas} id={item.categoria_id} /> },
-        { label: "Año", render: (item) => item.anio },
+        { label: "Período", render: (item) => periodLabel(filters, item.anio) },
         { label: "Estado", render: (item) => <Badge value={item.estado} /> },
         { label: "Monto", render: (item) => item.monto > 0 ? money.format(item.monto) : null },
       ]} /></section>
       <p className="dash-footnote">Cálculos sobre los registros vigentes de SIGAT.</p>
     </> : !data.portfolioLoading && !data.portfolioError && (
-      regionalRecords.length > 0 ? <FilteredEmpty onClear={clear} />
+      regionalRecords.length > 0 ? <FilteredEmpty onClear={clear} period={territorial.length && filters.anio ? period : null} />
         : <p className="ws-empty" role="status">{data.recursos.length || data.proyectos.length
           ? "No hay inversiones vigentes." : "Todavía no hay recursos ni proyectos registrados."}</p>
     )}

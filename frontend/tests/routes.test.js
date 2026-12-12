@@ -110,6 +110,10 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
       if (role) {
         assert.ok((await render("/reportes", user)).includes('selected="">2027</option>'));
         const reports = await render("/reportes?comuna=06301&area=1&anio=2026&comparar=2025", user);
+        const historical = await render("/reportes?anio=2026&periodicidad=mensual&mes=2", user);
+        assert.ok(historical.includes("sin fecha financiera"));
+        assert.ok(historical.includes("No hay inversiones para Febrero de 2026"));
+        assert.ok(!historical.includes("Detalle anual"));
         assert.ok(reports.includes("Evolución anual"));
         assert.ok(reports.includes("Detalle anual"));
         assert.equal((reports.match(/class="report-chart-panel"/g) ?? []).length, 2);

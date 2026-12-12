@@ -1,4 +1,4 @@
-import { periodKeys, readPeriod } from "../../services/periods";
+import { periodKeys, readPeriod, periodLabel } from "../../services/periods";
 import PeriodFilters from "../workspace/PeriodFilters";
 import TerritorialSelect from "./TerritorialSelect";
 import { communeOptions } from "../../services/territorialOptions";
@@ -93,7 +93,7 @@ export default function SpatialWorkspace({ title, route, showReports, mapOrigin 
       {selected.length > 0 && <button type="button" className="ws-button ws-secondary"
         onClick={() => setFilter("analisis", selected.map((zone) => zone.id).join(","))}>Confirmar selección restante</button>}</p>
       : <SpatialAnalysis zones={selected} filters={filters} comparison={comparison}
-        onModeChange={(enabled) => setFilter("compararSuperficies", enabled ? "1" : null)} areas={data.areas} localZones={data.zonas} renderChart={(options) => <SpatialChart {...options} />}>
+        onModeChange={(enabled) => setFilter("compararSuperficies", enabled ? "1" : null)} areas={data.areas} localZones={data.zonas} renderChart={(options) => <SpatialChart {...options} title={options.title + " · " + periodLabel(filters)} />}>
       {(result) => <>
         {result.cantidad > result.registros.length && <p className="ws-note">Se muestran hasta {result.registros.length} registros. Los totales incluyen todas las coincidencias.</p>}
         <DataTable rows={result.registros.map((row) => ({ ...row, key: `${row.tipo}:${row.id}` }))}
@@ -102,7 +102,7 @@ export default function SpatialWorkspace({ title, route, showReports, mapOrigin 
             { label: "Tipo", render: (row) => investmentTypes[row.tipo] },
             { label: "Comuna", render: (row) => communeName(row.comunaId) },
             { label: "Área", render: (row) => <AreaLabel areas={data.areas} id={row.areaId} /> },
-            { label: "Año", render: (row) => row.anio },
+            { label: "Período", render: (row) => periodLabel(filters, row.anio) },
             { label: "Monto CLP", render: (row) => money.format(BigInt(row.clp)) },
           ]} />
       </>}
