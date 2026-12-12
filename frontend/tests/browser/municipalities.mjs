@@ -491,7 +491,7 @@ test("el formulario registra un proyecto con fechas y la consulta conserva sus f
   assert.equal(await browser.evaluate(`document.querySelector('dialog [name="nombre"]').value`), name);
   assert.equal(await browser.evaluate(`document.querySelector('dialog [name="subareaId"]').value`), "espacios-plazas");
   await clickText(browser, "dialog summary", "Acerca del área seleccionada");
-  await setField(browser, 'dialog [name="anio"]', "2026");
+  await setField(browser, 'dialog [name="anio"]', "2027");
   await setField(browser, 'dialog [name="presupuesto"]', "-1");
   await setField(browser, 'dialog [name="fechaInicio"]', "2026-08-01");
   await setField(browser, 'dialog [name="fechaTermino"]', "2026-07-01");
@@ -514,7 +514,7 @@ test("el formulario registra un proyecto con fechas y la consulta conserva sus f
   await clickText(browser, "button", "Quitar subárea");
   assert.equal(await browser.evaluate('new URLSearchParams(location.search).has("subarea")'), false);
   assert.equal(await browser.evaluate('new URLSearchParams(location.search).get("buscar")'), "peatonal");
-  await navigate(browser, "/?indicador=presupuesto&anio=2026");
+  await navigate(browser, "/?indicador=presupuesto&anio=2027");
   await browser.waitForText("$250.000");
 });
 

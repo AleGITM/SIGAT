@@ -19,6 +19,7 @@ const errors = {
 };
 
 const fieldConstraints = {
+  inversion_anio: ["anio", "El año de inversión debe estar entre 2027 y 2100"],
   financiamiento_contexto_recurso: ["comunaId", "Retira el vínculo de financiamiento antes de cambiar la comuna, el área o el año del recurso"],
   financiamiento_contexto_proyecto: ["comunaId", "Retira los vínculos de financiamiento antes de cambiar la comuna, el área o el año del proyecto"],
   inversion_comuna: ["comunaId", "Selecciona una comuna válida"],

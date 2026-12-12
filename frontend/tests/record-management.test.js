@@ -61,7 +61,7 @@ test("las fechas ausentes quedan al final en ambos sentidos y los empates tienen
 
 test("formulario permite fechas opcionales y detecta montos y calendarios inválidos", () => {
   const options = { resource: false, subareas: [{ id: base.subareaId }], form: { elements: [] } };
-  const draft = { ...base, presupuesto: "0", fechaInicio: "2028-02-29", fechaTermino: "" };
+  const draft = { ...base, anio: 2027, presupuesto: "0", fechaInicio: "2028-02-29", fechaTermino: "" };
   assert.deepEqual(validateRecordDraft(draft, options), {});
   for (const value of ["", "-1", "4.5", "9007199254740992"]) {
     assert.ok(validateRecordDraft({ ...draft, presupuesto: value }, options).presupuesto);
@@ -95,4 +95,17 @@ test("el listado separa recursos con zona, sin zona y el total de la cartera", (
   assert.deepEqual(listing(""), [1, 2]);
   assert.deepEqual(listing("zona=2"), [1]);
   assert.deepEqual(listing("zona=sin-zona"), [2]);
+});
+
+test("el año de inversión admite 2027–2100 y conserva solo el histórico original", () => {
+  for (const resource of [true, false]) {
+    const options = { resource, subareas: [{ id: base.subareaId }], form: { elements: [] }, reason: "Editar" };
+    const check = (anio, original) => validateRecordDraft(
+      { ...base, anio, presupuesto: 1, monto_asignado: 1 }, { ...options, original },
+    ).anio;
+    for (const year of [2026, 2101]) assert.ok(check(year));
+    for (const year of [2027, 2028, 2100]) assert.equal(check(String(year)), undefined);
+    assert.equal(check("2025", { anio: 2025 }), undefined);
+    assert.ok(check("2026", { anio: 2025 }));
+  }
 });

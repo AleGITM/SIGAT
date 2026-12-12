@@ -94,11 +94,14 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
       const managementMenu = menu.match(/<section[^>]+aria-label="Gestión municipal"[^>]*>(.*?)<\/section>/)?.[1];
       assert.equal(Boolean(consultation?.includes('href="/gestion/solicitudes"')), role === ROLES.CONSULTOR);
       assert.equal(Boolean(managementMenu?.includes('href="/gestion/solicitudes"')), [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role));
-      assert.ok(menu.includes("Inversión por área"));
+      assert.ok(menu.includes('selected="">2027</option>'));
+      assert.ok((await render("/?anio=2026", user)).includes("Inversión por área"));
+      assert.ok((await render("/?anio=todos", user)).includes("Inversión por área"));
       const projects = await render("/recursos?vista=proyectos&buscar=sedes", user);
       assert.ok(projects.includes("Red de sedes comunitarias"));
       assert.ok(!projects.includes("Entornos peatonales"));
       if (role) {
+        assert.ok((await render("/reportes", user)).includes('selected="">2027</option>'));
         const reports = await render("/reportes?comuna=06301&area=1&anio=2026&comparar=2025", user);
         assert.ok(reports.includes("Evolución anual"));
         assert.ok(reports.includes("Detalle anual"));

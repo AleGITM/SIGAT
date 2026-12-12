@@ -75,7 +75,7 @@ test("cancelación exige justificación y aprobación administrativa; conserva h
   assert.deepEqual(store.getSnapshot().solicitudes.map((request) => request.estado), ["Rechazada", "Aprobada"]);
   assert.throws(() => store.resolveRequest(admin, again.id, false, "Cambiar decisión"), /pendiente/);
   assert.throws(() => modify(store, admin, "recursos", 1, resource(store)), /cancelado/);
-  assert.equal(buildReport(store.getSnapshot()).current.monto, 21000000);
+  assert.equal(buildReport(store.getSnapshot(), { anio: "2026" }).current.monto, 21000000);
 });
 
 test("proyectos: registrar, editar presupuesto y estado sin ampliar la comuna del funcionario", () => {
@@ -115,7 +115,7 @@ test("ocho áreas fijas: sin creación libre, renombrado ni cambio de colores; h
 });
 
 test("reportes: comparación anual exacta, filtros combinados y años sin montos", () => {
-  const report = buildReport(demoData);
+  const report = buildReport(demoData, { anio: "2026", comparar: "2025" });
   assert.equal(report.current.monto, 46000000);
   assert.equal(report.current.recursos, 3);
   assert.equal(report.current.presupuesto, 69000000);

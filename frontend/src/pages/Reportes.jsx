@@ -15,9 +15,10 @@ import TerritorialSelect from "../components/territory/TerritorialSelect";
 import { buildReport, reportYears } from "../services/reporting";
 import { DataTable, FilteredEmpty, ModuleHeader } from "../components/workspace/Workspace";
 import { money } from "../utils/format";
+import { firstInvestmentYear } from "../config/investmentYears";
 import "./Reportes.css";
 
-const defaults = { anio: "2026", comparar: "2025" };
+const defaults = { anio: String(firstInvestmentYear) };
 const percent = new Intl.NumberFormat("es-CL", { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
 const countSeries = [{ key: "recursos", label: "Recursos" }, { key: "proyectos", label: "Proyectos" }];
 const amountSeries = [
@@ -38,10 +39,11 @@ function ConventionalReports({ route }) {
   const data = usePortfolio();
   const { params, setFilter, clearFilters } = route;
   const filters = { comuna: params.get("comuna") ?? "", area: params.get("area") ?? "", zona: params.get("zona") ?? "" };
-  const anios = reportYears(data, filters);
-  const hasRecords = anios.length > 0 || reportYears(data).length > 0;
-  const anio = anios.includes(params.get("anio")) ? params.get("anio") : anios[0] ?? "";
-  const comparisonYears = anios.filter((year) => year !== anio);
+  const availableYears = reportYears(data, filters);
+  const anios = [...new Set([defaults.anio, ...availableYears])].sort((a, b) => Number(b) - Number(a));
+  const hasRecords = availableYears.length > 0 || reportYears(data).length > 0;
+  const anio = anios.includes(params.get("anio")) ? params.get("anio") : defaults.anio;
+  const comparisonYears = availableYears.filter((year) => year !== anio);
   const comparar = comparisonYears.includes(params.get("comparar")) ? params.get("comparar") : comparisonYears[0] ?? "";
   const report = buildReport(data, { ...filters, anio, comparar });
   const annual = report.annual.filter((row) => row.recursos > 0 || row.proyectos > 0);
@@ -80,8 +82,8 @@ function ConventionalReports({ route }) {
         value={filters.comuna ?? ""} onChange={(value) => setFilter("comuna", value)} />
       <AreaFilter areas={data.areas} value={params.get("area") ?? ""} onChange={(value) => setFilter("area", value)} />
       <label>Zona local<select value={filters.zona} onChange={(event) => setFilter("zona", event.target.value)}><option value="">Todas las zonas</option>{localZoneOptions(data.zonas).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
-      <label>Año de análisis<select value={anio} disabled={!anios.length} onChange={(event) => setFilter("anio", event.target.value)}>
-        {!anios.length && <option value="">Sin años disponibles</option>}{anios.map((year) => <option key={year}>{year}</option>)}
+      <label>Año de análisis<select value={anio} onChange={(event) => setFilter("anio", event.target.value)}>
+        {anios.map((year) => <option key={year}>{year}</option>)}
       </select></label>
       {comparar && <label>Comparar con<select value={comparar} onChange={(event) => setFilter("comparar", event.target.value)}>{comparisonYears.map((year) => <option key={year}>{year}</option>)}</select></label>}
       <button className="ws-button ws-secondary" type="button" onClick={clearFilters}>Limpiar filtros</button>

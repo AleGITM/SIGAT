@@ -160,7 +160,7 @@ export async function startBrowserEnvironment(t, { seedZones = true } = {}) {
       method: "POST",
       headers: { cookie, "Content-Type": "application/json", "Idempotency-Key": randomUUID() },
       body: JSON.stringify({ nombre, comunaId, descripcion: "", categoria_id: 2, subareaId: "espacios-plazas",
-        ...(seedZones && { zona_id: 1 }), anio: 2026, prioridad: "Media", monto_asignado: 1000 }),
+        ...(seedZones && { zona_id: 1 }), anio: 2027, prioridad: "Media", monto_asignado: 1000 }),
     });
     assert.equal(response.status, 201, `El recurso sintético debe crearse: ${nombre}`);
   }

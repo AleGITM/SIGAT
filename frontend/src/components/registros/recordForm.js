@@ -1,4 +1,5 @@
 import { locationCoordinates, proposedLocation } from "../../services/recordLocation.js";
+import { firstInvestmentYear, lastInvestmentYear } from "../../config/investmentYears.js";
 
 const validDate = (value) => {
   if (!/^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return false;
@@ -20,6 +21,10 @@ export function validateRecordDraft(draft, { resource, original, reason, subarea
   if (!draft.comunaId) errors.comunaId = "Selecciona una comuna.";
   if (!subareas.some((entry) => entry.id === draft.subareaId)) errors.subareaId = "Selecciona una subárea disponible para esta área.";
   if (zoneUnavailable) errors.zona_id = unavailableZoneDecision;
+  const year = Number(draft.anio);
+  if (!Number.isInteger(year) || year > lastInvestmentYear || (year < firstInvestmentYear && year !== Number(original?.anio))) {
+    errors.anio = `El año debe estar entre ${firstInvestmentYear} y ${lastInvestmentYear}.`;
+  }
   const amount = resource ? "monto_asignado" : "presupuesto";
   if (!validAmount(draft[amount])) errors[amount] = "Ingresa un monto entero en CLP entre 0 y 9.007.199.254.740.991.";
   if (!resource) {

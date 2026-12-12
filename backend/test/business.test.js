@@ -6,7 +6,7 @@ const { hashPassword, verifyPassword } = require("../services/auth.service");
 const { serve } = require("../test-support/http");
 
 const config = { origins: [], jwtSecret: "test-only-signing-key-at-least-32-bytes", jwtTtl: 120 };
-const record = { nombre: "Plaza", comunaId: "06301", categoria_id: 2, subareaId: "espacios-plazas", anio: 2026, prioridad: "Alta", monto_asignado: 0, zona_id: 1 };
+const record = { nombre: "Plaza", comunaId: "06301", categoria_id: 2, subareaId: "espacios-plazas", anio: 2027, prioridad: "Alta", monto_asignado: 0, zona_id: 1 };
 
 function json(method, body, token) {
   return {

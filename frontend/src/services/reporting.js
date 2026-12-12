@@ -1,3 +1,4 @@
+import { firstInvestmentYear } from "../config/investmentYears.js";
 import { localZoneKey } from "./localZones.js";
 import { compactClp, sumClp } from "../utils/clp.js";
 
@@ -11,7 +12,7 @@ export function reportYears(data, filters = {}) {
 }
 
 // Solo años: no se infieren fechas mensuales ni trimestrales inexistentes.
-export function buildReport(data, { comuna = "", area = "", zona = "", anio = "2026", comparar = "2025" } = {}) {
+export function buildReport(data, { comuna = "", area = "", zona = "", anio = String(firstInvestmentYear), comparar = "" } = {}) {
   const filters = { comuna, area, zona };
   const resources = data.recursos.filter((record) => isReportRecord(record, filters));
   const projects = data.proyectos.filter((record) => isReportRecord(record, filters));

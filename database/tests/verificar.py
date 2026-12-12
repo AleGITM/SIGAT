@@ -65,7 +65,7 @@ class Suite:
         return session["jti"]
 
     def save(self, jti, *, kind="recursos", record_id=None, version=None, name="Fixture",
-             cut="06301", area=1, slug="infra-equipamiento", amount=10, zone=1, year=2026):
+             cut="06301", area=1, slug="infra-equipamiento", amount=10, zone=1, year=2027):
         return (
             "SELECT sigat_api.guardar_inversion("
             + literal_list(jti, kind, record_id, version, name, None, cut, area, slug)
@@ -392,7 +392,7 @@ class Suite:
             SELECT * FROM sigat_api.resumen(NULL,NULL,NULL,NULL,'area',
             '{"type":"Polygon","coordinates":[[[0,0],[1,0],[0,1],[0,0]]]}');
         """, expected="22023")
-        report = json.loads(self.execute(f"SELECT sigat_api.reporte_anual('{consultor}',2026,2025);"))
+        report = json.loads(self.execute(f"SELECT sigat_api.reporte_anual('{consultor}',2027,2026);"))
         assert report["current"]["monto"] == "18014398509482282"
         assert report["current"]["recursos"] == 5 and report["current"]["presupuesto"] == "10"
         assert report["previous"]["monto"] == "0" and report["variation"] is None
@@ -423,7 +423,7 @@ class Suite:
         def create(operation, amount=250):
             return f"""SELECT sigat_api.alta_inversion(
                 '{funcionario}','{operation}','recursos','Alta sintética','',
-                '06301',1,'infra-equipamiento',2026::smallint,'Media',{amount},1,NULL,NULL);"""
+                '06301',1,'infra-equipamiento',2027::smallint,'Media',{amount},1,NULL,NULL);"""
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = [pool.submit(self.execute, create(key)) for _ in range(2)]
             first, second = [json.loads(result.result()) for result in results]
@@ -487,7 +487,7 @@ class Suite:
         self.execute(f"SELECT sigat_api.revocar_sesion('{consultor}','{CONSULTOR}');")
         assert self.execute(f"SELECT count(*) FROM sigat_api.sesion_vigente('{consultor}','{CONSULTOR}');") == "0"
         assert self.execute(f"SELECT count(*) FROM sigat_api.sesion_vigente('{other}','{CONSULTOR}');") == "1"
-        self.execute(f"SELECT sigat_api.reporte_anual('{consultor}',2026,2025);", expected="28000")
+        self.execute(f"SELECT sigat_api.reporte_anual('{consultor}',2027,2026);", expected="28000")
         self.execute(f"UPDATE sigat.usuarios SET estado='Inactiva' WHERE id='{CONSULTOR}';", role=None)
         assert self.execute(f"SELECT count(*) FROM sigat_api.sesion_vigente('{other}','{CONSULTOR}');") == "0"
         assert self.execute(f"SELECT count(*) FROM sigat.sesiones WHERE id='{other}' AND revocada_en IS NOT NULL;", role=None) == "1"
@@ -548,15 +548,57 @@ def check_upgrade_v019(suite):
     print("OK transición V018 → V019, zona histórica, solicitud pendiente, historial y FK conservados")
 
 
+def check_upgrade_v028(suite):
+    assert suite.execute("SELECT to_regnamespace('sigat') IS NULL;", role=None) == "t"
+    migrations = load_migrations()
+    suite.execute(build_script(migrations[:27]), role=None)
+    admin, staff, _ = suite.load_fixtures()
+
+    def propose(kind, rid, version, changes, expected=None):
+        return suite.execute(f"""SELECT sigat_api.crear_solicitud_inversion(
+            '{staff}','{kind}',{rid},'modificacion',{version},'Prueba de año',
+            {quote(json.dumps(changes))},NULL,NULL);""", expected=expected)
+
+    def resolve(request, approve=True, expected=None):
+        suite.execute(f"SELECT sigat_api.resolver_solicitud_inversion('{admin}',{request},{approve},'Revisión de año');",
+                      expected=expected)
+
+    pending = {}
+    for kind in ("recursos", "proyectos"):
+        old = json.loads(suite.execute(suite.save(staff, kind=kind, year=2025)))
+        pending[kind] = old["id"], propose(kind, old["id"], old["version"], {"anio": 2026})
+
+    suite.execute(build_script(migrations[:28]), role=None)
+    for kind, (rid, request) in pending.items():
+        read = f"SELECT anio,version FROM sigat_api.{kind} WHERE id={rid};"
+        assert suite.execute(read) == "2025|1"
+        resolve(request, expected="23514")
+        resolve(request, False)
+        propose(kind, rid, 1, {"anio": 2026}, expected="23514")
+        resolve(propose(kind, rid, 1, {"nombre": "Histórico editado", "anio": 2025}))
+        assert suite.execute(read) == "2025|2"
+        resolve(propose(kind, rid, 2, {"anio": 2027}))
+        assert suite.execute(read) == "2027|3"
+        for year in (2026, 2101):
+            suite.execute(suite.save(staff, kind=kind, year=year), expected="23514")
+        for year in (2027, 2028, 2100):
+            assert json.loads(suite.execute(suite.save(staff, kind=kind, year=year)))["anio"] == year
+    print("V028 OK: altas, propuestas, aprobaciones, rechazos e históricos de recursos y proyectos")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("base")
     parser.add_argument("--actualizacion-v019", action="store_true", help="ensaya V018 → V019 sobre una base sin migraciones")
+    parser.add_argument("--actualizacion-v028", action="store_true", help="ensaya V027 → V028 en una base vacía")
     args = parser.parse_args()
     base = args.base
     if not re.fullmatch(r"sigat_pruebas_[a-z0-9_]+", base):
         parser.error("la suite requiere una base de pruebas aislada")
     suite = Suite(base)
+    if args.actualizacion_v028:
+        check_upgrade_v028(suite)
+        return
     if args.actualizacion_v019:
         check_upgrade_v019(suite)
         return

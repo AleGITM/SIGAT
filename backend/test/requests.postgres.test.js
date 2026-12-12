@@ -77,11 +77,13 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   const expired = jwt.sign({ ...claims, exp: Math.floor(Date.now() / 1000) - 1 }, config.jwtSecret, { algorithm: "HS256" });
   await call("/auth/session", { cookie: `sigat_session=${expired}`, status: 401 });
   const fields = { nombre: "Recurso para solicitudes", descripcion: "", comunaId: "06301", categoria_id: 1,
-    subareaId: "infra-equipamiento", anio: 2026, prioridad: "Media", monto_asignado: 150000, zona_id: 1 };
+    subareaId: "infra-equipamiento", anio: 2027, prioridad: "Media", monto_asignado: 150000, zona_id: 1 };
   const create = async (kind, body, cookie = staff, key = randomUUID()) => (await call(`/${kind}`, {
     cookie, method: "POST", body, status: 201, headers: { "Idempotency-Key": key },
   })).data;
   const key = randomUUID();
+  await call("/recursos", { cookie: staff, method: "POST", body: { ...fields, anio: 2026 },
+    headers: { "Idempotency-Key": randomUUID() }, status: 400 });
   const resourceRace = await Promise.all([create("recursos", fields, staff, key), create("recursos", fields, staff, key)]);
   assert.deepEqual(resourceRace[0], resourceRace[1]);
   const independent = await create("recursos", fields);
@@ -97,6 +99,8 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
     body: { tipo: campos ? "modificacion" : "cancelacion", kind, registroId: record.id, version: record.version,
       justificacion: "Prueba del flujo persistente", ...(options.origin && { revisionOrigenId: options.origin }), ...(campos && { campos }) },
   });
+  const invalidYear = await submitRequest("recursos", independent, { ...fields, anio: 2026 }, { status: 422 });
+  assert.equal(invalidYear.details[0].field, "anio");
   const submit = async (...args) => (await submitRequest(...args)).data;
   const requests = async (cookie) => (await call("/solicitudes", { cookie })).data;
   const row = async (kind, id) => (await call("/inversiones")).data[kind].find((item) => item.id === id);

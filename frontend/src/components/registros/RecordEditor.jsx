@@ -1,4 +1,5 @@
 import { AreaIcon } from "../areas/AreaIdentity";
+import { firstInvestmentYear, investmentYears } from "../../config/investmentYears";
 import { cloneElement, lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { communeOptions } from "../../services/territorialOptions";
 import TerritorialSelect from "../territory/TerritorialSelect";
@@ -21,7 +22,7 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
   const formId = useId();
   const [initial] = useState(() => ({
     nombre: "", comunaId: staff ? user.comunaId : "", categoria_id: "", subareaId: "",
-    anio: new Intl.DateTimeFormat("es-CL", { year: "numeric", timeZone: "America/Santiago" }).format(new Date()), prioridad: "Media",
+    anio: String(firstInvestmentYear), prioridad: "Media",
     cambiarUbicacion: false, retirarUbicacion: false, longitud: "", latitud: "", fuenteUbicacion: "",
     estado: resource ? "Activo" : "En formulación", monto_asignado: "", presupuesto: "", ...item,
     financiamiento: { existentes: [], nuevos: [] },
@@ -163,7 +164,10 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
         </select>, { hint: zoneUnavailable ? unavailableZoneDecision : undefined })}
       </fieldset>
       <fieldset disabled={busy || unconfirmed} className="ws-form-group ws-full"><legend>Planificación</legend>
-        {field("anio", "Año presupuestario", <input type="number" min="1900" max="2100" step="1" />, { required: true })}
+        {field("anio", "Año presupuestario", <select>
+          {item?.anio < firstInvestmentYear && <option value={item.anio}>{item.anio} (año original)</option>}
+          {investmentYears.map((year) => <option key={year} value={year}>{year}</option>)}
+        </select>, { required: true })}
         {field(amount, resource ? "Monto asignado (CLP)" : "Presupuesto (CLP)", <input type="number" min="0" max={Number.MAX_SAFE_INTEGER} step="1" />, { required: true })}
         {field("prioridad", "Prioridad del registro", <select>{prioridades.map((value) => <option key={value}>{value}</option>)}</select>, { required: true })}
         {!resource && <>

@@ -46,7 +46,7 @@ const record = {
   comunaId: r(isCut),
   categoria_id: r(integer(1)),
   subareaId: r((value) => typeof value === "string" && /^[a-z0-9-]{1,80}$/.test(value)),
-  anio: r(integer(1900, 2100)),
+  anio: r(integer(2027, 2100)),
   prioridad: r(priority),
   ubicacion: o(location),
 };

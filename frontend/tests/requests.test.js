@@ -117,7 +117,7 @@ test("cancelar proyectos preserva la consulta histórica y excluye de los indica
   const payload = store.getSnapshot();
   assert.equal(payload.proyectos[0].estado, "Cancelado");
   assert.ok(!buildDashboardAnalysis(payload).projects.some((item) => item.id === 1));
-  assert.equal(buildReport(payload).current.presupuesto, 21000000);
+  assert.equal(buildReport(payload, { anio: "2026" }).current.presupuesto, 21000000);
 });
 
 test("aprobar una ubicación propuesta conserva la fuente sin declararla verificada", () => {

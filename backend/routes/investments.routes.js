@@ -50,7 +50,8 @@ function validateProposal(input) {
     return;
   }
   const rules = input.kind === "recursos" ? contracts.resource : contracts.project;
-  fields(input.campos, { ...rules, ubicacion: contracts.locationChange }, "Datos de la propuesta");
+  // V028 contrasta los años históricos con el original bajo bloqueo al enviar y aprobar.
+  fields(input.campos, { ...rules, anio: required(integer(1900, 2100)), ubicacion: contracts.locationChange }, "Datos de la propuesta");
   validateDateOrder(input.campos);
 }
 

@@ -82,8 +82,14 @@ test("zona concreta, sin zona y todas las zonas conservan los montos convenciona
     [["Sin zona asignada", 115], ["Zona #2", 75]]);
   for (const [zona, monto, presupuesto] of [["", 190, 200], ["sin-zona", 115, 200], ["2", 75, 0]]) {
     const dashboard = buildDashboardAnalysis(data, { zona });
-    const { current } = buildReport(data, { zona });
+    const { current } = buildReport(data, { zona, anio: "2026" });
     assert.deepEqual([dashboard.totalResource, dashboard.totalProject], [monto, presupuesto]);
     assert.deepEqual([current.monto, current.presupuesto], [monto, presupuesto]);
   }
+});
+
+test("Reportes comienza en 2027 y permite consultar años históricos", () => {
+  const data = { areas: [], proyectos: [], recursos: [{ anio: 2026, monto_asignado: 50 }] };
+  assert.equal(buildReport(data).current.anio, 2027);
+  assert.equal(buildReport(data, { anio: "2026" }).current.monto, 50);
 });

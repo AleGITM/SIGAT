@@ -1,4 +1,5 @@
 import { ProjectFundingTable } from "../components/registros/ProjectFunding";
+import { firstInvestmentYear } from "../config/investmentYears";
 import { AreaFilter, AreaLabel, AreaLegend } from "../components/areas/AreaIdentity";
 import ChartPanel from "../components/charts/ChartPanel";
 import InvestmentChart, { ChartTypeSelect } from "../components/charts/InvestmentChart";
@@ -46,12 +47,13 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
   const { params, setFilter, resetFilters } = route;
   const data = usePortfolio();
   const filters = Object.fromEntries(params);
+  filters.anio = filters.anio === "todos" ? "" : filters.anio ?? String(firstInvestmentYear);
   filters.area = params.get("area") ?? params.get("categoria") ?? "";
   const regionalRecords = territorialRecords(data);
   const territorial = filters.comuna ? regionalRecords.filter((item) => item.comunaId === filters.comuna) : regionalRecords;
   const analysis = buildDashboardAnalysis(data, filters, regionalRecords);
   const chart = params.get("grafico") ?? "barras";
-  const years = [...new Set([...data.recursos, ...data.proyectos].map((item) => item.anio))].sort((a, b) => b - a);
+  const years = [...new Set([firstInvestmentYear, ...regionalRecords.map((item) => item.anio)])].sort((a, b) => b - a);
   const counting = analysis.indicator === "registros";
   const formatValue = (value) => counting ? new Intl.NumberFormat("es-CL").format(value) : money.format(value);
   const groups = analysis.groups;
@@ -82,7 +84,7 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
         value={filters.comuna ?? ""} onChange={(value) => setFilter("comuna", value)} />
       {territorial.length > 0 && <>
       <AreaFilter areas={data.areas} value={filters.area} onChange={changeArea} name="area" />
-      <label>Año<select name="anio" value={filters.anio ?? ""} onChange={(event) => setFilter("anio", event.target.value)}><option value="">Todos los años</option>{years.map((year) => <option key={year}>{year}</option>)}</select></label>
+      <label>Año<select name="anio" value={filters.anio ?? ""} onChange={(event) => setFilter("anio", event.target.value || "todos")}><option value="">Todos los años</option>{years.map((year) => <option key={year}>{year}</option>)}</select></label>
       <label>Indicador<select value={analysis.indicator} onChange={(event) => setFilter("indicador", event.target.value)}>{Object.entries(indicatorTitles).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label>Agrupar por<select value={analysis.grouping} onChange={(event) => setFilter("vista", event.target.value)}><option value="area">Área</option><option value="comuna">Comuna</option><option value="anual">Evolución anual</option><option value="zona">Zona de referencia local</option></select></label>
       <ChartTypeSelect model={model} selected={chart} onChange={(value) => setFilter("grafico", value)} />
