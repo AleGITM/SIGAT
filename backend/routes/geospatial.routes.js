@@ -1,6 +1,7 @@
 const express = require("express");
 const { HttpError, send } = require("../middleware/http");
-const { spatialFilters } = require("../validators/contracts");
+const { periodParams, spatialPeriodSql, spatialPeriodReport } = require("../services/periods");
+const { spatialFilters, spatialPeriodQuery } = require("../validators/contracts");
 const { optional, required, validate } = require("../validators/request");
 const { point, polygonsOf, polygonShape } = require("../validators/polygons");
 
@@ -107,15 +108,23 @@ function geospatialRoutes(pool, cancellationPool) {
     await answer(res, "SELECT sigat_api.medir_superficie($1::jsonb) AS data", [selectionParam(req.input.body)]);
   });
 
-  router.post("/dashboard/analisis-territorial", validate({ query: spatialFilters, body: selectionBody }), async (req, res) => {
-    await answer(res, "SELECT sigat_api.analizar_inversiones_espaciales($1,$2,$3,$4,$5,$6) AS data",
-      [selectionParam(req.input.body), ...filterParams(req.input.query)]);
-  });
-
-  router.post("/dashboard/comparacion-territorial", validate({ query: spatialFilters, body: selectionBody }), async (req, res) => {
-    await answer(res, "SELECT sigat_api.comparar_poligonos($1,$2,$3,$4,$5,$6) AS data",
-      [selectionParam(req.input.body), ...filterParams(req.input.query)], undefined, 12000);
-  });
+  function analyze(comparison) {
+    return async (req, res) => {
+      const filters = req.input.query;
+      const params = periodParams(filters);
+      const selection = selectionParam(req.input.body);
+      const timeout = comparison ? 12000 : statementTimeoutMs;
+      if (filters.periodicidad && filters.periodicidad !== "anual") {
+        return answer(res, spatialPeriodSql, [...params, selection, comparison], spatialPeriodReport, timeout);
+      }
+      const operation = comparison ? "comparar_poligonos" : "analizar_inversiones_espaciales";
+      await answer(res, `SELECT sigat_api.${operation}($1,$2,$3,$4,$5,$6) AS data`,
+        [selection, ...filterParams(filters)], undefined, timeout);
+    };
+  }
+  const spatialQuery = validate({ query: spatialPeriodQuery, body: selectionBody });
+  router.post("/dashboard/analisis-territorial", spatialQuery, analyze(false));
+  router.post("/dashboard/comparacion-territorial", spatialQuery, analyze(true));
 
   router.post("/territorio/proximidad", validate({ query: spatialFilters, body: {
     centro: required(point), radioMetros: required(numberIn(1, 100000)),

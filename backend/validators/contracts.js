@@ -25,6 +25,8 @@ const districtParams = { codigo: r((value) => /^\d{6,7}$/.test(value)) };
 const userParams = { id: r((value) => /^[a-zA-Z0-9_-]{1,80}$/.test(value)) };
 const subareaParams = { ...officialId, subareaId: r((value) => /^[a-z0-9-]{1,80}$/.test(value)) };
 const commonQuery = { comuna: o(isCut), area: o(positive), anio: o(year) };
+const periodQuery = { ...commonQuery, zona: o(zoneFilter), periodicidad: o(oneOf("anual", "mensual", "trimestral")),
+  mes: o(numeric(integer(1, 12))), trimestre: o(numeric(integer(1, 4))) };
 const list = { ...commonQuery, buscar: o(text(160)), prioridad: o(priority) };
 const resourceQuery = { ...list, zona: o(zoneFilter), estado: o(oneOf("Activo", "Cancelado")) };
 const projectQuery = { ...list, estado: o(projectStatus) };
@@ -71,9 +73,10 @@ module.exports = {
   review: { aprobada: r(bool), resolucion: r(text(4000)) },
   areaActive: { activa: r(bool) },
   dashboardQuery: {
-    ...commonQuery, region: o(oneOf("06")), zona: o(zoneFilter),
+    ...periodQuery, region: o(oneOf("06")),
     indicador: o(oneOf("monto", "presupuesto", "registros")), vista: o(oneOf("area", "comuna", "anual", "zona")),
   },
   spatialFilters: { ...commonQuery, zona: o(zoneFilter), tipo: o(oneOf("recursos", "proyectos")) },
-  reportQuery: { ...commonQuery, comparar: o(year) },
+  spatialPeriodQuery: { ...periodQuery, tipo: o(oneOf("recursos", "proyectos")) },
+  reportQuery: { ...periodQuery, comparar: o(year) },
 };

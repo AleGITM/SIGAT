@@ -5,6 +5,8 @@ const { fields, validate, required, optional, text, integer, numeric, oneOf } = 
 const { P, ROLES } = require("../config/permissions");
 const contracts = require("../validators/contracts");
 
+const { periodParams, periodReport } = require("../services/periods");
+
 const kinds = ["recursos","proyectos"];
 const operationKey = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function idempotencyKey(req) {
@@ -81,6 +83,14 @@ function investmentsRoutes(auth, repo) {
     const areas = await repo.readAreas(active);
     send(res, buscar ? areas.filter(({ nombre }) => nombre.toLowerCase().includes(buscar.toLowerCase())) : areas);
   });
+  async function report(req, res) {
+    const filters = req.input.query;
+    send(res, periodReport(await repo.readPeriod(periodParams(filters)), filters));
+  }
+  router.get("/dashboard", validate({ query: contracts.dashboardQuery }), report);
+  router.get("/reportes", identify, authorize({ permission: P.VIEW_REPORTS }), privateResponse,
+    validate({ query: contracts.reportQuery }), report);
+
   router.get("/inversiones", async (_req,res) => send(res,await repo.readPortfolio()));
   router.get("/inversiones/:kind/:id", validate({ params: {
     kind: required(oneOf(...kinds)), id: required(numeric(integer(1))),

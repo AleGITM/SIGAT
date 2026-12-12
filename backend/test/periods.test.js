@@ -1,0 +1,38 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { periodParams, periodReport, spatialPeriodReport } = require("../services/periods");
+const { createApp } = require("../app");
+const { serve } = require("../test-support/http");
+
+test("contrato temporal anual por defecto, meses y trimestres naturales", async (t) => {
+  const pool = { query: async () => ({ rows: [{ data: [] }] }) };
+  const request = await serve(t, createApp({ config: { origins: [], jwtSecret: "test-only-signing-key-at-least-32-bytes" }, pool }));
+  for (const query of ["mes=1", "periodicidad=semanal", "periodicidad=mensual", "periodicidad=mensual&mes=13",
+    "periodicidad=trimestral&trimestre=0", "periodicidad=mensual&mes=1&trimestre=1"]) {
+    assert.equal((await request("/api/dashboard?" + query)).status, 400);
+  }
+  assert.equal((await request("/api/dashboard")).status, 200);
+  assert.equal((await request("/api/reportes")).status, 401);
+  assert.equal(periodParams({})[0], "2027");
+  for (let i = 1; i <= 4; i++) {
+    assert.deepEqual(periodParams({ periodicidad: "trimestral", trimestre: String(i) }).slice(5, 7), [i * 3 - 2, i * 3]);
+  }
+});
+
+test("la selección limita asignaciones, conserva cobertura y deduplica la unión antes de truncar", () => {
+  const filas = Array.from({ length: 101 }, (_, id) => ({ id, tipo: "recursos", clp: "1", anio: 2027,
+    indices: [1, 2], compatible: true, proyectoId: id < 10 ? 1 : null }));
+  filas.push({ tipo: "proyectos", id: 1, anio: 2027, clp: "100", acumulado: "120", indices: [1], compatible: true },
+    { tipo: "proyectos", id: 2, anio: 2027, clp: "50", acumulado: "30", indices: [1], compatible: true },
+    { sinFecha: true, anio: 2027, indices: [2], compatible: true });
+  const result = spatialPeriodReport({ filas });
+  assert.equal(result.cantidad, 103);
+  assert.equal(result.registros.length, 100);
+  assert.equal(result.sinFecha, 1);
+  assert.deepEqual(result.financiamiento, { recursos: 101, proyectos: 2, presupuesto: "150", asignado: "150",
+    pendiente: "20", asignadoEnSeleccion: "10", asociadosEnSeleccion: "10", independientes: "91" });
+  const comparison = spatialPeriodReport({ filas, comparacion: { individuales: [{}, {}], conjunto: {} } });
+  assert.deepEqual(comparison.conjunto.financiamiento, result.financiamiento);
+  assert.equal(comparison.individuales[1].financiamiento.presupuesto, "0");
+  assert.equal(periodReport(filas, { comparar: "2026" }).comparacion.cantidad, 0);
+});
