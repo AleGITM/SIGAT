@@ -25,12 +25,21 @@ const requestBody = {
 const resourceIds = (value) => Array.isArray(value) && value.length <= 100
   && value.every(integer(1)) && new Set(value).size === value.length;
 const fundingChanges = { agregar: required(resourceIds), retirar: required(resourceIds) };
-const newFundingResource = { nombre: required(text(160)), monto_asignado: required(integer(0)) };
+const newFundingResource = { fechaAsignacion: contracts.financialDate, nombre: required(text(160)), monto_asignado: required(integer(0)) };
 const fundedProject = {
   proyecto: required((value) => value && typeof value === "object" && !Array.isArray(value)),
   existentes: required(resourceIds),
   nuevos: required((value) => Array.isArray(value) && value.length <= 30),
 };
+
+function validateFinancialYear(input, kind, year = input.anio, fieldName) {
+  const field = kind === "recursos" ? "fechaAsignacion" : "fechaPresupuestaria";
+  const value = input[field];
+  if (value != null && Number(value.slice(0, 4)) !== year) {
+    const issue = `La fecha debe corresponder al año de inversión ${year}.`;
+    throw new HttpError(422, "INVALID_RECORD_FIELD", issue, [{ field: fieldName ?? field, issue }]);
+  }
+}
 
 function validateDateOrder({ fechaInicio, fechaTermino }) {
   if (fechaInicio && fechaTermino && fechaTermino < fechaInicio) {
@@ -51,7 +60,10 @@ function validateProposal(input) {
   }
   const rules = input.kind === "recursos" ? contracts.resource : contracts.project;
   // V028 contrasta los años históricos con el original bajo bloqueo al enviar y aprobar.
-  fields(input.campos, { ...rules, anio: required(integer(1900, 2100)), ubicacion: contracts.locationChange }, "Datos de la propuesta");
+  const field = input.kind === "recursos" ? "fechaAsignacion" : "fechaPresupuestaria";
+  fields(input.campos, { ...rules, anio: required(integer(1900, 2100)), ubicacion: contracts.locationChange,
+    [field]: contracts.financialDateChange }, "Datos de la propuesta");
+  validateFinancialYear(input.campos, input.kind);
   validateDateOrder(input.campos);
 }
 
@@ -106,8 +118,12 @@ function investmentsRoutes(auth, repo) {
     async (req, res) => {
       const { proyecto, existentes, nuevos } = req.input.body;
       fields(proyecto, contracts.project, "Datos del proyecto");
+      validateFinancialYear(proyecto, "proyectos");
       validateDateOrder(proyecto);
-      for (const item of nuevos) fields(item, newFundingResource, "Datos del recurso asociado");
+      nuevos.forEach((item, index) => {
+        fields(item, newFundingResource, `Datos del recurso asociado ${index + 1}`);
+        validateFinancialYear(item, "recursos", proyecto.anio, `recurso-fecha-${index}`);
+      });
       send(res, await repo.saveFunding(req.sessionId, idempotencyKey(req), null, { proyecto, nuevos }, existentes, []), 201);
     });
   router.post("/proyectos/:id/financiamiento", identify,
@@ -124,6 +140,7 @@ function investmentsRoutes(auth, repo) {
       validate({body:resource ? contracts.resource : contracts.project}),
       municipalScope({ destination:(req) => req.input.body.comunaId }),
       async (req,res) => {
+        validateFinancialYear(req.input.body, kind);
         validateDateOrder(req.input.body);
         send(res,await repo.create(req.sessionId, idempotencyKey(req), kind, req.input.body),201);
       });

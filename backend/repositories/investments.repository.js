@@ -19,6 +19,8 @@ const errors = {
 };
 
 const fieldConstraints = {
+  recurso_anio_asignacion: ["fechaAsignacion", "La fecha de asignación debe corresponder al año de inversión."],
+  proyecto_anio_presupuestario: ["fechaPresupuestaria", "La fecha presupuestaria debe corresponder al año de inversión."],
   inversion_anio: ["anio", "El año de inversión debe estar entre 2027 y 2100"],
   financiamiento_contexto_recurso: ["comunaId", "Retira el vínculo de financiamiento antes de cambiar la comuna, el área o el año del recurso"],
   financiamiento_contexto_proyecto: ["comunaId", "Retira los vínculos de financiamiento antes de cambiar la comuna, el área o el año del proyecto"],
@@ -36,6 +38,11 @@ const fieldConstraints = {
 function mapError(error) {
   if (error.constraint === "inversion_sin_cambios") {
     return new HttpError(422, "NO_EFFECTIVE_CHANGES", "La solicitud no contiene cambios efectivos");
+  }
+  if (error.constraint === "inversion_fecha_propuesta" || error.constraint === "inversion_fecha_obligatoria") {
+    const field = ["fechaAsignacion", "fecha_asignacion"].includes(error.column) ? "fechaAsignacion" : "fechaPresupuestaria";
+    const issue = "Conserva la fecha financiera o indica otra del año de inversión.";
+    return new HttpError(422, "INVALID_RECORD_FIELD", issue, [{ field, issue }]);
   }
   const invalidField = fieldConstraints[error.constraint];
   if (invalidField) {
@@ -79,7 +86,9 @@ function createInvestmentsRepository(pool) {
       "SELECT sigat_api.alta_inversion($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15::jsonb) AS data",
       [session,key,kind,input.nombre,input.descripcion ?? "",input.comunaId,input.categoria_id,input.subareaId,input.anio,
         input.prioridad,input.monto_asignado ?? input.presupuesto,input.zona_id ?? null,input.estado ?? null,
-        kind === "proyectos" ? { fechaInicio:input.fechaInicio ?? null, fechaTermino:input.fechaTermino ?? null } : null,
+        kind === "proyectos"
+          ? { fechaPresupuestaria: input.fechaPresupuestaria, fechaInicio: input.fechaInicio ?? null, fechaTermino: input.fechaTermino ?? null }
+          : { fechaAsignacion: input.fechaAsignacion },
         input.ubicacion ?? null]),
     saveFunding: (session,key,id,alta,agregar,retirar) => call(
       "SELECT sigat_api.guardar_financiamiento($1,$2,$3,$4::jsonb,$5::bigint[],$6::bigint[]) AS data",

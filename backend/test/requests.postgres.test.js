@@ -77,7 +77,7 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   const expired = jwt.sign({ ...claims, exp: Math.floor(Date.now() / 1000) - 1 }, config.jwtSecret, { algorithm: "HS256" });
   await call("/auth/session", { cookie: `sigat_session=${expired}`, status: 401 });
   const fields = { nombre: "Recurso para solicitudes", descripcion: "", comunaId: "06301", categoria_id: 1,
-    subareaId: "infra-equipamiento", anio: 2027, prioridad: "Media", monto_asignado: 150000, zona_id: 1 };
+    subareaId: "infra-equipamiento", anio: 2027, fechaAsignacion: "2027-03-15", prioridad: "Media", monto_asignado: 150000, zona_id: 1 };
   const create = async (kind, body, cookie = staff, key = randomUUID()) => (await call(`/${kind}`, {
     cookie, method: "POST", body, status: 201, headers: { "Idempotency-Key": key },
   })).data;
@@ -99,7 +99,7 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
     body: { tipo: campos ? "modificacion" : "cancelacion", kind, registroId: record.id, version: record.version,
       justificacion: "Prueba del flujo persistente", ...(options.origin && { revisionOrigenId: options.origin }), ...(campos && { campos }) },
   });
-  const invalidYear = await submitRequest("recursos", independent, { ...fields, anio: 2026 }, { status: 422 });
+  const invalidYear = await submitRequest("recursos", independent, { ...fields, anio: 2026, fechaAsignacion: "2026-03-15" }, { status: 422 });
   assert.equal(invalidYear.details[0].field, "anio");
   const submit = async (...args) => (await submitRequest(...args)).data;
   const requests = async (cookie) => (await call("/solicitudes", { cookie })).data;
@@ -107,8 +107,75 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   const review = (id, aprobada, cookie = admin, status = 200) => call(`/solicitudes/${id}/resolucion`, {
     cookie, method: "PATCH", body: { aprobada, resolucion: "Resultado de verificación" }, status,
   });
+  const post = (kind, body, status) => call(`/${kind}`, {
+    method: "POST", cookie: staff, body, status, headers: { "Idempotency-Key": randomUUID() },
+  });
+  const financialProject = {
+    nombre: "Proyecto con fecha financiera", comunaId: fields.comunaId, categoria_id: fields.categoria_id,
+    subareaId: fields.subareaId, anio: 2027, prioridad: "Media", presupuesto: 1000, estado: "En ejecución",
+    fechaInicio: "2020-03-12", fechaTermino: "2039-10-20", fechaPresupuestaria: "2027-04-01",
+  };
+  for (const [kind, field, input] of [
+    ["recursos", "fechaAsignacion", fields], ["proyectos", "fechaPresupuestaria", financialProject],
+  ]) {
+    for (const [value, status] of [[undefined, 400], [null, 400], ["2027-02-29", 400], ["2028-01-01", 422]]) {
+      const failure = await post(kind, { ...input, [field]: value }, status);
+      assert.equal(failure.details[0].field, field);
+    }
+    const saved = await create(kind, input);
+    assert.equal(saved[field], input[field]);
+    const clear = await submitRequest(kind, saved, { ...input, [field]: null }, { status: 422 });
+    assert.equal(clear.details[0].field, field);
+    const mismatch = await submitRequest(kind, saved, { ...input, anio: 2028, [field]: undefined }, { status: 422 });
+    assert.equal(mismatch.details[0].field, field);
+    const edit = await submit(kind, saved, { ...input, [field]: "2027-12-31" });
+    assert.equal((await row(kind, saved.id))[field], input[field]);
+    await review(edit.id, true, staff, 403);
+    await review(edit.id, true);
+    const history = (await requests(admin)).find((entry) => entry.id === edit.id);
+    assert.equal(history.original[field], input[field]);
+    assert.equal(history.propuesto[field], "2027-12-31");
+    assert.equal(history.aplicado[field], "2027-12-31");
+    const current = await row(kind, saved.id);
+    const rename = await submit(kind, current, { ...input, nombre: "Solo nombre", [field]: undefined });
+    await review(rename.id, true);
+    const detail = (await call(`/inversiones/${kind}/${saved.id}`)).data;
+    assert.equal(detail[field], "2027-12-31");
+    if (kind === "proyectos") {
+      assert.equal(detail.fechaInicio, input.fechaInicio);
+      assert.equal(detail.fechaTermino, input.fechaTermino);
+    }
+
+    // El conjunto de reportes conserva filas anteriores a V029. Una instalación vacía no las tiene.
+    const legacy = portfolio[kind].find((r) => r.comunaId === "06301" && r.estado !== "Cancelado" && r[field] === null);
+    if (legacy) {
+      const { id, version, creadoEn, comunaNombre, ubicacion, ...original } = legacy;
+      if (kind === "recursos") delete original.estado;
+      const changes = { ...original, descripcion: "Edición histórica", [field]: undefined };
+      const request = await submit(kind, { id, version }, changes);
+      await review(request.id, true);
+      const updated = await row(kind, id);
+      assert.equal(updated[field], null);
+      const date = `${legacy.anio}-09-30`;
+      const complete = await submit(kind, updated, { ...changes, [field]: date });
+      await review(complete.id, true);
+      assert.equal((await row(kind, id))[field], date);
+    }
+  }
+  const funded = { proyecto: financialProject, existentes: [], nuevos: [
+    { nombre: "Aporte individual", monto_asignado: 450, fechaAsignacion: "2027-06-30" },
+  ] };
+  for (const [fechaAsignacion, status] of [[undefined, 400], ["2028-01-01", 422]]) {
+    await post("proyectos/con-financiamiento", { ...funded, nuevos: [{ ...funded.nuevos[0], fechaAsignacion }] }, status);
+  }
+  const fundedId = (await post("proyectos/con-financiamiento", funded, 201)).data.id;
+  const links = (await call("/inversiones")).data.vinculosFinanciamiento.filter((link) => link.proyectoId === fundedId);
+  assert.equal(links.length, 1);
+  assert.equal((await row("proyectos", fundedId)).fechaPresupuestaria, financialProject.fechaPresupuestaria);
+  assert.equal((await row("recursos", links[0].recursoId)).fechaAsignacion, funded.nuevos[0].fechaAsignacion);
+
   const zoneKey = randomUUID();
-  const unassignedFields = { ...fields, nombre: "Recurso sin zona", anio: 2098, zona_id: null };
+  const unassignedFields = { ...fields, nombre: "Recurso sin zona", anio: 2098, fechaAsignacion: "2098-04-10", zona_id: null };
   const { zona_id: _zone, ...withoutZone } = unassignedFields;
   const unassigned = await create("recursos", withoutZone, staff, zoneKey);
   assert.deepEqual(await create("recursos", unassignedFields, staff, zoneKey), unassigned);
@@ -116,7 +183,7 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   const { data: municipal } = await call("/municipalidades/06301");
   assert.equal(municipal.provincia, "Colchagua");
 
-  const local = await create("recursos", { ...fields, nombre: "Recurso con zona comunal", anio: 2098, zona_id: 2 });
+  const local = await create("recursos", { ...fields, nombre: "Recurso con zona comunal", anio: 2098, fechaAsignacion: "2098-04-10", zona_id: 2 });
   assert.equal((await row("recursos", local.id)).zona_id, 2);
   const invalidZone = await call("/recursos", { cookie: admin, method: "POST", status: 422,
     headers: { "Idempotency-Key": randomUUID() }, body: { ...fields, comunaId: "06101", zona_id: 2 } });
@@ -137,7 +204,7 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   assert.ok(noZoneHistory.every((item) => item.original.zona_id === null && item.aplicado.zona_id === null));
   await call(`/inversiones/recursos/${unassigned.id}`, { status: 404 });
 
-  const zoneRemoval = await submit("recursos", local, { ...fields, nombre: "Recurso con zona comunal", anio: 2098, zona_id: null });
+  const zoneRemoval = await submit("recursos", local, { ...fields, nombre: "Recurso con zona comunal", anio: 2098, fechaAsignacion: "2098-04-10", zona_id: null });
   await review(zoneRemoval.id, true);
   assert.equal((await row("recursos", local.id)).zona_id, null);
   const removalHistory = (await requests(staff)).find(({ id }) => id === zoneRemoval.id);
@@ -147,7 +214,7 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   const ubicacion = { tipo: "propuesta", latitud: -34.586, longitud: -70.99 };
   const proyectoUbicado = await create("proyectos", {
     nombre: "Proyecto con coordenadas declaradas", comunaId: "06301", categoria_id: 1,
-    subareaId: "infra-equipamiento", anio: 2096, prioridad: "Media", presupuesto: 2000,
+    subareaId: "infra-equipamiento", anio: 2096, fechaPresupuestaria: "2096-02-29", prioridad: "Media", presupuesto: 2000,
     estado: "En formulación", ubicacion,
   });
   assert.equal((await row("proyectos", proyectoUbicado.id)).ubicacion, null);
@@ -261,8 +328,8 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   assert.equal(persisted.leidaEn, readAt);
   assert.deepEqual(persisted.aplicado, applied.aplicado);
 
-  const { monto_asignado, zona_id, ...common } = fields;
-  const projectFields = { ...common, presupuesto: monto_asignado, estado: "En ejecución" };
+  const { monto_asignado, zona_id, fechaAsignacion, ...common } = fields;
+  const projectFields = { ...common, fechaPresupuestaria: fechaAsignacion, presupuesto: monto_asignado, estado: "En ejecución" };
   await call("/proyectos", { cookie: newStaff, method: "POST", body: { ...projectFields, comunaId: "06101" }, status: 403 });
   const malformed = await call("/proyectos", { cookie: newStaff, method: "POST", body: { ...projectFields, fechaInicio: "2026-02-30" }, status: 400 });
   assert.equal(malformed.details[0].field, "fechaInicio");
@@ -314,7 +381,7 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   const { data: users } = await call("/usuarios", { cookie: admin });
   assert.ok(users.some((user) => user.role === "consultor"));
   await call("/usuarios", { cookie: newStaff, status: 403 });
-  const max = { ...fields, anio: 2100, monto_asignado: Number.MAX_SAFE_INTEGER };
+  const max = { ...fields, anio: 2100, fechaAsignacion: "2100-12-31", monto_asignado: Number.MAX_SAFE_INTEGER };
   await create("recursos", max, newStaff);
   await create("recursos", { ...max, monto_asignado: 2 }, newStaff);
   const totals = (await call("/inversiones")).data.totalesAnuales.find((item) => item.grupo === "2100");
@@ -322,7 +389,7 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
   assert.equal((await create("recursos", fields, newStaff, key)).id, resource.id);
   await assert.rejects(pool.query("DELETE FROM sigat.altas_inversion"), { code: "42501" });
   const baseProyectoUbicado = { nombre: proyectoUbicado.nombre, comunaId: "06301", categoria_id: 1,
-    subareaId: "infra-equipamiento", anio: 2096, prioridad: "Media", presupuesto: 2000,
+    subareaId: "infra-equipamiento", anio: 2096, fechaPresupuestaria: "2096-02-29", prioridad: "Media", presupuesto: 2000,
     estado: "En formulación" };
   const observed = await submitRequest("proyectos", proyectoUbicado, {
     ...baseProyectoUbicado, ubicacion: { ...ubicacion, verificada: true },

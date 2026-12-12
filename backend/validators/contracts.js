@@ -17,6 +17,7 @@ const optionalDate = (value) => {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 };
 
+const financialDate = r((value) => value !== null && optionalDate(value));
 const officialId = { id: r(positive) };
 const communeParams = { comunaId: r(isCut) };
 const districtEdition = { anio: o(oneOf("2017", "2024")) };
@@ -52,6 +53,8 @@ const record = {
 };
 
 module.exports = {
+  financialDate,
+  financialDateChange: o(optionalDate),
   locationChange: o((value) => value === null || location(value)),
   officialId, communeParams, districtParams, userParams, subareaParams, resourceQuery, projectQuery,
   login: { email: r((value) => text(254)(value) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())), password: r(validPassword) },
@@ -62,8 +65,8 @@ module.exports = {
   districtEdition,
   zonesQuery: { ...districtEdition, comuna: o(isCut), buscar: o(text(160)), tipo: o(oneOf("URBANO", "RURAL", "MIXTO")), geometria: o(oneOf("true", "false")) },
   cancellationsQuery: { comuna: o(isCut), estado: o(oneOf("Pendiente", "Aprobada", "Rechazada")) },
-  resource: { ...record, monto_asignado: r(integer(0)), zona_id: o((value) => value === null || zoneId(value)) },
-  project: { ...record, presupuesto: r(integer(0)), estado: r(projectStatus), fechaInicio: o(optionalDate), fechaTermino: o(optionalDate) },
+  resource: { ...record, fechaAsignacion: financialDate, monto_asignado: r(integer(0)), zona_id: o((value) => value === null || zoneId(value)) },
+  project: { ...record, fechaPresupuestaria: financialDate, presupuesto: r(integer(0)), estado: r(projectStatus), fechaInicio: o(optionalDate), fechaTermino: o(optionalDate) },
   cancellation: { justificacion: r(text(4000)) },
   review: { aprobada: r(bool), resolucion: r(text(4000)) },
   areaActive: { activa: r(bool) },
