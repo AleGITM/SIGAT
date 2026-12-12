@@ -10,7 +10,8 @@ import { Download } from "lucide-react";
 import { localZoneOptions, unassignedZoneScope } from "../services/localZones";
 import { usePortfolio } from "../context/portfolioState";
 import useRouteFilters from "../hooks/useRouteFilters";
-import { communes } from "../data/territory";
+import { communeOptions } from "../services/territorialOptions";
+import TerritorialSelect from "../components/territory/TerritorialSelect";
 import { buildReport, reportYears } from "../services/reporting";
 import { DataTable, FilteredEmpty, ModuleHeader } from "../components/workspace/Workspace";
 import { money } from "../utils/format";
@@ -75,7 +76,8 @@ function ConventionalReports({ route }) {
       <button className="ws-button ws-secondary" type="button" disabled aria-describedby="report-export-note"><Download size={15} aria-hidden="true" />CSV</button>
     </ModuleHeader>
     {hasRecords && <form className="ws-filters" aria-label="Filtros de reportes" onSubmit={(event) => event.preventDefault()}>
-      <label>Comuna<select value={params.get("comuna") ?? ""} onChange={(event) => setFilter("comuna", event.target.value)}><option value="">Todas las comunas</option>{communes.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></label>
+      <TerritorialSelect name="comuna" label="Comuna" emptyLabel="Todas las comunas" options={communeOptions}
+        value={filters.comuna ?? ""} onChange={(value) => setFilter("comuna", value)} />
       <AreaFilter areas={data.areas} value={params.get("area") ?? ""} onChange={(value) => setFilter("area", value)} />
       <label>Zona local<select value={filters.zona} onChange={(event) => setFilter("zona", event.target.value)}><option value="">Todas las zonas</option>{localZoneOptions(data.zonas).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label>Año de análisis<select value={anio} disabled={!anios.length} onChange={(event) => setFilter("anio", event.target.value)}>

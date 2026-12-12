@@ -1,3 +1,5 @@
+import TerritorialSelect from "../components/territory/TerritorialSelect";
+import { districtOptions, municipalityOptions } from "../services/territorialOptions";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Building2, Layers2, Maximize2, ScanLine } from "lucide-react";
@@ -311,18 +313,15 @@ export default function MapaTerritorial() {
       </div>
       <aside className="territorial-browser" aria-label="Controles y resultados del mapa">
         {showDistricts && <section className="map-district-panel" aria-label="Distritos censales 2024">
-          {mode === "analizar" && <label>Comuna de los distritos<select value={selectedCut ?? ""} onChange={(event) => select(event.target.value || null)}>
-            <option value="">Selecciona una comuna</option>
-            {municipalities.map(({ id, nombre }) => <option key={id} value={id}>{nombre}</option>)}
-          </select></label>}
+          {mode === "analizar" && <TerritorialSelect label="Comuna de los distritos" name="comuna"
+            emptyLabel="Selecciona una comuna" options={municipalityOptions(municipalities)} value={selectedCut ?? ""}
+            onChange={(value) => select(value || null)} />}
           {!selectedCut && mode === "explorar" && <p className="ws-note">Selecciona una comuna para ver sus distritos censales de 2024.</p>}
           {districtData.status === "loading" && <p role="status">Cargando distritos censales…</p>}
           {districtData.status === "error" && <p role="alert">No se pudieron cargar los distritos. <button type="button" className="ws-text-button" onClick={districtData.retry}>Reintentar</button></p>}
-          {districts.length > 0 && <label>Distrito censal de {communeName(selectedCut)}<select value={selectedDistrict?.codigo ?? ""}
-            onChange={(event) => selectDistrict(districts.find(({ codigo }) => codigo === event.target.value))}>
-            <option value="">Todos los distritos</option>
-            {districts.map(({ codigo, nombre }) => <option key={codigo} value={codigo}>{nombre} · {codigo}</option>)}
-          </select></label>}
+          {districts.length > 0 && <TerritorialSelect label={`Distrito censal de ${communeName(selectedCut)}`} name="distrito"
+            emptyLabel="Todos los distritos" options={districtOptions(districts)} value={selectedDistrict?.codigo ?? ""}
+            onChange={(value) => selectDistrict(districts.find(({ codigo }) => codigo === value))} />}
           {selectedDistrict && <div className="ws-actions">
             <button type="button" className="ws-button ws-secondary" onClick={() => selectDistrict(selectedDistrict)}>Encuadrar distrito</button>
             <button type="button" className="ws-button ws-secondary" disabled={editingSaved || savingSaved}
@@ -361,10 +360,9 @@ export default function MapaTerritorial() {
           onClearFilters={() => setFilters({ comuna: null, area: null, categoria: null, anio: null, zonaLocal: null, tipo: null })}
           onChangeSelection={(ids) => setFilter("analisis", ids.join(",") || "-")} onSelect={frameZone} onRemove={removeZone} onLocateRecord={(record, fromKeyboard) => locate(getRecordPoint(record), record, fromKeyboard)} /> : <>
           <div className="municipality-picker">
-            <label>Municipalidad<select ref={pickerRef} value={catalogSelection?.id ?? ""} disabled={catalog.status !== "ready"} onChange={(event) => event.target.value ? select(event.target.value) : returnToCatalog()}>
-              <option value="">Selecciona una de las 33 comunas</option>
-              {municipalities.map((item) => <option key={item.id} value={item.id}>{item.nombre} · {item.id}</option>)}
-            </select></label>
+            <TerritorialSelect label="Municipalidad" name="municipio" inputRef={pickerRef}
+              value={catalogSelection?.id ?? ""} disabled={catalog.status !== "ready"} emptyLabel="Selecciona una de las 33 comunas"
+              options={municipalityOptions(municipalities)} onChange={(value) => value ? select(value) : returnToCatalog()} />
             {catalog.status === "loading" && <p className="ws-summary" role="status">Cargando municipalidades…</p>}
             {catalog.status === "error" && <p className="ws-error" role="alert">No se pudo cargar el catálogo municipal. <button type="button" className="ws-button ws-secondary" onClick={catalog.retry}>Reintentar catálogo</button></p>}
           </div>

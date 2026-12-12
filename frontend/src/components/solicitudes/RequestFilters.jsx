@@ -1,5 +1,5 @@
 import { ROLE_LABELS } from "../../config/permissions";
-import { communes } from "../../data/territory";
+import { communeOptions } from "../../services/territorialOptions";
 import { requestPriorities, requestStates, requestTypes } from "../../services/requestRules";
 import { Filters } from "../workspace/Workspace";
 
@@ -11,7 +11,7 @@ export default function RequestFilters({ params, setFilter, setFilters, clearFil
   const requestUsers = requests.flatMap((request) => history && request.resolucion
     ? [request.solicitante, request.resolucion.administrador] : [request.solicitante]);
   const people = [...new Map(requestUsers.filter(Boolean).map((person) => [person.id, { value: person.id, label: person.nombre }])).values()];
-  const commune = { name: "comuna", label: "Comuna", options: communes.map((item) => ({ value: item.id, label: item.nombre })) };
+  const commune = { name: "comuna", label: "Comuna", options: communeOptions, territorial: true };
   const advancedFields = [
     { name: "area", label: "Área", areas },
     { name: "subarea", label: "Subárea", options: subareas.map((item) => ({ value: item.id, label: item.nombre })) },

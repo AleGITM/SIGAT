@@ -127,11 +127,7 @@ async function openChrome(t) {
       () => evaluate(`document.body?.innerText.includes(${JSON.stringify(text)})`),
       `No apareció el texto: ${text}`,
     ),
-    select: (cut) => evaluate(`(() => {
-      const picker = document.querySelector(".municipality-picker select");
-      picker.value = ${JSON.stringify(cut)};
-      picker.dispatchEvent(new Event("change", { bubbles: true }));
-    })()`),
+    select: (cut) => chooseTerritory({ evaluate }, ".municipality-picker .territorial-select", cut),
   };
 }
 
@@ -142,11 +138,11 @@ test("el catálogo se puede reintentar desde una ficha operativa", { timeout: 45
   await browser.fail(catalog);
   await browser.waitForText("COMUNA 06101");
   await browser.waitForText("No se pudo cargar el catálogo municipal");
-  assert.ok(await browser.evaluate('document.querySelector(".municipality-picker select").disabled'));
+  assert.ok(await browser.evaluate('document.querySelector(".municipality-picker [role=combobox]").disabled'));
   await browser.evaluate('document.querySelector(".municipality-picker [role=alert] button").click()');
-  await waitFor(() => browser.evaluate(`document.querySelector(".municipality-picker select")?.value === "06101"
-    && document.querySelector(".municipality-picker select").options.length === 34
-    && !document.querySelector(".municipality-picker select").disabled`), "El selector no se recuperó");
+  await waitFor(() => browser.evaluate(`document.querySelector(".municipality-picker input[name=municipio]")?.value === "06101"
+    && document.querySelectorAll(".municipality-picker [role=option]").length === 33
+    && !document.querySelector(".municipality-picker [role=combobox]").disabled`), "El selector no se recuperó");
   assert.ok(await browser.evaluate('document.body.innerText.includes("COMUNA 06101")'));
   assert.equal(await browser.evaluate('new URLSearchParams(location.search).get("municipio")'), "06101");
 });
@@ -159,7 +155,7 @@ test("A → B → A descarta el error anterior y cancela la consulta de B", { ti
   await browser.open(a);
   await browser.fail(detail(a));
   await browser.waitForText("No se pudo cargar la ficha municipal");
-  await waitFor(() => browser.evaluate('document.querySelector(".municipality-picker select")?.options.length === 34'), "No se cargó el catálogo");
+  await waitFor(() => browser.evaluate('document.querySelectorAll(".municipality-picker [role=option]").length === 33'), "No se cargó el catálogo");
 
   await browser.intercept(detail(a), detail(b));
   await browser.select(b);
@@ -284,7 +280,7 @@ test("el funcionario solo edita su comuna desde el detalle y su borrador se prot
   await browser.waitForText("Solicitar modificación");
   await browser.evaluate('Array.from(document.querySelectorAll("dialog button")).find((button) => button.textContent === "Solicitar modificación").click()');
   await browser.waitForText("Solicitar modificación de recurso");
-  assert.ok(await browser.evaluate('document.querySelector("dialog select").disabled'));
+  assert.ok(await browser.evaluate('document.querySelector("dialog .territorial-select [role=combobox]").disabled'));
   const nameInput = "document.querySelector('dialog input[maxlength]')";
   const originalName = await browser.evaluate(`${nameInput}.value`);
   const changeName = async (text) => {
@@ -312,6 +308,20 @@ const setField = (browser, selector, text) => browser.evaluate(`(() => {
   Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value").set.call(field, ${JSON.stringify(text)});
   field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
 })()`);
+async function chooseTerritory(browser, selector, code) {
+  const input = `${selector} [role="combobox"]`;
+  await waitFor(() => browser.evaluate(`Boolean(document.querySelector(${JSON.stringify(input)})?.matches(":enabled"))`),
+    `El selector territorial ${selector} no está disponible`);
+  await browser.evaluate(`document.querySelector(${JSON.stringify(input)}).click()`);
+  await setField(browser, input, code);
+  await waitFor(() => browser.evaluate(`(() => {
+    const options = document.querySelectorAll(${JSON.stringify(`${selector} [role="option"]`)});
+    const option = [...options].find((item) => item.querySelector("small")?.textContent === ${JSON.stringify(code)});
+    if (!option || !option.checkVisibility()) return false;
+    option.click();
+    return true;
+  })()`), `No se encontró el código territorial ${code}`);
+}
 async function logIn(browser, account, next, site = environment) {
   await navigate(browser, `/login?next=${encodeURIComponent(next)}`, site.origin);
   await waitFor(() => browser.evaluate('Boolean(document.querySelector("#login-email"))'), "El formulario de inicio de sesión no apareció");
@@ -449,6 +459,8 @@ test("Solicitudes conserva los filtros principales y despliega los avanzados en 
   await setField(browser, `${advanced} input[type=date]`, "2020-01-01");
   await waitFor(() => browser.evaluate('new URLSearchParams(location.search).get("desde") === "2020-01-01"'), "El filtro de fecha no se aplicó");
   await browser.waitForText(records.local);
+  await waitFor(() => browser.evaluate(`document.querySelector("${advanced} summary")?.textContent === "Filtros avanzados (4)"`),
+    "No se actualizaron los filtros avanzados");
   await clickText(browser, `${advanced} summary`, "Filtros avanzados (4)");
   assert.deepEqual(await labels(".ws-filters label"), primaryLabels);
   assert.ok(await browser.evaluate('location.search.includes("tipo=revision") && location.search.includes("desde=2020-01-01")'));
@@ -834,7 +846,7 @@ test("el catálogo conserva su identidad en administración y la ruta anterior r
 test("el panel del mapa intercambia exploración, análisis y mediciones sin perder las coordenadas", { timeout: 45000 }, async (t) => {
   const browser = await openChrome(t);
   await navigate(browser, "/mapa");
-  await waitFor(() => browser.evaluate('document.querySelector(".municipality-picker select")?.options.length === 34'),
+  await waitFor(() => browser.evaluate('document.querySelectorAll(".municipality-picker [role=option]").length === 33'),
     "El catálogo municipal no se cargó");
   const panel = (name) => clickText(browser, ".map-modes button", name);
   await panel("Consultas y mediciones");
@@ -952,8 +964,8 @@ test("selector en Chrome móvil, consultas consecutivas y cambio de CUT", { time
   await browser.waitForText("Gestión de proyectos");
   await waitFor(() => browser.evaluate('Array.from(document.querySelectorAll("button")).some((b) => b.textContent === "Registrar proyecto" && !b.disabled)'), "El alta no quedó disponible");
   await clickText(browser, "button", "Registrar proyecto");
-  const lat = 'dialog [name="latitud"]', lon = 'dialog [name="longitud"]', cut = 'dialog [name="comunaId"]';
-  await setField(browser, cut, "06301");
+  const lat = 'dialog [name="latitud"]', lon = 'dialog [name="longitud"]', cut = 'dialog .territorial-select:has(input[name="comunaId"])';
+  await chooseTerritory(browser, cut, "06301");
   await browser.evaluate('Array.from(document.querySelectorAll("dialog label")).find((label) => label.textContent.includes("Agregar una ubicación")).querySelector("input").click()');
   await clickText(browser, "dialog button", "Elegir en el mapa");
   await browser.waitForText("Usar el centro del mapa");
@@ -985,13 +997,13 @@ test("selector en Chrome móvil, consultas consecutivas y cambio de CUT", { time
   await sanFernando();
   const delayed = await browser.take(path);
   await rancagua();
-  await setField(browser, cut, "06101");
+  await chooseTerritory(browser, cut, "06101");
   await browser.waitForText("Rancagua · Provincia de Cachapoal");
   await browser.waitForText("Ubicación compatible con la comuna declarada.");
   await waitFor(() => browser.canceled.has(delayed.networkId), "La primera consulta no se canceló");
   assert.equal(await browser.evaluate('document.querySelector("dialog").innerText.includes("San Fernando · Provincia de Colchagua")'),false);
   await browser.send("Fetch.disable");
-  await setField(browser, cut, "06301");
+  await chooseTerritory(browser, cut, "06301");
   await browser.waitForText("La ubicación no pertenece a la comuna declarada.");
   await sanFernando();
   await browser.waitForText("San Fernando · Provincia de Colchagua");
@@ -1153,7 +1165,7 @@ test("la edición conserva la zona al volver a la comuna y exige decidir en un t
   await logIn(browser, "admin", path, site);
   await browser.waitForText("Cerrar sesión");
 
-  const commune = 'dialog [name="comunaId"]';
+  const commune = 'dialog .territorial-select:has(input[name="comunaId"])';
   const zone = 'dialog [name="zona_id"]';
   const readZone = () => browser.evaluate(`(() => {
     const select = document.querySelector(${JSON.stringify(zone)});
@@ -1192,9 +1204,9 @@ test("la edición conserva la zona al volver a la comuna y exige decidir en un t
   const historical = { value: "2", label: "Zona geográfica de prueba · San Fernando (inactiva)", disabled: false };
   await editResource();
   assert.deepEqual(await readZone(), historical);
-  await setField(browser, commune, "06101");
+  await chooseTerritory(browser, commune, "06101");
   assert.deepEqual(await readZone(), { ...historical, disabled: true });
-  await setField(browser, commune, "06301");
+  await chooseTerritory(browser, commune, "06301");
   assert.deepEqual(await readZone(), historical);
   await setField(browser, 'dialog [name="descripcion"]', "Descripción actualizada");
   await setField(browser, 'dialog [name="justificacion"]', "Actualizar descripción conservando la zona");
@@ -1206,7 +1218,7 @@ test("la edición conserva la zona al volver a la comuna y exige decidir en un t
   assert.equal(original.ubicacion.verificada, true);
 
   await editResource();
-  await setField(browser, commune, "06101");
+  await chooseTerritory(browser, commune, "06101");
   await setField(browser, 'dialog [name="justificacion"]', "Trasladar el recurso a otra comuna");
   await clickText(browser, "dialog button", "Enviar solicitud");
   await browser.waitForText("Selecciona una zona compatible con la comuna");
@@ -1216,9 +1228,9 @@ test("la edición conserva la zona al volver a la comuna y exige decidir en un t
   await setField(browser, zone, String(destinationZoneId));
   const destination = { value: String(destinationZoneId), label: "Zona geográfica de prueba · Rancagua", disabled: false };
   assert.deepEqual(await readZone(), destination);
-  await setField(browser, commune, "06301");
+  await chooseTerritory(browser, commune, "06301");
   assert.deepEqual(await readZone(), { ...destination, disabled: true });
-  await setField(browser, commune, "06101");
+  await chooseTerritory(browser, commune, "06101");
   assert.deepEqual(await readZone(), destination);
   await browser.evaluate(`[...document.querySelectorAll("dialog label")].find((label) =>
     label.textContent.includes("Retirar la ubicación existente")).querySelector("input").click()`);
@@ -1242,11 +1254,11 @@ test("la edición conserva la zona al volver a la comuna y exige decidir en un t
   assert.equal(current.requests.find(({ id }) => id === reassigned.id).aplicado.zona_id, destinationZoneId);
 
   await editResource();
-  await setField(browser, commune, "06301");
+  await chooseTerritory(browser, commune, "06301");
   await setField(browser, zone, "");
-  await setField(browser, commune, "06101");
+  await chooseTerritory(browser, commune, "06101");
   assert.equal((await readZone()).value, "");
-  await setField(browser, commune, "06301");
+  await chooseTerritory(browser, commune, "06301");
   assert.equal((await readZone()).value, "");
   await setField(browser, 'dialog [name="justificacion"]', "Trasladar y retirar expresamente la zona");
   const removed = await sendForm();
@@ -1291,22 +1303,22 @@ test("los distritos 2024 de las 33 comunas alimentan el catálogo y el explorado
   await browser.waitForText("Explorar distritos");
   await clickText(browser, 'a[href="/zonas?comuna=06201"]', "Explorar distritos");
   await waitFor(() => browser.evaluate('document.querySelectorAll(".zt-map .leaflet-interactive").length === 6'), "Mapa de Pichilemu con seis distritos");
-  assert.equal(await browser.evaluate('document.querySelector(".zt-search-panel select").options.length'), 33);
+  assert.equal(await browser.evaluate('document.querySelectorAll(".zt-search-panel [role=option]").length'), 33);
   await browser.evaluate('document.querySelector(".zt-map .leaflet-interactive").dispatchEvent(new MouseEvent("click", {bubbles: true}))');
   await browser.waitForText("Ficha territorial");
   await browser.waitForText("Sin dato disponible");
   assert.ok(await browser.evaluate('Boolean(new URLSearchParams(location.search).get("distrito"))'));
   await clickText(browser, ".zt-detail button", "Volver a los resultados");
-  await setField(browser, ".zt-search-panel select", "06101");
+  await chooseTerritory(browser, ".zt-search-panel .territorial-select", "06101");
   await waitFor(() => browser.evaluate('document.querySelectorAll(".zt-map .leaflet-interactive").length === 18'), "Mapa de Rancagua con dieciocho distritos");
 
   await logIn(browser, "admin", "/gestion/zonas", site);
   await browser.waitForText("Catálogo de distritos");
   await waitFor(() => browser.evaluate('document.querySelectorAll(".ws-table tbody tr").length === 217'), "Catálogo administrativo regional");
   const filters = ".ws-filters";
-  await setField(browser, `${filters} label:nth-of-type(2) select`, "06301");
+  await chooseTerritory(browser, `${filters} .territorial-select`, "06301");
   await waitFor(() => browser.evaluate('document.querySelectorAll(".ws-table tbody tr").length === 13'), "Catálogo filtrado por San Fernando");
-  await setField(browser, `${filters} label:nth-of-type(3) select`, "MIXTO");
+  await setField(browser, `${filters} select:has(option[value="MIXTO"])`, "MIXTO");
   await setField(browser, `${filters} input`, "630103");
   await waitFor(() => browser.evaluate('document.querySelectorAll(".ws-table tbody tr").length === 1'), "Búsqueda por código");
   await clickText(browser, ".ws-table a", "Consultar ficha");
@@ -1469,7 +1481,7 @@ test("una cuenta solicitada solo obtiene su rol y acceso después de la aprobaci
   await admin.evaluate('document.querySelector(\'[aria-label="Aprobar cuenta de Cuenta municipal pendiente"]\').click()');
   await admin.waitForText("Aprobar solicitud de cuenta");
   await setField(admin, "dialog select", "funcionario");
-  await setField(admin, 'dialog select[name="comuna"]', "06301");
+  await chooseTerritory(admin, 'dialog .territorial-select:has(input[name="comuna"])', "06301");
   await clickText(admin, "dialog button", "Confirmar aprobación");
   await admin.waitForText("Cuenta aprobada.");
   await admin.evaluate('document.querySelector(\'[aria-label="Rechazar cuenta de Cuenta rechazada"]\').click()');
@@ -2086,21 +2098,21 @@ test("Chrome muestra, selecciona y encuadra distritos oficiales sin salir del ma
   await browser.waitForText("Capas");
   await clickText(browser, ".map-layer-control summary", "Capas");
   await browser.evaluate(`[...document.querySelectorAll(".map-layer-options label")].find((label) => label.textContent.trim() === "Distritos 2024").querySelector("input").click()`);
-  await waitFor(() => browser.evaluate('document.querySelectorAll(".map-district-panel select option").length > 2'), "No se cargaron los distritos de San Fernando");
+  await waitFor(() => browser.evaluate('document.querySelectorAll(".map-district-panel [role=option]").length > 2'), "No se cargaron los distritos de San Fernando");
   const labels = () => browser.evaluate('[...document.querySelectorAll(".territorial-district-label")].map((entry) => entry.textContent.trim())');
   assert.ok((await waitFor(async () => { const rows = await labels(); return rows.length > 1 && rows; }, "No se rotularon los distritos")).length > 1);
-  const picker = ".map-district-panel select";
+  const picker = ".map-district-panel .territorial-select";
   const district = await browser.evaluate(`(() => {
-    const option = document.querySelector("${picker}").options[1];
-    return { code: option.value, name: option.label.split(" · ")[0] };
+    const option = document.querySelector("${picker} [role=option]");
+    return { code: option.querySelector("small").textContent, name: option.querySelector("span").textContent };
   })()`);
-  await setField(browser, picker, district.code);
+  await chooseTerritory(browser, picker, district.code);
   await browser.waitForText("Encuadrar distrito");
   assert.ok((await labels()).includes(district.name));
   await waitFor(() => browser.evaluate(`Boolean(document.querySelector('.territorial-district[stroke="#713c0e"]'))`), "No apareció el límite distrital destacado");
   await clickText(browser, ".map-district-panel button", "Encuadrar distrito");
   assert.equal(await browser.evaluate('new URLSearchParams(location.search).get("distrito")'), district.code);
-  await setField(browser, ".municipality-picker select", "06201");
+  await browser.select("06201");
   await waitFor(() => browser.evaluate('document.querySelector(".map-district-panel label")?.textContent.includes("Pichilemu")'), "No se actualizaron los distritos de la comuna");
   assert.equal(await browser.evaluate('new URLSearchParams(location.search).get("distrito")'), null);
   await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
@@ -2327,6 +2339,68 @@ test("Chrome renderiza gráficos compatibles con los datos reales en Dashboard y
   await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await setField(browser, `${report} .investment-chart-type:first-child select`, "registros");
   await selectChart(annual, report, "apiladas");
+  assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
+  assert.deepEqual(browser.exceptions, []);
+});
+
+test("Chrome permite buscar, elegir con teclado y limpiar comunas y distritos en escritorio y móvil", { timeout: 50000 }, async (t) => {
+  const browser = await openChrome(t);
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  await navigate(browser, "/mapa");
+  const box = ".municipality-picker .territorial-select";
+  const input = `${box} [role="combobox"]`;
+  const key = async (key, code, virtual, text) => {
+    await browser.send("Input.dispatchKeyEvent", { type: "keyDown", key, code, windowsVirtualKeyCode: virtual, ...(text && { text }) });
+    await browser.send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: virtual });
+  };
+  await waitFor(() => browser.evaluate(`document.querySelector('${input}')?.matches(":enabled")`), "No se recuperaron las 33 comunas");
+  await browser.evaluate(`document.querySelector('${input}').focus()`);
+  await key("ArrowDown", "ArrowDown", 40);
+  assert.ok(await browser.evaluate(`document.querySelector('${input}').getAttribute("aria-activedescendant")`));
+  await browser.send("Input.insertText", { text: "MaChAli 06108" });
+  await waitFor(() => browser.evaluate(`document.querySelectorAll('${box} [role=option]').length === 1`), "La búsqueda por CUT y nombre no filtró");
+  await key("Enter", "Enter", 13, "\r");
+  await browser.waitForText("COMUNA 06108");
+  assert.equal(await browser.evaluate(`document.querySelector('${input}').getAttribute("aria-expanded")`), "false");
+  await browser.evaluate(`document.querySelector('${input}').click()`);
+  await browser.send("Input.insertText", { text: "comuna inexistente" });
+  await browser.waitForText("Sin coincidencias");
+  await browser.evaluate(`document.querySelector('${box} [aria-label="Limpiar búsqueda"]').click()`);
+  assert.equal(await browser.evaluate(`document.querySelectorAll('${box} [role=option]').length`), 33);
+  await key("Escape", "Escape", 27);
+  assert.equal(await browser.evaluate('new URLSearchParams(location.search).get("municipio")'), "06108");
+
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await browser.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await navigate(browser, "/mapa?municipio=06301&distrito=630101");
+  const district = ".map-district-panel .territorial-select";
+  await browser.waitForText("Encuadrar distrito");
+  const field = await browser.evaluate(`(() => {
+    const input = document.querySelector('${district} [role=combobox]');
+    input.scrollIntoView({ block: "center" });
+    const r = input.getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  })()`);
+  await browser.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [field] });
+  await browser.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await waitFor(() => browser.evaluate(`document.querySelector('${district} [role=combobox]').getAttribute("aria-expanded") === "true"`),
+    "El toque no abrió el buscador distrital");
+  await browser.send("Input.insertText", { text: "0630103" });
+  const point = await waitFor(() => browser.evaluate(`(() => {
+    const option = document.querySelector('${district} [role=option]');
+    if (!option || option.querySelector("small").textContent !== "630103") return null;
+    const r = option.getBoundingClientRect();
+    const x = r.x + r.width / 2;
+    const y = r.y + r.height / 2;
+    return option.contains(document.elementFromPoint(x, y)) && { x, y };
+  })()`), "No apareció la opción distrital buscada");
+  await browser.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+  await browser.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await waitFor(() => browser.evaluate('new URLSearchParams(location.search).get("distrito") === "630103"'), "El toque no aplicó el distrito");
+  await browser.evaluate(`document.querySelector('${district} button[aria-label^="Quitar selección"]').click()`);
+  await waitFor(() => browser.evaluate('!new URLSearchParams(location.search).has("distrito")'), "No se limpió el distrito");
+  await browser.select("06201");
+  await waitFor(() => browser.evaluate(`document.querySelectorAll('${district} [role=option]').length === 6`), "No se actualizaron los distritos al cambiar de comuna");
   assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
   assert.deepEqual(browser.exceptions, []);
 });

@@ -10,7 +10,9 @@ import { useAuth } from "../context/useAuth";
 import { hasPermission, PERMISSIONS } from "../config/permissions";
 import SpatialWorkspace from "../components/territory/SpatialWorkspace";
 import useRouteFilters from "../hooks/useRouteFilters";
-import { municipalities, communeName } from "../data/territory";
+import { communeName } from "../data/territory";
+import { communeOptions } from "../services/territorialOptions";
+import TerritorialSelect from "../components/territory/TerritorialSelect";
 import { territorialRecords } from "../services/territorialAnalysis";
 import { buildDashboardAnalysis } from "../services/dashboardAnalysis";
 import { averageClp } from "../utils/clp";
@@ -76,7 +78,8 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
   return <section className="sigat-dashboard sigat-workspace" aria-label="Análisis territorial">
     <ModuleHeader eyebrow="Panorama territorial" title="Dashboard"><Link className="ws-button ws-secondary" to={back} onClick={onReturnToMap}>Volver al mapa</Link></ModuleHeader>
     {regionalRecords.length > 0 && <form className="ws-filters dashboard-filters" onSubmit={(event) => event.preventDefault()} aria-label="Filtros del Dashboard">
-      <label>Territorio<select name="comuna" value={filters.comuna ?? ""} onChange={(event) => setFilter("comuna", event.target.value)}><option value="">Región de O’Higgins</option>{municipalities.map((item) => <option key={item.id} value={item.id}>{item.nombre} · {item.id}</option>)}</select></label>
+      <TerritorialSelect name="comuna" label="Territorio" emptyLabel="Región de O’Higgins" options={communeOptions}
+        value={filters.comuna ?? ""} onChange={(value) => setFilter("comuna", value)} />
       {territorial.length > 0 && <>
       <AreaFilter areas={data.areas} value={filters.area} onChange={changeArea} name="area" />
       <label>Año<select name="anio" value={filters.anio ?? ""} onChange={(event) => setFilter("anio", event.target.value)}><option value="">Todos los años</option>{years.map((year) => <option key={year}>{year}</option>)}</select></label>

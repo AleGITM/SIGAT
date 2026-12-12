@@ -1,3 +1,5 @@
+import TerritorialSelect from "./TerritorialSelect";
+import { communeOptions } from "../../services/territorialOptions";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { money } from "../../utils/format";
@@ -6,7 +8,7 @@ import { usePortfolio } from "../../context/portfolioState";
 import useAnalysisZones from "../../hooks/useAnalysisZones";
 import useSavedPolygons from "../../hooks/useSavedPolygons";
 import { savedSelection } from "../../services/savedPolygons";
-import { communeName, communes } from "../../data/territory";
+import { communeName } from "../../data/territory";
 import { readSpatialFilters, resolveSpatialZones, spatialMapParams } from "../../services/analysisStore";
 import { AreaFilter, AreaLabel } from "../areas/AreaIdentity";
 import ChartPanel from "../charts/ChartPanel";
@@ -66,9 +68,8 @@ export default function SpatialWorkspace({ title, route, showReports, mapOrigin 
     {selected.length > 0 && <>
       <p className="ws-note">{selected.map((item) => item.nombre).join(" · ")}</p>
       <form className="ws-filters dashboard-filters" aria-label="Filtros de inversión espacial" onSubmit={(event) => event.preventDefault()}>
-        <label>Comuna<select value={filters.comuna} onChange={(event) => setFilter("comuna", event.target.value)}>
-          <option value="">Todas las comunas</option>{communes.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
-        </select></label>
+        <TerritorialSelect name="comuna" label="Comuna" emptyLabel="Todas las comunas" options={communeOptions}
+          value={filters.comuna} onChange={(value) => setFilter("comuna", value)} />
         <AreaFilter areas={data.areas} value={filters.area} onChange={(value) => setFilter("area", value)} name="area" />
         <label>Año<select value={filters.anio} onChange={(event) => setFilter("anio", event.target.value)}>
           <option value="">Todos los años</option>{years.map((year) => <option key={year}>{year}</option>)}

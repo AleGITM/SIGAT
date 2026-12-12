@@ -14,7 +14,7 @@ export default function CatalogoDistritos() {
   return <section className="sigat-workspace">
     <ModuleHeader eyebrow="Administración" title="Catálogo de distritos" description="Distritos censales de O’Higgins · INE, Censo 2024." />
     <Filters {...{ params, setFilter, clearFilters }} searchLabel="Buscar por nombre o código"
-      fields={[{ name: "comuna", label: "Comuna", options: districtCommunes }, { name: "tipo", label: "Tipo de distrito", options: districtTypeOptions }]} />
+      fields={[{ name: "comuna", label: "Comuna", options: districtCommunes, territorial: true }, { name: "tipo", label: "Tipo de distrito", options: districtTypeOptions }]} />
     {status === "loading" && <p className="ws-summary" role="status">Cargando distritos censales…</p>}
     {status === "error" && <p className="ws-error" role="alert">No se pudo cargar el catálogo. <button type="button" className="ws-text-button" onClick={retry}>Reintentar</button></p>}
     {status === "ready" && <DataTable rows={rows} empty={<FilteredEmpty onClear={clearFilters} />} caption="Catálogo de distritos censales" columns={[

@@ -1,3 +1,4 @@
+import TerritorialSelect from "../components/territory/TerritorialSelect";
 import { lazy, Suspense, useLayoutEffect, useMemo, useRef } from "react";
 import { ArrowUpRight, CheckCircle2, ExternalLink, MapPin, Search } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -54,9 +55,8 @@ export default function Zonas({ title = "Zonas Territoriales" }) {
     </header>
     <div hidden={Boolean(selected)}>
       <form className="zt-search-panel" onSubmit={(event) => event.preventDefault()} aria-label="Buscar distritos censales">
-        <label>Comuna<select value={commune.value} onChange={(event) => setFilters({ comuna: event.target.value, distrito: null }, { replace: false })}>
-          {communeOptions.map(({ value, label }) => <option key={value} value={value}>{label} · {value}</option>)}
-        </select></label>
+        <TerritorialSelect label="Comuna" name="comuna" value={commune.value} options={communeOptions} clearable={false}
+          onChange={(value) => setFilters({ comuna: value, distrito: null }, { replace: false })} />
         <label className="zt-search-label">Buscar por nombre o código<div><Search size={18} aria-hidden="true" />
           <input ref={search} type="search" value={params.get("buscar") ?? ""} onChange={(event) => setFilter("buscar", event.target.value)} />
         </div></label>

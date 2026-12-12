@@ -1,5 +1,5 @@
 import { localZoneOptions } from "../../services/localZones";
-import { communes } from "../../data/territory";
+import { communeOptions } from "../../services/territorialOptions";
 import { prioridades, estadosProyecto } from "../../data/recordCatalog";
 import { Filters } from "../workspace/Workspace";
 import { defaultRecordOrder, recordOrderOptions, selectedRecordOrder } from "./recordListing";
@@ -12,7 +12,7 @@ export function RecordFilters({ kind, records, areas, zonas = [], params, setFil
   const resource = kind === "recursos";
   const years = [...new Set(records.map((item) => item.anio))].sort((a, b) => b - a);
   const fields = [
-    { name: "comuna", label: "Comuna", options: catalog(communes) },
+    { name: "comuna", label: "Comuna", options: communeOptions, territorial: true },
     { name: areaKey, label: "Área", areas },
     ...(area ? [{ name: "subarea", label: "Subárea", options: catalog(area.subareas) }] : []),
     { name: "prioridad", label: "Prioridad del registro", options: options(prioridades) },

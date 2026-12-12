@@ -1,6 +1,7 @@
 import { AreaIcon } from "../areas/AreaIdentity";
 import { cloneElement, lazy, Suspense, useEffect, useId, useRef, useState } from "react";
-import { communes } from "../../data/territory";
+import { communeOptions } from "../../services/territorialOptions";
+import TerritorialSelect from "../territory/TerritorialSelect";
 import { ROLES } from "../../config/permissions";
 import { estadosProyecto, prioridades } from "../../data/recordCatalog";
 import useSubmission from "../../hooks/useSubmission";
@@ -32,6 +33,7 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
   const [confirmation, setConfirmation] = useState(false);
   const [picking, setPicking] = useState(false);
   const pickerButton = useRef(null);
+  const communeInput = useRef(null);
   const [identified, setIdentified] = useState(null);
   const [locationRevision, invalidateLocation] = useState(0);
   const coordinates = draft.cambiarUbicacion ? locationCoordinates(draft) : null;
@@ -116,7 +118,8 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
     }
     setErrors(localErrors);
     if (Object.keys(localErrors).length) {
-      form.elements.namedItem(Object.keys(localErrors)[0])?.focus();
+      const firstError = Object.keys(localErrors)[0];
+      (firstError === "comunaId" ? communeInput.current : form.elements.namedItem(firstError))?.focus();
       return;
     }
     if (!item && !confirmation) {
@@ -143,7 +146,9 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
         {field("descripcion", "Descripción", <textarea maxLength={10000} />, { wide: true })}
       </fieldset>
       <fieldset disabled={busy || unconfirmed} className="ws-form-group ws-full"><legend>Territorio y clasificación</legend>
-        {field("comunaId", "Comuna", <select disabled={staff}><option value="">Selecciona una comuna</option>{communes.map((comuna) => <option key={comuna.id} value={comuna.id}>{comuna.nombre}</option>)}</select>, { required: true })}
+        <TerritorialSelect label="Comuna" name="comunaId" options={communeOptions} value={draft.comunaId} required disabled={staff}
+          inputRef={communeInput} description={errors.comunaId} invalid={Boolean(errors.comunaId)}
+          emptyLabel="Selecciona una comuna" onChange={(value) => update("comunaId", value)} />
         {field("categoria_id", "Área", <select><option value="">Selecciona un área</option>{areas.filter((entry) => entry.activa || entry.id === item?.categoria_id).map((entry) => <option key={entry.id} value={entry.id}>{entry.nombre}{!entry.activa && " (inactiva)"}</option>)}</select>, { required: true, leading: area && <AreaIcon area={area} /> })}
         {area?.descripcion && <details className="area-description ws-full">
           <summary>Acerca del área seleccionada</summary>

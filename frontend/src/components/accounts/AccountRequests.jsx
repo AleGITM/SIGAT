@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ROLE_LABELS, ROLES } from "../../config/permissions";
-import { communes } from "../../data/territory";
+import { communeOptions } from "../../services/territorialOptions";
+import TerritorialSelect from "../territory/TerritorialSelect";
 import useSubmission from "../../hooks/useSubmission";
 import { accountRequests } from "../../services/accountRequests";
 import { DataTable, Dialog } from "../workspace/Workspace";
@@ -9,6 +10,7 @@ const date = new Intl.DateTimeFormat("es-CL", { dateStyle: "short", timeStyle: "
 
 function ResolveAccountDialog({ request, approved, onClose, onResolved }) {
   const [role, setRole] = useState("");
+  const [commune, setCommune] = useState("");
   const { busy, error, submit } = useSubmission();
   const close = () => { if (!busy) onClose(); };
   return <Dialog title={approved ? "Aprobar solicitud de cuenta" : "Rechazar solicitud de cuenta"} onClose={close}>
@@ -31,14 +33,12 @@ function ResolveAccountDialog({ request, approved, onClose, onResolved }) {
     }}>
       {approved && <>
         <p className="ws-note ws-full">Confirma la identidad y el correo por un canal institucional antes de aprobar.</p>
-        <label>Rol<select value={role} onChange={(event) => setRole(event.target.value)} required disabled={busy}>
+        <label>Rol<select value={role} onChange={(event) => { setRole(event.target.value); setCommune(""); }} required disabled={busy}>
           <option value="">Selecciona un rol</option>
           {Object.entries(ROLE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></label>
-        {role === ROLES.FUNCIONARIO && <label>Comuna asignada<select name="comuna" required disabled={busy}>
-          <option value="">Selecciona una comuna</option>
-          {communes.map((commune) => <option key={commune.id} value={commune.id}>{commune.nombre}</option>)}
-        </select></label>}
+        {role === ROLES.FUNCIONARIO && <TerritorialSelect label="Comuna asignada" name="comuna" required disabled={busy}
+          options={communeOptions} value={commune} emptyLabel="Selecciona una comuna" onChange={setCommune} />}
       </>}
       {error && <p className="ws-error ws-full" role="alert">{error}</p>}
       <div className="ws-form-footer ws-full">
