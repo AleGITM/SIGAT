@@ -1,0 +1,34 @@
+.territorial-select, .territorial-select-control { min-width: 0; }
+.territorial-select-control { position: relative; }
+.territorial-select label { display: grid; gap: 5px; }
+.territorial-select .territorial-select-input {
+  box-sizing: border-box; width: 100%; min-height: 40px; padding-inline: 9px 65px; text-overflow: ellipsis;
+  border: 1px solid var(--sigat-border, #d5dfe7); border-radius: 6px; background: #fff; color: #17324d;
+}
+.territorial-select-input:disabled { background: #f3f6f7; }
+.territorial-select-actions { position: absolute; bottom: 0; right: 2px; display: flex; height: 40px; align-items: center; gap: 1px; }
+.territorial-select-actions button {
+  display: grid; place-items: center; width: 30px; height: 34px;
+  padding: 0; border: 0; border-radius: 5px; background: transparent; color: #365368; cursor: pointer;
+}
+.territorial-select-actions button:not(:disabled):hover { background: #edf3f5; }
+.territorial-select-popover {
+  position: fixed; inset: auto; z-index: 1000; box-sizing: border-box; overflow: auto; overscroll-behavior: contain;
+  margin: 0; padding: 4px; border: 1px solid #c7d6dd; border-radius: 7px; background: white; color: #17324d;
+  box-shadow: 0 6px 18px #17324d26; font: 400 14px/1.4 system-ui, sans-serif;
+}
+.territorial-select-popover ul { margin: 0; padding: 0; list-style: none; }
+.territorial-select-popover li {
+  min-height: 36px; padding: 7px 9px; border-radius: 4px; display: flex; gap: 8px;
+  align-items: center; justify-content: space-between; cursor: pointer;
+}
+.territorial-select-popover li span { overflow-wrap: anywhere; }
+.territorial-select-popover li small { font-variant-numeric: tabular-nums; color: #526579; }
+.territorial-select-popover li[aria-selected="true"] { font-weight: 700; color: #135956; }
+.territorial-select-popover li[data-active="true"], .territorial-select-popover li:hover { background: #e7f3ef; }
+.territorial-select-popover p { margin: 0; padding: 8px; }
+@media (pointer: coarse) {
+  .territorial-select .territorial-select-input { min-height: 44px; font-size: 16px; }
+  .territorial-select-actions { height: 44px; }
+  .territorial-select-popover li { min-height: 44px; }
+}
