@@ -16,8 +16,9 @@ export function buildDashboardAnalysis(data, filters = {}, regionalRecords = ter
     const area = data.areas.find((item) => item.id === record.categoria_id);
     const name = grouping === "comuna" ? municipalities.find((item) => item.id === id)?.nombre : grouping === "anual" ? id : grouping === "zona" ? localZoneLabel(id, data.zonas) : area?.nombre;
     if (!name) continue;
-    const group = groups.get(id) ?? { id, nombre: name, value: 0n, count: 0, color: grouping === "area" ? area.color : "#167d8d" };
+    const group = groups.get(id) ?? { id, nombre: name, value: 0n, count: 0, recursos: 0, proyectos: 0, color: grouping === "area" ? area.color : "#167d8d" };
     group.count++;
+    group[record.kind]++;
     group.value += indicator === "registros" ? 1n : BigInt(record.monto);
     groups.set(id, group);
   }

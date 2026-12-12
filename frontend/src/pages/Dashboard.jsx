@@ -1,9 +1,9 @@
 import { ProjectFundingTable } from "../components/registros/ProjectFunding";
 import { AreaFilter, AreaLabel, AreaLegend } from "../components/areas/AreaIdentity";
 import ChartPanel from "../components/charts/ChartPanel";
-import useReducedMotion from "../hooks/useReducedMotion";
+import InvestmentChart, { ChartTypeSelect } from "../components/charts/InvestmentChart";
+import { effectiveChart } from "../components/charts/investmentCharts";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Bar, Doughnut, Line } from "react-chartjs-2";
 import { localZoneOptions, unassignedZoneScope } from "../services/localZones";
 import { usePortfolio } from "../context/portfolioState";
 import { useAuth } from "../context/useAuth";
@@ -43,23 +43,27 @@ export default function Dashboard() {
 function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
   const { params, setFilter, resetFilters } = route;
   const data = usePortfolio();
-  const reduced = useReducedMotion();
   const filters = Object.fromEntries(params);
   filters.area = params.get("area") ?? params.get("categoria") ?? "";
   const regionalRecords = territorialRecords(data);
   const territorial = filters.comuna ? regionalRecords.filter((item) => item.comunaId === filters.comuna) : regionalRecords;
   const analysis = buildDashboardAnalysis(data, filters, regionalRecords);
-  const chart = ["barras", "distribucion", "linea"].includes(params.get("grafico")) ? params.get("grafico") : "barras";
-  const graph = chart === "linea" && analysis.grouping !== "anual" ? "barras" : chart;
+  const chart = params.get("grafico") ?? "barras";
   const years = [...new Set([...data.recursos, ...data.proyectos].map((item) => item.anio))].sort((a, b) => b - a);
-  const formatValue = (value) => analysis.indicator === "registros" ? new Intl.NumberFormat("es-CL").format(value) : money.format(value);
+  const counting = analysis.indicator === "registros";
+  const formatValue = (value) => counting ? new Intl.NumberFormat("es-CL").format(value) : money.format(value);
   const groups = analysis.groups;
-  const chartData = { labels: groups.map((item) => item.nombre), datasets: [{ label: indicatorTitles[analysis.indicator], data: groups.map((item) => Number(item.value)), backgroundColor: graph === "distribucion" ? groups.map((item, i) => analysis.grouping === "area" ? item.color : ["#167d8d", "#8973BA", "#3B9965", "#E68B35", "#C077A5"][i % 5]) : groups.map((item) => item.color), borderColor: graph === "distribucion" ? "#fff" : "#167d8d", borderWidth: graph === "distribucion" ? 2 : 0, borderRadius: graph === "barras" ? 5 : undefined, tension: 0.15 }] };
-  const options = {
-    responsive: true, maintainAspectRatio: false, animation: reduced ? false : { duration: 140 },
-    plugins: { legend: { display: graph === "distribucion", position: "bottom" }, tooltip: { callbacks: { label: (context) => formatValue(groups[context.dataIndex].value) } } },
-    ...(graph === "distribucion" ? { cutout: "65%" } : { scales: { y: { beginAtZero: true, ticks: { precision: analysis.indicator === "registros" ? 0 : undefined, callback: (value) => new Intl.NumberFormat("es-CL", { notation: "compact" }).format(value) }, grid: { color: "#edf1f4" } }, x: { grid: { display: false } } } }),
+  const temporal = analysis.grouping === "anual";
+  const model = {
+    rows: groups.map((item) => ({ ...item, label: item.nombre, year: temporal ? Number(item.id) : null,
+      color: analysis.grouping === "area" ? item.color : undefined })),
+    series: [{ key: "value", label: indicatorTitles[analysis.indicator], ...(!counting && temporal && { sizeKey: "count" }) }],
+    breakdown: counting ? [{ key: "recursos", label: "Recursos" }, { key: "proyectos", label: "Proyectos" }] : [],
+    temporal, unit: counting ? "count" : "clp",
+    x: temporal ? { key: "year", label: "Año", unit: "year" }
+      : !counting ? { key: "count", label: "Cantidad de registros", unit: "count" } : null,
   };
+  const { mode: graph } = effectiveChart(model, chart);
   const changeArea = (value) => { const next = new URLSearchParams(params); next.delete("categoria"); if (value) next.set("area", value); else next.delete("area"); resetFilters(next); };
   const clear = () => {
     const next = new URLSearchParams(params);
@@ -78,7 +82,7 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
       <label>Año<select name="anio" value={filters.anio ?? ""} onChange={(event) => setFilter("anio", event.target.value)}><option value="">Todos los años</option>{years.map((year) => <option key={year}>{year}</option>)}</select></label>
       <label>Indicador<select value={analysis.indicator} onChange={(event) => setFilter("indicador", event.target.value)}>{Object.entries(indicatorTitles).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label>Agrupar por<select value={analysis.grouping} onChange={(event) => setFilter("vista", event.target.value)}><option value="area">Área</option><option value="comuna">Comuna</option><option value="anual">Evolución anual</option><option value="zona">Zona de referencia local</option></select></label>
-      <label>Gráfico<select value={graph} onChange={(event) => setFilter("grafico", event.target.value)}><option value="barras">Barras</option><option value="distribucion">Distribución</option><option value="linea" disabled={analysis.grouping !== "anual"}>Línea temporal</option></select></label>
+      <ChartTypeSelect model={model} selected={chart} onChange={(value) => setFilter("grafico", value)} />
       <label>Zona local<select value={filters.zona ?? ""} onChange={(event) => setFilter("zona", event.target.value)}><option value="">Todas las zonas</option>{localZoneOptions(data.zonas).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
       <button type="button" className="ws-button ws-secondary" onClick={clear}>Limpiar filtros</button>
       </>}
@@ -98,7 +102,7 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
         panelClass="dash-panel"
         descriptionClass="dash-description"
         chartClass={`dash-chart ${graph === "distribucion" ? "dashboard-doughnut" : ""}`}
-        chart={graph === "distribucion" ? <Doughnut role="img" aria-label="Distribución de los registros seleccionados; detalle en la tabla" data={chartData} options={options} /> : graph === "linea" ? <Line role="img" aria-label="Evolución anual de los registros seleccionados; detalle en la tabla" data={chartData} options={options} /> : <Bar role="img" aria-label="Comparación de los registros seleccionados; detalle en la tabla" data={chartData} options={options} />}
+        chart={graph && <InvestmentChart model={model} selected={chart} label="Indicador de los registros seleccionados; detalle en la tabla" />}
       >
         {analysis.grouping === "area" && graph !== "distribucion" && <AreaLegend areas={data.areas.filter((area) => groups.some((group) => group.id === area.id))} />}
         <DataTable caption="Detalle del indicador por agrupación" rows={groups} columns={[{ label: analysis.grouping === "anual" ? "Año" : "Agrupación", render: (item) => analysis.grouping === "area" ? <AreaLabel areas={data.areas} id={item.id} /> : item.nombre }, { label: indicatorTitles[analysis.indicator], render: (item) => formatValue(item.value) }]} />

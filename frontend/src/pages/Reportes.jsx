@@ -4,8 +4,8 @@ import { useLocation } from "react-router-dom";
 import { AreaFilter, AreaLabel } from "../components/areas/AreaIdentity";
 import SpatialWorkspace from "../components/territory/SpatialWorkspace";
 import ChartPanel from "../components/charts/ChartPanel";
-import useReducedMotion from "../hooks/useReducedMotion";
-import { Bar } from "react-chartjs-2";
+import InvestmentChart, { ChartTypeSelect } from "../components/charts/InvestmentChart";
+import "../components/charts/InvestmentCharts.css";
 import { Download } from "lucide-react";
 import { localZoneOptions, unassignedZoneScope } from "../services/localZones";
 import { usePortfolio } from "../context/portfolioState";
@@ -18,6 +18,11 @@ import "./Reportes.css";
 
 const defaults = { anio: "2026", comparar: "2025" };
 const percent = new Intl.NumberFormat("es-CL", { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
+const countSeries = [{ key: "recursos", label: "Recursos" }, { key: "proyectos", label: "Proyectos" }];
+const amountSeries = [
+  { key: "monto", label: "Asignación de recursos", sizeKey: "recursos" },
+  { key: "presupuesto", label: "Presupuesto de proyectos", sizeKey: "proyectos" },
+];
 const positiveMoney = (value) => value > 0 ? money.format(value) : null;
 
 export default function Reportes() {
@@ -31,7 +36,6 @@ export default function Reportes() {
 function ConventionalReports({ route }) {
   const data = usePortfolio();
   const { params, setFilter, clearFilters } = route;
-  const reduced = useReducedMotion();
   const filters = { comuna: params.get("comuna") ?? "", area: params.get("area") ?? "", zona: params.get("zona") ?? "" };
   const anios = reportYears(data, filters);
   const hasRecords = anios.length > 0 || reportYears(data).length > 0;
@@ -48,18 +52,23 @@ function ConventionalReports({ route }) {
     { label: "Área", render: (row) => <AreaLabel areas={data.areas} id={row.id} /> },
     { label: `Asignación ${anio}`, render: (row) => positiveMoney(row.actual) },
   ];
-  const areaSeries = [
-    { label: anio, data: byArea.map((row) => Number(row.actual) || null), exactAmounts: byArea.map((row) => row.actual), backgroundColor: "#167d8d", borderRadius: 4 },
-  ];
+  const areaSeries = [{ key: "actual", label: `Asignación ${anio}` }];
   if (comparar) {
     areaColumns.push({ label: `Comparación ${comparar}`, render: (row) => positiveMoney(row.anterior) });
-    areaSeries.push({ label: comparar, data: byArea.map((row) => Number(row.anterior) || null), exactAmounts: byArea.map((row) => row.anterior), backgroundColor: "#e5ac58", borderRadius: 4 });
+    areaSeries.push({ key: "anterior", label: `Asignación ${comparar}` });
   }
-  const options = {
-    responsive: true, maintainAspectRatio: false, animation: reduced ? false : { duration: 140 },
-    plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } }, tooltip: { callbacks: { label: (context) => `${context.dataset.label}: ${money.format(context.dataset.exactAmounts[context.dataIndex])}` } } },
-    scales: { y: { beginAtZero: true, ticks: { callback: (value) => new Intl.NumberFormat("es-CL", { notation: "compact" }).format(value) }, grid: { color: "#edf1f4" } }, x: { grid: { display: false } } },
+  const countAnnual = !hasAmounts || params.get("indicadorAnual") === "registros";
+  const annualModel = {
+    rows: annual.map((row) => ({ ...row, label: String(row.anio) })),
+    series: countAnnual ? countSeries : amountSeries, breakdown: countAnnual ? countSeries : [],
+    unit: countAnnual ? "count" : "clp", temporal: true, x: { key: "anio", label: "Año", unit: "year" },
   };
+  const areaModel = {
+    rows: byArea.map((row) => ({ ...row, label: row.nombre })),
+    series: areaSeries, unit: "clp",
+  };
+  const annualChart = params.get("graficoAnual") ?? "barras";
+  const areaChart = params.get("graficoArea") ?? "barras";
   return <section className="sigat-workspace sigat-reports">
     <ModuleHeader eyebrow="Consulta regional" title="Reportes e indicadores" description="Consulta asignaciones y presupuestos por comuna, área y año. Todos los montos se expresan en CLP.">
       <button className="ws-button ws-secondary" type="button" disabled aria-describedby="report-export-note"><Download size={15} aria-hidden="true" />PDF</button>
@@ -86,24 +95,28 @@ function ConventionalReports({ route }) {
       {report.current?.presupuesto > 0 && <dl><dt>Presupuesto de proyectos · {anio}</dt><dd>{money.format(report.current.presupuesto)}</dd></dl>}
       {report.variation != null && <dl><dt>Variación frente a {comparar}</dt><dd>{percent.format(report.variation)}</dd></dl>}
     </div>}
-    {(hasAmounts || byArea.length > 0) && <div className="report-charts">
-      {hasAmounts && <ChartPanel
+    {(annual.length > 0 || byArea.length > 0) && <div className="report-charts">
+      {annual.length > 0 && <ChartPanel
         title="Evolución anual"
-        description="Asignación de recursos y presupuesto de proyectos por año."
+        description={countAnnual ? "Recursos y proyectos vigentes por año." : "Asignación de recursos y presupuesto de proyectos por año."}
         panelClass="report-chart-panel"
         chartClass="report-chart"
-        chart={<Bar role="img" aria-label="Evolución anual; valores disponibles en la tabla inferior" options={options} data={{ labels: annual.map((row) => row.anio), datasets: [
-          { label: "Recursos", data: annual.map((row) => Number(row.monto) || null), exactAmounts: annual.map((row) => row.monto), backgroundColor: "#167d8d", borderRadius: 4 },
-          { label: "Proyectos", data: annual.map((row) => Number(row.presupuesto) || null), exactAmounts: annual.map((row) => row.presupuesto), backgroundColor: "#8b9db9", borderRadius: 4 },
-        ] }} />}
+        controls={<>
+          {hasAmounts && <label className="investment-chart-type">Indicador anual<select value={countAnnual ? "registros" : "montos"}
+            onChange={(event) => setFilter("indicadorAnual", event.target.value)}>
+            <option value="montos">Montos (CLP)</option><option value="registros">Cantidad de registros</option>
+          </select></label>}
+          <ChartTypeSelect label="Gráfico anual" model={annualModel} selected={annualChart} onChange={(value) => setFilter("graficoAnual", value)} />
+        </>}
+        chart={<InvestmentChart model={annualModel} selected={annualChart} label="Evolución anual; valores disponibles en la tabla inferior" />}
       />}
       {byArea.length > 0 && <ChartPanel
         title={areaTitle}
         description={comparar ? `Asignación de recursos de ${anio} frente a ${comparar}.` : `Asignación de recursos de ${anio}.`}
         panelClass="report-chart-panel"
         chartClass="report-chart"
-        chart={<Bar role="img" aria-label={`${areaTitle}. Valores disponibles en la tabla inferior`} options={options}
-          data={{ labels: byArea.map((row) => row.nombre), datasets: areaSeries }} />}
+        controls={<ChartTypeSelect label="Gráfico por área" model={areaModel} selected={areaChart} onChange={(value) => setFilter("graficoArea", value)} />}
+        chart={<InvestmentChart model={areaModel} selected={areaChart} label={`${areaTitle}. Valores disponibles en la tabla inferior`} />}
       />}
     </div>}
     {annual.length > 0 && <section className="ws-section"><h2>Detalle anual</h2><DataTable rows={annual} caption="Indicadores por año" columns={[

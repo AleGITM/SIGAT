@@ -1109,7 +1109,7 @@ test("Dashboard y Reportes grafican zonas y ausencia de zona con los mismos dato
     const table = [...document.querySelectorAll("table")].find((item) => item.caption?.textContent === "Distribución de las inversiones de la selección");
     const rows = [...table.tBodies[0].rows].map((row) => [...row.cells].map((cell) => cell.textContent));
     const totals = [...document.querySelectorAll('section[aria-label="Resultados de inversión espacial"] dl dd')].map((item) => item.textContent);
-    const tooltips = chart.data.labels.map((_, dataIndex) => chart.options.plugins.tooltip.callbacks.label({ dataIndex }));
+    const tooltips = chart.data.labels.map((_, dataIndex) => chart.options.plugins.tooltip.callbacks.label({ dataset: chart.data.datasets[0], dataIndex }));
     return { rows, totals, labels: chart.data.labels, amounts: chart.data.datasets[0].data, tooltips };
   })()`, true);
   const money = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" });
@@ -2265,6 +2265,68 @@ test("Chrome controla las capas sin perder selecciones ni trazados", { timeout: 
   await toggle("Superficies de análisis");
   await waitFor(async () => await visibility(".territorial-drawn-area") === "visible", "El polígono no reapareció");
   await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
+  assert.deepEqual(browser.exceptions, []);
+});
+
+test("Chrome renderiza gráficos compatibles con los datos reales en Dashboard y Reportes", { timeout: 95000 }, async (t) => {
+  const site = await startBrowserEnvironment(t);
+  await site.seedVerifiedResources([
+    { nombre: "Asignación para el gráfico de San Fernando", monto: 9007199254740990, zona: null },
+    { nombre: "Asignación complementaria de San Fernando", monto: 17, zona: null },
+    { nombre: "Asignación para el gráfico de Pichilemu", monto: 110, zona: null, comunaId: "06201", coordinates: [-72,-34.38] },
+    { nombre: "Asignación para el gráfico de Rancagua", monto: 120, zona: null, comunaId: "06101", coordinates: [-70.74,-34.17] },
+  ]);
+  await site.seedSpatialProjects([{ name: "Presupuesto de prueba para los gráficos", budget: 180, point: [-70.984,-34.582], resources: [] }]);
+  const browser = await openChrome(t);
+  const dashboard = ".dashboard-filters";
+  const panel = ".sigat-dashboard .dash-panel";
+  const chartSelect = `${dashboard} .investment-chart-type select`;
+  const ready = (selector, type) => waitFor(() => browser.evaluate(`(() => {
+    const canvas = document.querySelector(${JSON.stringify(`${selector} canvas[data-chart-mode="${type}"]`)});
+    return canvas && canvas.width > 0 && canvas.height > 0;
+  })()`), `Chrome no dibujó el gráfico ${type}`);
+  const selectChart = async (selector, container, type) => {
+    await waitFor(() => browser.evaluate(`document.querySelector(${JSON.stringify(selector)})?.querySelector('option[value="${type}"]') !== null
+      && Boolean(document.querySelector(${JSON.stringify(selector)}))`), `No se ofreció el gráfico ${type}`);
+    await setField(browser, selector, type);
+    await ready(container, type);
+  };
+  await navigate(browser, "/?vista=comuna", site.origin);
+  await ready(panel, "barras");
+  for (const type of ["horizontal", "distribucion", "dispersion", "radar"]) {
+    await selectChart(chartSelect, panel, type);
+  }
+  assert.equal(await browser.evaluate(`Boolean(document.querySelector('${chartSelect} option[value="area"]'))`), false);
+  assert.equal(await browser.evaluate(`Boolean(document.querySelector('${chartSelect} option[value="apiladas"]'))`), false);
+  await selectChart(chartSelect, panel, "horizontal");
+  const chartInfo = await browser.evaluate(`(async () => {
+    const canvas = document.querySelector('${panel} canvas');
+    const source = performance.getEntriesByType("resource").find(({ name }) => new URL(name).pathname.endsWith("/chart__js.js"));
+    const chart = (await import(source.name)).Chart.getChart(canvas);
+    const dataset = chart.data.datasets[0];
+    const index = chart.data.labels.indexOf("San Fernando");
+    const table = [...document.querySelectorAll("table")].find((table) => table.caption?.textContent === "Detalle del indicador por agrupación");
+    const exactCell = [...table.tBodies[0].rows].find((row) => row.cells[0].textContent === "San Fernando").cells[1].textContent;
+    return { direction: chart.options.indexAxis, tooltip: chart.options.plugins.tooltip.callbacks.label({ dataset, dataIndex: index }), exactCell };
+  })()`, true);
+  assert.equal(chartInfo.direction, "y");
+  assert.equal(chartInfo.tooltip, chartInfo.exactCell);
+  await navigate(browser, "/?vista=anual", site.origin);
+  await ready(panel, "barras");
+  for (const type of ["linea", "area", "burbujas"]) await selectChart(chartSelect, panel, type);
+  await navigate(browser, "/?vista=anual&indicador=registros", site.origin);
+  await ready(panel, "barras");
+  for (const type of ["apiladas", "combinado"]) await selectChart(chartSelect, panel, type);
+  await logIn(browser, "consultor", "/reportes", site);
+  const report = ".report-chart-panel:first-child";
+  const annual = `${report} .investment-chart-type:nth-child(2) select`;
+  await ready(report, "barras");
+  assert.equal(await browser.evaluate(`Boolean(document.querySelector('${annual} option[value="apiladas"]'))`), false);
+  await selectChart(annual, report, "combinado");
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await setField(browser, `${report} .investment-chart-type:first-child select`, "registros");
+  await selectChart(annual, report, "apiladas");
   assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
   assert.deepEqual(browser.exceptions, []);
 });

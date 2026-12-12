@@ -1,8 +1,6 @@
 import { useState } from "react";
-import { Bar, Doughnut, Line } from "react-chartjs-2";
 import { Link } from "react-router-dom";
-import useReducedMotion from "../../hooks/useReducedMotion";
-import { money, number } from "../../utils/format";
+import { money } from "../../utils/format";
 import { localZoneOptions } from "../../services/localZones";
 import { usePortfolio } from "../../context/portfolioState";
 import useAnalysisZones from "../../hooks/useAnalysisZones";
@@ -12,39 +10,32 @@ import { communeName, communes } from "../../data/territory";
 import { readSpatialFilters, resolveSpatialZones, spatialMapParams } from "../../services/analysisStore";
 import { AreaFilter, AreaLabel } from "../areas/AreaIdentity";
 import ChartPanel from "../charts/ChartPanel";
+import InvestmentChart, { ChartTypeSelect } from "../charts/InvestmentChart";
 import "../charts/InvestmentCharts.css";
 import { DataTable, ModuleHeader } from "../workspace/Workspace";
 import SpatialAnalysis from "./SpatialAnalysis";
 import { investmentTypes } from "../../services/territorialAnalysis";
 
-function SpatialChart({ title, dimension, metric, rows, labels, colors, table }) {
-  const reduced = useReducedMotion();
+const metricLabels = { cantidad: "Cantidad de registros", recursosClp: "Monto de recursos", presupuesto: "Presupuesto de proyectos" };
+function SpatialChart({ title, dimension, metric, rows, colors, table }) {
   const [chart, setChart] = useState("barras");
-  const mode = chart === "linea" && dimension !== "anio" ? "barras" : chart;
-  const Chart = mode === "distribucion" ? Doughnut : mode === "linea" ? Line : Bar;
-  const format = (row) => metric === "cantidad" ? number.format(row.cantidad) : money.format(BigInt(row[metric]));
-  return <>
-    <label>Gráfico<select value={mode} onChange={(event) => setChart(event.target.value)}>
-      <option value="barras">Barras</option><option value="distribucion">Distribución</option>
-      <option value="linea" disabled={dimension !== "anio"}>Línea temporal</option>
-    </select></label>
-    <ChartPanel title={title} panelClass="dash-panel" chartClass="dash-chart"
-      chart={<Chart role="img" aria-label="Distribución espacial, valores disponibles en la tabla"
-        data={{ labels, datasets: [{ data: rows.map((row) => Number(row[metric])),
-          backgroundColor: mode === "distribucion" && dimension !== "area"
-            ? rows.map((_, index) => ["#167d8d", "#8973ba", "#3b9965", "#e68b35", "#c077a5"][index % 5]) : colors,
-          borderColor: mode === "linea" ? "#167d8d" : undefined,
-        }] }}
-        options={{ responsive: true, maintainAspectRatio: false, animation: reduced ? false : { duration: 140 },
-          ...(mode === "distribucion" ? { cutout: "65%" } : { scales: { y: { beginAtZero: true, ticks: {
-            precision: metric === "cantidad" ? 0 : undefined,
-          } } } }),
-          plugins: { legend: { display: mode === "distribucion", position: "bottom" },
-            tooltip: { callbacks: { label: ({ dataIndex }) => format(rows[dataIndex]) } } },
-        }} />}>
-      {table}
-    </ChartPanel>
-  </>;
+  const counting = metric === "cantidad";
+  const temporal = dimension === "anio";
+  const countKey = metric === "presupuesto" ? "proyectos" : "recursos";
+  const model = {
+    rows: rows.map((row, index) => ({ ...row, year: temporal ? Number(row.clave) : null,
+      color: dimension === "area" ? colors[index] : undefined })),
+    series: [{ key: metric, label: metricLabels[metric], ...(!counting && temporal && { sizeKey: countKey }) }],
+    breakdown: counting ? [{ key: "recursos", label: "Recursos" }, { key: "proyectos", label: "Proyectos" }] : [],
+    x: temporal ? { key: "year", label: "Año", unit: "year" }
+      : !counting ? { key: countKey, label: "Cantidad de registros", unit: "count" } : null,
+    unit: counting ? "count" : "clp", temporal,
+  };
+  return <ChartPanel title={title} panelClass="dash-panel" chartClass="dash-chart"
+    controls={<ChartTypeSelect model={model} selected={chart} onChange={setChart} />}
+    chart={<InvestmentChart model={model} selected={chart} label="Distribución espacial, valores disponibles en la tabla" />}>
+    {table}
+  </ChartPanel>;
 }
 
 export default function SpatialWorkspace({ title, route, showReports, mapOrigin }) {

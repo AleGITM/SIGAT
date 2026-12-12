@@ -4,3 +4,8 @@
 .sigat-dashboard .dash-panel h2 { font-size: 17px; margin: 0 0 8px; }
 .sigat-dashboard .dash-chart { position: relative; height: 300px; margin: 22px 0; }
 @media (max-width: 540px) { .sigat-dashboard .dash-panel { padding: 16px; } .sigat-dashboard .dash-chart { height: 280px; } }
+
+.investment-chart-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px; margin-top: 10px; }
+.investment-chart-type { display: grid; align-content: start; gap: 4px; min-width: 0; color: var(--sigat-ink); font-size: 12px; font-weight: 600; }
+.investment-chart-type select { min-width: 0; max-width: 100%; }
+.investment-chart-controls .investment-chart-type { flex: 1 1 136px; }

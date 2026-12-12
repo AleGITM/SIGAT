@@ -59,7 +59,7 @@ export default function SpatialInvestmentSummary({ data, areas, localZones, rend
       </select></label>}
       {showChart ? renderChart({
         title: `Distribución por ${dimensions[dimension].toLowerCase()}`,
-        dimension, metric, rows, labels: rows.map((row) => row.label),
+        dimension, metric, rows,
         colors: rows.map((row) => (dimension === "area" ? areas.find((area) => area.id === Number(row.clave))?.color : null) ?? "#167d8d"),
         table,
       }) : table}
