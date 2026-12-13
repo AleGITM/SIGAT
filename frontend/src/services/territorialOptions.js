@@ -7,6 +7,7 @@ export function municipalityOptions(records) {
   }));
 }
 
+export const provinces = [...new Map(communes.map((c) => [c.id.slice(0, 3), c.provincia]))];
 export const communeOptions = municipalityOptions(communes);
 
 export function districtOptions(records) {

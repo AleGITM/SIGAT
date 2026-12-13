@@ -1,6 +1,7 @@
 import { ProjectFundingTable } from "../components/registros/ProjectFunding";
 import PeriodFilters, { MissingDates } from "../components/workspace/PeriodFilters";
-import { periodKeys, readPeriod, periodLabel, isSubannual } from "../services/periods";
+import { readAnalysisFilters } from "../services/analysisStore";
+import { periodLabel, isSubannual } from "../services/periods";
 import { AreaFilter, AreaLabel, AreaLegend } from "../components/areas/AreaIdentity";
 import ChartPanel from "../components/charts/ChartPanel";
 import InvestmentChart, { ChartTypeSelect } from "../components/charts/InvestmentChart";
@@ -13,8 +14,8 @@ import { hasPermission, PERMISSIONS } from "../config/permissions";
 import SpatialWorkspace from "../components/territory/SpatialWorkspace";
 import useRouteFilters from "../hooks/useRouteFilters";
 import { communeName } from "../data/territory";
-import { communeOptions } from "../services/territorialOptions";
-import TerritorialSelect from "../components/territory/TerritorialSelect";
+import { provinces } from "../services/territorialOptions";
+import { ProvinceCommuneFilters, InvestmentTypeFilter } from "../components/territory/InvestmentFilters";
 import { territorialRecords } from "../services/territorialAnalysis";
 import { buildDashboardAnalysis } from "../services/dashboardAnalysis";
 import { averageClp } from "../utils/clp";
@@ -47,10 +48,9 @@ export default function Dashboard() {
 function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
   const { params, setFilter, resetFilters } = route;
   const data = usePortfolio();
-  const filters = Object.fromEntries(params);
-  periodKeys.forEach((key) => delete filters[key]);
-  Object.assign(filters, readPeriod(params, true));
-  filters.area = params.get("area") ?? params.get("categoria") ?? "";
+  const filters = { ...readAnalysisFilters(params, params.get("origen") === "mapa"),
+    indicador: params.get("indicador"), vista: params.get("vista"), region: params.get("region") };
+  const province = provinces.find(([code]) => code === filters.provincia)?.[1];
   const regionalRecords = territorialRecords(data);
   const territorial = filters.comuna ? regionalRecords.filter((item) => item.comunaId === filters.comuna) : regionalRecords;
   const analysis = buildDashboardAnalysis(data, filters, regionalRecords);
@@ -73,28 +73,25 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
   };
   const { mode: graph } = effectiveChart(model, chart);
   const changeArea = (value) => { const next = new URLSearchParams(params); next.delete("categoria"); if (value) next.set("area", value); else next.delete("area"); resetFilters(next); };
-  const clear = () => {
-    const next = new URLSearchParams(params);
-    [...periodKeys, "area", "categoria", "anio", "zona", "indicador", "vista", "grafico", "region"].forEach((key) => next.delete(key));
-    if (!territorial.length) next.delete("comuna");
-    resetFilters(next);
-  };
+  const clear = () => resetFilters();
+  const indicators = Object.entries(indicatorTitles).filter(([key]) => !filters.tipo || key === "registros"
+    || key === (filters.tipo === "proyectos" ? "presupuesto" : "monto"));
   const back = mapOrigin ?? (filters.comuna ? `/mapa?municipio=${encodeURIComponent(filters.comuna)}` : "/mapa");
   const resourceZones = new Set(analysis.resourceRecords.map((item) => item.zona_id).filter(Boolean)).size;
   return <section className="sigat-dashboard sigat-workspace" aria-label="Análisis territorial">
     <ModuleHeader eyebrow="Panorama territorial" title="Dashboard"><Link className="ws-button ws-secondary" to={back} onClick={onReturnToMap}>Volver al mapa</Link></ModuleHeader>
     {regionalRecords.length > 0 && <form className="ws-filters dashboard-filters" onSubmit={(event) => event.preventDefault()} aria-label="Filtros del Dashboard">
-      <TerritorialSelect name="comuna" label="Territorio" emptyLabel="Región de O’Higgins" options={communeOptions}
-        value={filters.comuna ?? ""} onChange={(value) => setFilter("comuna", value)} />
-      {territorial.length > 0 && <>
+      <ProvinceCommuneFilters route={route} />
+      <InvestmentTypeFilter value={filters.tipo} onChange={(tipo) => route.setFilters({
+        tipo, indicador: filters.indicador === "registros" ? "registros" : null,
+      })} />
       <AreaFilter areas={data.areas} value={filters.area} onChange={changeArea} name="area" />
       <PeriodFilters filters={filters} years={years} setFilters={route.setFilters} allowAll />
-      <label>Indicador<select value={analysis.indicator} onChange={(event) => setFilter("indicador", event.target.value)}>{Object.entries(indicatorTitles).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <label>Indicador<select value={analysis.indicator} onChange={(event) => setFilter("indicador", event.target.value)}>{indicators.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label>Agrupar por<select value={analysis.grouping} onChange={(event) => setFilter("vista", event.target.value)}><option value="area">Área</option><option value="comuna">Comuna</option><option value="anual">{isSubannual(filters) ? "Período" : "Evolución anual"}</option><option value="zona">Zona de referencia local</option></select></label>
       <ChartTypeSelect model={model} selected={chart} onChange={(value) => setFilter("grafico", value)} />
       <label>Zona local<select value={filters.zona ?? ""} onChange={(event) => setFilter("zona", event.target.value)}><option value="">Todas las zonas</option>{localZoneOptions(data.zonas).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
       <button type="button" className="ws-button ws-secondary" onClick={clear}>Limpiar filtros</button>
-      </>}
     </form>}
     <MissingDates count={analysis.sinFecha} year={filters.anio} />
     {analysis.records.length > 0 && (analysis.grouping === "zona" || filters.zona === "sin-zona") && <p className="ws-note">{unassignedZoneScope}</p>}
@@ -108,7 +105,7 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
       </dl>
       {groups.length > 0 && <ChartPanel
         title={periodGroup ? "Inversión del período" : titles[analysis.grouping]}
-        description={`${indicatorTitles[analysis.indicator]} · ${filters.comuna ? communeName(filters.comuna) : "O’Higgins"} · ${period}`}
+        description={`${indicatorTitles[analysis.indicator]} · ${filters.comuna ? communeName(filters.comuna) : province ?? "O’Higgins"} · ${period}`}
         panelClass="dash-panel"
         descriptionClass="dash-description"
         chartClass={`dash-chart ${graph === "distribucion" ? "dashboard-doughnut" : ""}`}

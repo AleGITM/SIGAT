@@ -6,10 +6,13 @@ function periodParams({ periodicidad = "anual", anio = "2027", mes, trimestre, s
     || (periodicidad === "semestral") !== (semestre !== undefined)) {
     throw new HttpError(400, "VALIDATION_ERROR", "Selecciona solo el mes, trimestre o semestre correspondiente a la periodicidad.");
   }
+  if (anio === "todos" && (periodicidad !== "anual" || comparar)) {
+    throw new HttpError(400, "VALIDATION_ERROR", "Selecciona un año para subdividir o comparar períodos.");
+  }
   const width = semestre ? 6 : trimestre ? 3 : 1;
   const index = semestre ?? trimestre ?? mes;
   const first = index ? (Number(index) - 1) * width + 1 : null;
-  return [anio, comuna ?? null, area ?? null, zona === "sin-zona" ? 0 : zona ?? null,
+  return [anio === "todos" ? null : anio, comuna ?? null, area ?? null, zona === "sin-zona" ? 0 : zona ?? null,
     tipo ?? null, first, first ? first + width - 1 : null, comparar ?? null, provincia ?? null];
 }
 
@@ -97,6 +100,7 @@ function summarize(rows) {
 }
 
 function periodReport(rows, { anio = "2027", comparar }) {
+  if (anio === "todos") return { anio, ...summarize(rows) };
   const year = (value) => ({ anio: Number(value), ...summarize(rows.filter((row) => row.anio === Number(value))) });
   return { ...year(anio), ...(comparar && comparar !== anio && { comparacion: year(comparar) }) };
 }

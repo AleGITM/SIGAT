@@ -3,8 +3,8 @@ import { financialDate, periodLabel } from "./periods.js";
 import { localZoneLabel } from "./localZones.js";
 import { projectFundingRows, fundingCoverage } from "./projectFunding.js";
 import { sumClp } from "../utils/clp.js";
+import { provinces } from "./territorialOptions.js";
 
-export const provinces = [...new Map(communes.map((c) => [c.id.slice(0, 3), c.provincia]))];
 const communeById = new Map(communes.map((c) => [c.id, c]));
 const changed = "Los resultados cambiaron. Actualiza el reporte antes de descargar.";
 const byYear = (filters, row) => periodLabel(filters, row.anio);

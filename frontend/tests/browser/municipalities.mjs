@@ -2508,6 +2508,42 @@ test("Chrome filtra períodos, compara el mismo mes y conserva los filtros en la
   assert.deepEqual(browser.exceptions, []);
 });
 
+test("al quitar la selección Dashboard y Reportes conservan y muestran los mismos filtros", { timeout: 75000 }, async (t) => {
+  const site = await startBrowserEnvironment(t);
+  await seedSpatialFunding(site);
+  const browser = await openChrome(t);
+  const params = "provincia=063&tipo=proyectos&area=2&anio=todos";
+  for (const scope of ["anio=todos", params]) {
+    const analysis = await spatialPost(site, "/dashboard/analisis-territorial?" + scope, [westernFunding, easternFunding]);
+    assert.equal(analysis.financiamiento.presupuesto, "170");
+  }
+  const query = () => browser.evaluate("Object.fromEntries(new URLSearchParams(location.search))");
+  for (const path of ["/", "/reportes"]) {
+    await navigate(browser, path + "?" + params + "&analisis=oficial-comuna-06301&origen=mapa&compararSuperficies=1", site.origin);
+    await browser.waitForText("Quitar selección territorial");
+    await clickText(browser, "button", "Quitar selección territorial");
+    await browser.waitForText("Financiamiento por proyecto");
+    assert.deepEqual(await query(), Object.fromEntries(new URLSearchParams(params)));
+    const values = await browser.evaluate(`["provincia","tipo","anio"].map(name => document.querySelector("select[name="+name+"]").value)`);
+    assert.deepEqual(values, ["063", "proyectos", ""]);
+    const summary = await browser.evaluate('document.querySelector(".dash-summary, .report-indicators").innerText');
+    assert.match(summary, /\$170/);
+    assert.doesNotMatch(summary, /Monto asignado|Asignación ·/);
+    const api = await browser.evaluate(`Promise.all(["dashboard","reportes"].map(async path =>
+      (await (await fetch("/api/" + path + location.search)).json()).data))`, true);
+    assert.deepEqual(api[0], api[1]);
+    assert.equal(api[0].financiamiento.presupuesto, "170");
+    await setField(browser, "select[name=provincia]", "062");
+    await waitFor(() => browser.evaluate('!document.querySelector(".dash-summary, .report-indicators")'), "Persisten cifras de otra provincia");
+    await clickText(browser, ".ws-filters button", "Limpiar filtros");
+    await waitFor(() => browser.evaluate('document.querySelector("select[name=anio]")?.value === "2027"'),
+      "No se restableció el año predeterminado en " + path);
+    assert.equal((await query()).tipo, undefined);
+    assert.equal((await query()).provincia, undefined);
+  }
+  assert.deepEqual(browser.exceptions, []);
+});
+
 async function downloadReport(t, browser, format) {
   const directory = await mkdtemp(join(tmpdir(), "sigat-download-"));
   t.after(() => rm(directory, { recursive: true, force: true }));

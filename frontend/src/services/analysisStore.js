@@ -25,7 +25,26 @@ export function readSpatialFilters(params, map = false) {
   ]));
   const province = params.get(map ? "provinciaAnalisis" : "provincia");
   if (province) filters.provincia = province;
-  return params.has("periodicidad") ? { ...filters, ...readPeriod(params, true) } : filters;
+  return params.has("periodicidad") || filters.anio === "todos" ? { ...filters, ...readPeriod(params, true) } : filters;
+}
+
+export function readAnalysisFilters(params, fromMap = false) {
+  const filters = readSpatialFilters(params);
+  if (!params.has("periodicidad") && !(fromMap && !params.has("anio"))) {
+    Object.assign(filters, readPeriod(params, true));
+  }
+  return filters;
+}
+
+// La selección, la comparación de superficies y el origen del mapa no son
+// filtros convencionales. Explicitar "todos" evita volver al año por defecto.
+export function conventionalParams(filters) {
+  const params = new URLSearchParams();
+  for (const key of [...spatialFilters, "provincia", ...periodKeys]) {
+    if (filters[key]) params.set(key, filters[key]);
+  }
+  if (!filters.anio) params.set("anio", "todos");
+  return params;
 }
 
 export function spatialMapParams(params, selection, filters) {

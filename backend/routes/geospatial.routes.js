@@ -124,7 +124,7 @@ function geospatialRoutes(pool, cancellationPool) {
       }
       const operation = comparison ? "comparar_poligonos" : "analizar_inversiones_espaciales";
       await answer(res, `SELECT sigat_api.${operation}($1,$2,$3,$4,$5,$6) AS data`,
-        [selection, ...filterParams(filters)], undefined, timeout);
+        [selection, ...filterParams({ ...filters, anio: filters.anio === "todos" ? null : filters.anio })], undefined, timeout);
     };
   }
   const spatialQuery = validate({ query: spatialPeriodQuery, body: selectionBody });

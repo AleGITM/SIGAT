@@ -4,7 +4,7 @@ import { buildDashboardAnalysis } from "../src/services/dashboardAnalysis.js";
 import { buildReport } from "../src/services/reporting.js";
 import { projectFundingRows, fundingCoverage } from "../src/services/projectFunding.js";
 import { readPeriod, periodLabel } from "../src/services/periods.js";
-import { readSpatialFilters, spatialMapParams } from "../src/services/analysisStore.js";
+import { conventionalParams, readAnalysisFilters, readSpatialFilters, spatialMapParams } from "../src/services/analysisStore.js";
 import { dashboardLink } from "../src/utils/dashboardLink.js";
 
 const base = { anio: 2027, estado: "Activo", comunaId: "06301", categoria_id: 1 };
@@ -70,4 +70,30 @@ test("la URL conserva el período al volver al análisis territorial y omite fil
   assert.equal(map.has("mes"), false);
   const next = new URL(dashboardLink(readSpatialFilters(map, true)), "https://sigat.test");
   assert.deepEqual(readSpatialFilters(next.searchParams), filters);
+});
+
+test("Dashboard y Reportes conservan provincia, tipo y todos los años al quitar la selección", () => {
+  for (const [query, resource, budget] of [
+    ["anio=2026&tipo=proyectos", 0, 80],
+    ["anio=2026&provincia=061", 35, 0],
+    ["anio=2026&provincia=062", 0, 0],
+    ["anio=todos&provincia=063", 160, 180],
+    ["provincia=063&tipo=recursos", 160, 0],
+    ["anio=2027&periodicidad=trimestral&trimestre=1&tipo=proyectos&provincia=063", 0, 100],
+  ]) {
+    const spatial = new URLSearchParams(query + "&analisis=zona-1&compararSuperficies=1&origen=mapa&distrito=630113&mes=3");
+    const params = conventionalParams(readAnalysisFilters(spatial, true));
+    for (const key of ["analisis", "compararSuperficies", "origen", "distrito", "mes"]) assert.ok(!params.has(key));
+    const filters = readAnalysisFilters(params);
+    const dashboard = buildDashboardAnalysis(data, filters);
+    const report = buildReport(data, filters);
+    assert.deepEqual([dashboard.totalResource, dashboard.totalProject], [resource, budget]);
+    assert.deepEqual([report.current.monto, report.current.presupuesto], [resource, budget]);
+    assert.equal(report.projects.length + report.resources.length, dashboard.records.length);
+    if (filters.tipo === "proyectos") assert.equal(dashboard.indicator, "presupuesto");
+    if (!filters.anio) {
+      assert.equal(params.get("anio"), "todos");
+      assert.equal(report.previous, undefined);
+    }
+  }
 });

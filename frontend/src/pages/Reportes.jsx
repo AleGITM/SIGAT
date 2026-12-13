@@ -1,6 +1,7 @@
 import { ProjectFundingTable } from "../components/registros/ProjectFunding";
 import PeriodFilters, { MissingDates } from "../components/workspace/PeriodFilters";
-import { readPeriod, periodLabel, isSubannual } from "../services/periods";
+import { readAnalysisFilters } from "../services/analysisStore";
+import { periodLabel, isSubannual } from "../services/periods";
 import { useLocation } from "react-router-dom";
 import { AreaFilter, AreaLabel } from "../components/areas/AreaIdentity";
 import SpatialWorkspace from "../components/territory/SpatialWorkspace";
@@ -8,13 +9,13 @@ import ChartPanel from "../components/charts/ChartPanel";
 import InvestmentChart, { ChartTypeSelect } from "../components/charts/InvestmentChart";
 import "../components/charts/InvestmentCharts.css";
 import ReportExports from "../components/workspace/ReportExports";
-import { provinces } from "../services/reportExport";
+import { ProvinceCommuneFilters, InvestmentTypeFilter } from "../components/territory/InvestmentFilters";
 import useDistricts from "../hooks/useDistricts";
 import { officialSurfaceId } from "../services/officialSurfaces";
 import { localZoneOptions, unassignedZoneScope } from "../services/localZones";
 import { usePortfolio } from "../context/portfolioState";
 import useRouteFilters from "../hooks/useRouteFilters";
-import { communeOptions, districtOptions } from "../services/territorialOptions";
+import { districtOptions } from "../services/territorialOptions";
 import TerritorialSelect from "../components/territory/TerritorialSelect";
 import { buildReport, reportYears } from "../services/reporting";
 import { DataTable, FilteredEmpty, ModuleHeader } from "../components/workspace/Workspace";
@@ -32,19 +33,11 @@ const amountSeries = [
 const positiveMoney = (value) => value > 0 ? money.format(value) : null;
 
 function ReportTerritory({ route, districtData }) {
-  const { params, setFilters, setFilter } = route;
-  const province = params.get("provincia") ?? "";
+  const { params, setFilter } = route;
   const commune = params.get("comuna") ?? "";
   const { districts, status, retry } = districtData;
   return <>
-    <label>Provincia<select name="provincia" value={province}
-      onChange={(e) => setFilters({ provincia: e.target.value, comuna: null, distrito: null })}>
-      <option value="">Toda la región</option>
-      {provinces.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
-    </select></label>
-    <TerritorialSelect name="comuna" label="Comuna" emptyLabel="Todas las comunas"
-      options={communeOptions.filter((c) => c.value.startsWith(province))}
-      value={commune} onChange={(value) => setFilters({ comuna: value, distrito: null })} />
+    <ProvinceCommuneFilters route={route} />
     {commune && !params.has("analisis") && <TerritorialSelect name="distrito" label="Distrito censal 2024" emptyLabel="Todos los distritos"
       disabled={status !== "ready"} options={districtOptions(districts)} value={params.get("distrito") ?? ""}
       onChange={(value) => setFilter("distrito", value)} />}
@@ -78,13 +71,12 @@ export default function Reportes() {
 function ConventionalReports({ route, territory }) {
   const data = usePortfolio();
   const { params, setFilter, clearFilters } = route;
-  const filters = { ...readPeriod(params), provincia: params.get("provincia") ?? "", tipo: params.get("tipo") ?? "",
-    comuna: params.get("comuna") ?? "", area: params.get("area") ?? "", zona: params.get("zona") ?? "" };
+  const filters = readAnalysisFilters(params);
   const availableYears = reportYears(data, filters);
   const anios = reportYears(data);
   const hasRecords = anios.length > 0;
   const { anio } = filters;
-  const comparisonYears = availableYears.filter((year) => year !== anio);
+  const comparisonYears = anio ? availableYears.filter((year) => year !== anio) : [];
   const comparar = comparisonYears.includes(params.get("comparar")) ? params.get("comparar") : comparisonYears[0] ?? "";
   const report = buildReport(data, { ...filters, anio, comparar });
   const subannual = isSubannual(filters);
@@ -124,12 +116,11 @@ function ConventionalReports({ route, territory }) {
     </ModuleHeader>
     {hasRecords && <form className="ws-filters" aria-label="Filtros de reportes" onSubmit={(event) => event.preventDefault()}>
       {territory}
-      <label>Tipo de inversión<select name="tipo" value={filters.tipo} onChange={(e) => setFilter("tipo", e.target.value)}>
-        <option value="">Todos los tipos</option><option value="recursos">Recursos</option><option value="proyectos">Proyectos</option>
-      </select></label>
-      <AreaFilter areas={data.areas} value={params.get("area") ?? ""} onChange={(value) => setFilter("area", value)} />
+      <InvestmentTypeFilter value={filters.tipo} onChange={(value) => setFilter("tipo", value)} />
+      <AreaFilter areas={data.areas} value={filters.area} onChange={(value) => route.setFilters({ area: value, categoria: null })} />
       <label>Zona local<select value={filters.zona} onChange={(event) => setFilter("zona", event.target.value)}><option value="">Todas las zonas</option>{localZoneOptions(data.zonas).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
-      <PeriodFilters filters={filters} years={anios} setFilters={route.setFilters} />
+      <PeriodFilters filters={filters} years={anios} allowAll
+        setFilters={(changes) => route.setFilters({ ...changes, ...(changes.anio === "todos" && { comparar: null }) })} />
       {comparar && <label>Comparar con<select name="comparar" value={comparar} onChange={(event) => setFilter("comparar", event.target.value)}>{comparisonYears.map((year) => <option key={year}>{year}</option>)}</select></label>}
       <button className="ws-button ws-secondary" type="button" onClick={clearFilters}>Limpiar filtros</button>
     </form>}

@@ -1,8 +1,8 @@
-import { periodKeys, readPeriod, periodLabel } from "../../services/periods";
+import { periodKeys, periodLabel } from "../../services/periods";
 import PeriodFilters from "../workspace/PeriodFilters";
 import { createPortal } from "react-dom";
-import TerritorialSelect from "./TerritorialSelect";
-import { communeOptions } from "../../services/territorialOptions";
+import { investmentTypes } from "../../services/territorialAnalysis";
+import { ProvinceCommuneFilters, InvestmentTypeFilter } from "./InvestmentFilters";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { money } from "../../utils/format";
@@ -12,14 +12,13 @@ import useAnalysisZones from "../../hooks/useAnalysisZones";
 import useSavedPolygons from "../../hooks/useSavedPolygons";
 import { savedSelection } from "../../services/savedPolygons";
 import { communeName } from "../../data/territory";
-import { readSpatialFilters, resolveSpatialZones, spatialMapParams } from "../../services/analysisStore";
+import { readAnalysisFilters, conventionalParams, resolveSpatialZones, spatialMapParams } from "../../services/analysisStore";
 import { AreaFilter, AreaLabel } from "../areas/AreaIdentity";
 import ChartPanel from "../charts/ChartPanel";
 import InvestmentChart, { ChartTypeSelect } from "../charts/InvestmentChart";
 import "../charts/InvestmentCharts.css";
 import { DataTable, ModuleHeader } from "../workspace/Workspace";
 import SpatialAnalysis from "./SpatialAnalysis";
-import { investmentTypes } from "../../services/territorialAnalysis";
 
 const metricLabels = { cantidad: "Cantidad de registros", recursosClp: "Monto de recursos", presupuesto: "Presupuesto de proyectos" };
 function SpatialChart({ title, dimension, metric, rows, colors, table }) {
@@ -53,40 +52,33 @@ export default function SpatialWorkspace({ title, route, showReports, mapOrigin,
   const comparison = params.get("compararSuperficies") === "1";
   const { layers, refresh } = useSavedPolygons(savedSelection(selection));
   const { selected, missing } = resolveSpatialZones(district ? [district] : [...zones, ...layers.rows], selection);
-  const filters = readSpatialFilters(params);
-  // Desde el mapa se respeta la selección original de todos los años.
-  if (!params.has("anio") && (mapOrigin || params.get("origen") === "mapa") && !filters.periodicidad) filters.anio = "";
-  else Object.assign(filters, readPeriod(params, true));
+  const filters = readAnalysisFilters(params, mapOrigin || params.get("origen") === "mapa");
   const years = [...data.recursos, ...data.proyectos].map((item) => item.anio);
   const mapParams = spatialMapParams(mapOrigin?.split("?")[1], selection, filters);
-  const reportParams = new URLSearchParams({ analisis: selection });
-  if (!filters.anio) reportParams.set("anio", "todos");
+  const reportParams = conventionalParams(filters);
+  reportParams.set("analisis", selection);
   if (comparison) {
     mapParams.set("compararSuperficies", "1");
     reportParams.set("compararSuperficies", "1");
   } else mapParams.delete("compararSuperficies");
-  Object.entries(filters).forEach(([key, value]) => { if (value) reportParams.set(key, value); });
 
   return <section className="sigat-workspace sigat-dashboard" aria-label="Análisis de inversiones por superficie">
     <ModuleHeader eyebrow="Selección territorial temporal" title={title}>
       {!district && <Link className="ws-button ws-secondary" to={`/mapa?${mapParams}`}>Volver al mapa</Link>}
       {showReports && <Link className="ws-button ws-secondary" to={`/reportes?${reportParams}`} state={{ mapOrigin }}>Consultar en Reportes</Link>}
-      {!district && <button className="ws-button ws-secondary" type="button" onClick={() => setFilters({ analisis: null, compararSuperficies: null })}>Quitar selección territorial</button>}
+      {!district && <button className="ws-button ws-secondary" type="button" onClick={() => route.resetFilters(conventionalParams(filters))}>Quitar selección territorial</button>}
       {renderExports && <div ref={setSlot} className="report-export-slot" />}
     </ModuleHeader>
     {selected.length > 0 && <>
-      <p className="ws-note">{!territory && filters.provincia && `Provincia ${filters.provincia} · `}{selected.map((item) => item.nombre).join(" · ")}</p>
+      <p className="ws-note">{selected.map((item) => item.nombre).join(" · ")}</p>
       <form className="ws-filters dashboard-filters" aria-label="Filtros de inversión espacial" onSubmit={(event) => event.preventDefault()}>
-        {territory ?? <TerritorialSelect name="comuna" label="Comuna" emptyLabel="Todas las comunas" options={communeOptions.filter((c) => !filters.provincia || c.value.startsWith(filters.provincia))}
-          value={filters.comuna} onChange={(value) => setFilter("comuna", value)} />}
+        {territory ?? <ProvinceCommuneFilters route={route} />}
         <AreaFilter areas={data.areas} value={filters.area} onChange={(value) => setFilter("area", value)} name="area" />
         <PeriodFilters filters={filters} years={years} setFilters={setFilters} allowAll />
         <label>Zona local<select value={filters.zona} onChange={(event) => setFilter("zona", event.target.value)}>
           <option value="">Todas las zonas</option>{localZoneOptions(data.zonas).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
         </select></label>
-        <label>Tipo de registro<select name="tipo" value={filters.tipo} onChange={(event) => setFilter("tipo", event.target.value)}>
-          <option value="">Todos los tipos</option>{Object.entries(investmentTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select></label>
+        <InvestmentTypeFilter value={filters.tipo} onChange={(value) => setFilter("tipo", value)} />
         <button type="button" className="ws-button ws-secondary" onClick={() => setFilters(Object.fromEntries([...Object.keys(filters), ...periodKeys, "categoria", "distrito", "provincia"].map((key) => [key, null])))}>Limpiar filtros</button>
       </form>
     </>}

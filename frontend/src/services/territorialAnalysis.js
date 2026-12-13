@@ -19,9 +19,16 @@ export function summarizeRecords(records) {
   });
 }
 
+export function matchesTerritory(record, { comuna, provincia, area, zona, tipo }) {
+  const kind = record.kind ?? ("monto_asignado" in record ? "recursos" : "proyectos");
+  return record.estado !== "Cancelado" && (!tipo || kind === tipo)
+    && (!provincia || record.comunaId.startsWith(provincia))
+    && (!comuna || record.comunaId === comuna)
+    && (!area || String(record.categoria_id) === String(area))
+    && (!zona || localZoneKey(record.zona_id) === String(zona));
+}
+
 export function filterTerritorialRecords(records, filters) {
-  return records.filter((record) => (!filters.comuna || record.comunaId === filters.comuna)
-    && (!filters.area || String(record.categoria_id) === String(filters.area))
-    && (!filters.anio || String(record.anio) === String(filters.anio))
-    && (!filters.zona || localZoneKey(record.zona_id) === String(filters.zona)));
+  return records.filter((record) => matchesTerritory(record, filters)
+    && (!filters.anio || filters.anio === "todos" || String(record.anio) === String(filters.anio)));
 }

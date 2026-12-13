@@ -8,7 +8,8 @@ export function buildDashboardAnalysis(data, filters = {}, regionalRecords = ter
   const scoped = filters.region && filters.region !== "06" ? [] : filterTerritorialRecords(regionalRecords, filters);
   const records = scoped.filter((record) => inPeriod(record, filters));
   const sinFecha = isSubannual(filters) ? scoped.filter((record) => !financialDate(record)).length : 0;
-  const indicator = ["monto", "presupuesto", "registros"].includes(filters.indicador) ? filters.indicador : "monto";
+  const indicator = filters.indicador === "registros" ? "registros"
+    : filters.tipo === "proyectos" || (!filters.tipo && filters.indicador === "presupuesto") ? "presupuesto" : "monto";
   const entries = records.filter((record) => indicator === "registros" || record.kind === (indicator === "monto" ? "recursos" : "proyectos"));
   const groupings = ["area", "comuna", "anual", "zona"];
   const grouping = groupings.includes(filters.vista) ? filters.vista : "area";
