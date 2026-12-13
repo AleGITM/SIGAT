@@ -108,7 +108,7 @@ function ConventionalReports({ route }) {
     {(annual.length > 0 || byArea.length > 0) && <div className="report-charts">
       {annual.length > 0 && <ChartPanel
         title={evolution}
-        description={subannual ? "Cada año incluye solo el mes o trimestre seleccionado." : countAnnual ? "Recursos y proyectos vigentes por año." : "Asignación de recursos y presupuesto de proyectos por año."}
+        description={subannual ? "Cada año incluye solo el período seleccionado." : countAnnual ? "Recursos y proyectos vigentes por año." : "Asignación de recursos y presupuesto de proyectos por año."}
         panelClass="report-chart-panel"
         chartClass="report-chart"
         controls={<>

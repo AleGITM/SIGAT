@@ -28,19 +28,19 @@ const data = {
 };
 
 test("los períodos separan el presupuesto, la asignación y la cobertura de todo el proyecto", () => {
-  for (const [periodicidad, parts] of [["mensual", 12], ["trimestral", 4]]) {
+  for (const [periodicidad, parts] of [["mensual", 12], ["trimestral", 4], ["semestral", 2]]) {
     let monto = 0, presupuesto = 0;
     for (let i = 1; i <= parts; i++) {
-      const filters = { anio: "2027", periodicidad, [parts === 4 ? "trimestre" : "mes"]: String(i) };
+      const filters = { anio: "2027", periodicidad, [parts === 2 ? "semestre" : parts === 4 ? "trimestre" : "mes"]: String(i) };
       const dashboard = buildDashboardAnalysis(data, filters);
       const report = buildReport(data, { ...filters, comparar: "2028" });
       assert.equal(dashboard.totalResource, report.current.monto);
       assert.equal(dashboard.totalProject, report.current.presupuesto);
       monto += report.current.monto;
       presupuesto += report.current.presupuesto;
-      if (i === (parts === 4 ? 1 : 3)) {
-        assert.equal(dashboard.totalResource, 30);
-        assert.equal(report.variation, 1);
+      if (i === (parts === 12 ? 3 : 1)) {
+        assert.equal(dashboard.totalResource, parts === 2 ? 120 : 30);
+        assert.equal(report.variation, parts === 2 ? 7 : 1);
         assert.equal(report.byArea[0].anterior, 15);
         assert.equal(fundingCoverage(projectFundingRows(report.projects, data)[0]), "120 %");
       } else assert.equal(report.projects.length, 0);

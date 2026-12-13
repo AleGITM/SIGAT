@@ -4,16 +4,18 @@ const { periodParams, periodReport, spatialPeriodReport } = require("../services
 const { createApp } = require("../app");
 const { serve } = require("../test-support/http");
 
-test("contrato temporal anual por defecto, meses y trimestres naturales", async (t) => {
+test("contrato temporal anual por defecto, meses y trimestres y semestres naturales", async (t) => {
   const pool = { query: async () => ({ rows: [{ data: [] }] }) };
   const request = await serve(t, createApp({ config: { origins: [], jwtSecret: "test-only-signing-key-at-least-32-bytes" }, pool }));
-  for (const query of ["mes=1", "periodicidad=semanal", "periodicidad=mensual", "periodicidad=mensual&mes=13",
+  for (const query of ["mes=1", "periodicidad=semestral", "periodicidad=semestral&semestre=3", "semestre=1", "periodicidad=semanal", "periodicidad=mensual", "periodicidad=mensual&mes=13",
     "periodicidad=trimestral&trimestre=0", "periodicidad=mensual&mes=1&trimestre=1"]) {
     assert.equal((await request("/api/dashboard?" + query)).status, 400);
   }
   assert.equal((await request("/api/dashboard")).status, 200);
   assert.equal((await request("/api/reportes")).status, 401);
   assert.equal(periodParams({})[0], "2027");
+  assert.deepEqual(periodParams({ periodicidad: "semestral", semestre: "1" }).slice(5, 7), [1, 6]);
+  assert.deepEqual(periodParams({ periodicidad: "semestral", semestre: "2" }).slice(5, 7), [7, 12]);
   for (let i = 1; i <= 4; i++) {
     assert.deepEqual(periodParams({ periodicidad: "trimestral", trimestre: String(i) }).slice(5, 7), [i * 3 - 2, i * 3]);
   }

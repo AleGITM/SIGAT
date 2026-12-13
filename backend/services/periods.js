@@ -1,13 +1,16 @@
 const { HttpError } = require("../middleware/http");
 
-function periodParams({ periodicidad = "anual", anio = "2027", mes, trimestre, comuna, area, zona, tipo, comparar }) {
+function periodParams({ periodicidad = "anual", anio = "2027", mes, trimestre, semestre, comuna, area, zona, tipo, comparar }) {
   if ((periodicidad === "mensual") !== (mes !== undefined)
-    || (periodicidad === "trimestral") !== (trimestre !== undefined)) {
-    throw new HttpError(400, "VALIDATION_ERROR", "Selecciona solo el mes o trimestre correspondiente a la periodicidad.");
+    || (periodicidad === "trimestral") !== (trimestre !== undefined)
+    || (periodicidad === "semestral") !== (semestre !== undefined)) {
+    throw new HttpError(400, "VALIDATION_ERROR", "Selecciona solo el mes, trimestre o semestre correspondiente a la periodicidad.");
   }
-  const first = mes ? Number(mes) : trimestre ? Number(trimestre) * 3 - 2 : null;
+  const width = semestre ? 6 : trimestre ? 3 : 1;
+  const index = semestre ?? trimestre ?? mes;
+  const first = index ? (Number(index) - 1) * width + 1 : null;
   return [anio, comuna ?? null, area ?? null, zona === "sin-zona" ? 0 : zona ?? null,
-    tipo ?? null, first, trimestre ? first + 2 : first, comparar ?? null];
+    tipo ?? null, first, first ? first + width - 1 : null, comparar ?? null];
 }
 
 // Un registro por inversión. La cobertura usa todos los vínculos activos del
