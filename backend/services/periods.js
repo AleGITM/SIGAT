@@ -40,41 +40,21 @@ const scope = `
 const periodSql = scope + `
   SELECT coalesce(jsonb_agg(f ORDER BY tipo,id),'[]') AS data FROM filtradas f`;
 
-// V023 limita el detalle a 100. Clasificamos los puntos de V030 antes de
-// truncar. PostGIS valida la selección y verifica la comuna. Los anillos
-// de cada superficie se evalúan una vez por coordenada, excluyendo huecos.
+// V031 clasifica los identificadores filtrados con las geometrías originales
+// de PostGIS. Las coordenadas de la vista pública solo se usan en la salida.
 const spatialPeriodSql = scope + `,
   territorio AS MATERIALIZED (SELECT sigat_api.medir_superficie($10::jsonb) AS datos),
-  superficies AS (
-    SELECT pos, CASE WHEN g ? 'comuna' THEN
-        (SELECT geometry FROM sigat_api.limites_comunales WHERE "comunaId"=g->>'comuna')
-      WHEN g ? 'distrito' THEN (SELECT geometry FROM sigat_api.distritos_censales_ediciones
-        WHERE codigo=g->>'distrito' AND "anioCensal"=2024)
-      ELSE g END AS geom
-    FROM jsonb_array_elements($10::jsonb) WITH ORDINALITY s(g,pos)
-  ), anillos AS MATERIALIZED (
-    SELECT pos,pieza,n,translate(anillo::text,'[]','()')::polygon AS borde
-    FROM superficies CROSS JOIN LATERAL jsonb_array_elements(
-      CASE geom->>'type' WHEN 'Polygon' THEN jsonb_build_array(geom->'coordinates')
-      ELSE geom->'coordinates' END) WITH ORDINALITY p(poligono,pieza)
-    CROSS JOIN LATERAL jsonb_array_elements(poligono) WITH ORDINALITY a(anillo,n)
-  ), puntos AS MATERIALIZED (
-    SELECT coordenadas,point((coordenadas->>0)::float8,(coordenadas->>1)::float8) AS punto
-    FROM (SELECT DISTINCT coordenadas FROM filtradas WHERE coordenadas IS NOT NULL) c
-  ), coincidencias AS MATERIALIZED (
-    SELECT coordenadas,array_agg(DISTINCT pos) AS indices,
-      sigat_api.identificar_punto(punto[0],punto[1])->'comunas' AS comunas
-    FROM puntos CROSS JOIN anillos WHERE n=1 AND borde @> punto
-      AND NOT EXISTS (SELECT FROM anillos h WHERE h.pos=anillos.pos AND h.pieza=anillos.pieza
-        AND h.n>1 AND h.borde @> punto)
-    GROUP BY coordenadas,punto[0],punto[1]
+  coincidencias AS (
+    SELECT * FROM sigat_api.pertenencia_espacial($10,$11,
+      ARRAY(SELECT id FROM filtradas WHERE tipo='recursos' AND coordenadas IS NOT NULL),
+      ARRAY(SELECT id FROM filtradas WHERE tipo='proyectos' AND coordenadas IS NOT NULL))
   )
   SELECT jsonb_build_object('fuente',datos->'fuente',
     'excluidos',(SELECT count(*) FROM filtradas WHERE NOT "sinFecha" AND coordenadas IS NULL
       AND datos->'comunas' @> jsonb_build_array(jsonb_build_object('cut',"comunaId"))),
     'filas',coalesce((SELECT jsonb_agg(to_jsonb(f)||jsonb_build_object('indices',indices,
-      'compatible',comunas @> jsonb_build_array(jsonb_build_object('cut',"comunaId"))) ORDER BY tipo,id)
-      FROM filtradas f JOIN coincidencias USING (coordenadas)),'[]'),
+      'compatible',compatible) ORDER BY tipo,id)
+      FROM filtradas f JOIN coincidencias USING (tipo,id)),'[]'),
     'comparacion',CASE WHEN $11::boolean THEN sigat_api.comparar_poligonos($10,$2,$3,$1,$4,$5) END
   ) AS data FROM territorio`;
 
@@ -128,7 +108,7 @@ function spatialPeriodReport({ filas, fuente, excluidos, comparacion }, complete
       const { sinFecha, financiamiento, distribucion } = summarize(records);
       return { ...row, sinFecha, financiamiento, areas: distribucion.filter((item) => item.dimension === "area") };
     }
-    return { ...comparacion, conjunto: replace(comparacion.conjunto, valid),
+    return { ...comparacion, conjunto: replace(comparacion.conjunto, valid.filter((r) => r.indices.includes(0))),
       individuales: comparacion.individuales.map((row, i) => replace(row, valid.filter((r) => r.indices.includes(i + 1)))) };
   }
   const registros = valid.filter((r) => !r.sinFecha).slice(0, complete ? valid.length : 100)

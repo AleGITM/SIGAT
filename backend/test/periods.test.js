@@ -23,10 +23,10 @@ test("contrato temporal anual por defecto, meses y trimestres y semestres natura
 
 test("la selección limita asignaciones, conserva cobertura y deduplica la unión antes de truncar", () => {
   const filas = Array.from({ length: 101 }, (_, id) => ({ id, tipo: "recursos", clp: "1", anio: 2027,
-    indices: [1, 2], compatible: true, proyectoId: id < 10 ? 1 : null }));
-  filas.push({ tipo: "proyectos", id: 1, anio: 2027, clp: "100", acumulado: "120", indices: [1], compatible: true },
-    { tipo: "proyectos", id: 2, anio: 2027, clp: "50", acumulado: "30", indices: [1], compatible: true },
-    { sinFecha: true, anio: 2027, indices: [2], compatible: true });
+    indices: [0, 1, 2], compatible: true, proyectoId: id < 10 ? 1 : null }));
+  filas.push({ tipo: "proyectos", id: 1, anio: 2027, clp: "100", acumulado: "120", indices: [0, 1], compatible: true },
+    { tipo: "proyectos", id: 2, anio: 2027, clp: "50", acumulado: "30", indices: [0, 1], compatible: true },
+    { sinFecha: true, anio: 2027, indices: [0, 2], compatible: true });
   const result = spatialPeriodReport({ filas });
   assert.equal(result.cantidad, 103);
   assert.equal(result.registros.length, 100);
@@ -34,8 +34,11 @@ test("la selección limita asignaciones, conserva cobertura y deduplica la unió
   assert.equal(result.sinFecha, 1);
   assert.deepEqual(result.financiamiento, { recursos: 101, proyectos: 2, presupuesto: "150", asignado: "150",
     pendiente: "20", asignadoEnSeleccion: "10", asociadosEnSeleccion: "10", independientes: "91" });
+  // Una arista individual puede quedar sobre el borde de un hueco de la unión.
+  filas.push({ tipo: "recursos", id: 202, anio: 2027, clp: "7", indices: [1], compatible: true });
   const comparison = spatialPeriodReport({ filas, comparacion: { individuales: [{}, {}], conjunto: {} } });
   assert.deepEqual(comparison.conjunto.financiamiento, result.financiamiento);
+  assert.equal(comparison.individuales[0].financiamiento.independientes, "98");
   assert.equal(comparison.individuales[1].financiamiento.presupuesto, "0");
   assert.equal(periodReport(filas, { comparar: "2026" }).comparacion.cantidad, 0);
 });

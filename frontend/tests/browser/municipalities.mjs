@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { access, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -1814,6 +1814,41 @@ async function seedSpatialFunding(site) {
   ]);
 }
 
+test("PostGIS conserva límites, huecos y la unión en cada período y en el detalle de exportación", { timeout: 90000 }, async (t) => {
+  const site = await startBrowserEnvironment(t);
+  const exterior = rectangle(-71, -34.6, -70.98, -34.56);
+  const hole = rectangle(-70.995, -34.59, -70.99, -34.57);
+  const perforated = { ...exterior, coordinates: [...exterior.coordinates, ...hole.coordinates] };
+  const overlap = rectangle(-70.989, -34.59, -70.981, -34.57);
+  const points = [
+    ["Interior", -70.985], ["Sobre borde", -70.98], ["Interior cercano", -70.9800005],
+    ["Exterior cercano", -70.9799995], ["Exterior", -70.978],
+    ["Borde de hueco", -70.99], ["Interior de hueco", -70.993],
+  ];
+  await site.seedVerifiedResources(points.map(([nombre, x]) => ({ nombre, monto: 10, zona: null, coordinates: [x, -34.58] })));
+  const path = "/dashboard/analisis-territorial?anio=2098";
+  const shapes = [perforated, overlap];
+  const annual = await spatialPost(site, path, shapes);
+  assert.deepEqual(annual.registros.map((r) => r.nombre), points.slice(0, 3).map(([name]) => name));
+  const official = [{ comuna: "06301" }, { distrito: "630113" }];
+  const reference = await spatialPost(site, path, official);
+  assert.equal(reference.cantidad, points.length);
+  for (const period of ["anual", "mensual&mes=1", "trimestral&trimestre=1", "semestral&semestre=1"]) {
+    const query = path + "&periodicidad=" + period;
+    for (const suffix of ["", "&provincia=063", "&detalle=completo"]) {
+      const result = await spatialPost(site, query + suffix, shapes);
+      assert.deepEqual(result.registros.map((r) => r.id), annual.registros.map((r) => r.id));
+      assert.deepEqual(result.financiamiento, annual.financiamiento);
+    }
+    const mixed = await spatialPost(site, query + "&provincia=063", official);
+    assert.deepEqual(mixed.financiamiento, reference.financiamiento);
+    const comparison = await spatialPost(site, query.replace("analisis-", "comparacion-") + "&provincia=063", shapes);
+    assert.deepEqual(comparison.conjunto.financiamiento, annual.financiamiento);
+    assert.deepEqual(comparison.individuales.map((row) => row.financiamiento.recursos), [3, 1]);
+  }
+  assert.equal((await spatialPost(site, path + "&provincia=061", shapes)).cantidad, 0);
+});
+
 test("el análisis espacial separa presupuesto, financiamiento externo y recursos independientes", { timeout: 45000 }, async (t) => {
   const site = await startBrowserEnvironment(t);
   await seedSpatialFunding(site);
@@ -2534,6 +2569,7 @@ test("Reportes descarga el distrito oficial y la unión de polígonos del semest
   await seedSpatialFunding(site);
   await site.seedVerifiedResources([{ nombre: "Inversión distrital Ñandú", monto: 19, zona: null },
     ...Array.from({ length: 101 }, (_, i) => ({ nombre: "Recurso territorial " + i, monto: 1, zona: null }))]);
+  await site.seedVerifiedResources([{ nombre: "Exterior cercano", monto: 98001, zona: null, coordinates: [-70.9789995, -34.585] }]);
   const browser = await openChrome(t);
   const path = "/reportes?anio=2098&periodicidad=semestral&semestre=1&provincia=063";
   await navigate(browser, path + "&comuna=06301&distrito=630113&area=2", site.origin);
@@ -2549,10 +2585,22 @@ test("Reportes descarga el distrito oficial y la unión de polígonos del semest
   await browser.evaluate(`sessionStorage.setItem("sigat.temporary-territories.v1", ${JSON.stringify(JSON.stringify(shapes))})`);
   await navigate(browser, path + "&analisis=zona-1,zona-2&compararSuperficies=1", site.origin);
   await browser.waitForText("88,2 %");
-  await downloadReport(t, browser, "PDF");
+  const pdf = await downloadReport(t, browser, "PDF");
+  const text = spawnSync("pdftotext", ["-", "-"], { input: pdf, encoding: "utf8" });
+  if (text.error?.code === "ENOENT") t.diagnostic("Sin pdftotext se comprueba únicamente la descarga del PDF.");
+  else {
+    assert.equal(text.status, 0, text.stderr);
+    assert.match(text.stdout, /Recursos asignados .105./);
+    assert.ok(text.stdout.includes("$281") && text.stdout.includes("$170"));
+    assert.doesNotMatch(text.stdout, /Exterior cercano|Proyecto cancelado/);
+  }
   const union = (await downloadReport(t, browser, "CSV")).toString();
-  assert.equal(union.split("\r\n").length, 109);
+  const rows = union.trim().split("\r\n").slice(1).map((row) => row.split(";"));
+  assert.equal(rows.length, 107);
+  assert.equal(rows.reduce((sum, row) => sum + Number(row[8]), 0), 281);
+  assert.equal(rows.reduce((sum, row) => sum + Number(row[9]), 0), 170);
   assert.equal(union.split("Recurso independiente común").length, 2);
   assert.ok(!union.includes("Proyecto cancelado"));
+  assert.ok(!union.includes("Exterior cercano"));
   assert.deepEqual(browser.exceptions, []);
 });
