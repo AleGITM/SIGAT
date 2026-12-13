@@ -59,7 +59,7 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
         assert.ok(!html.includes('href="/zonas-preview.html"'));
       }
       for (const [path, title, allowed] of [
-        ["/reportes", "Reportes e indicadores", Boolean(role)],
+        ["/reportes", "Reportes e indicadores", true],
         ["/gestion/recursos", "Gestión de recursos", [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role)],
         ["/gestion/proyectos", "Gestión de proyectos", [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role)],
         ["/gestion/solicitudes", "Solicitudes", Boolean(role)],
@@ -82,7 +82,7 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
       assert.equal(menu.includes("Registro y gestión"), [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role));
       assert.equal(menu.includes('href="/gestion/proyectos"'), [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role));
       for (const path of ["zonas", "categorias"]) assert.equal(menu.includes(`href="/gestion/${path}"`), role === ROLES.ADMIN);
-      assert.equal(menu.includes('href="/reportes"'), Boolean(role));
+      assert.equal(menu.includes('href="/reportes"'), true);
       assert.equal(menu.includes('href="/gestion/solicitudes"'), Boolean(role));
       assert.equal(menu.includes("/gestion/historial"), [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role));
       assert.equal(menu.includes("Notificaciones no leídas: 0"), [ROLES.FUNCIONARIO, ROLES.CONSULTOR].includes(role));
@@ -140,7 +140,7 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     assert.equal((login.match(/<button[^>]*class="login-guest"[^>]*>Continuar como invitado<\/button>/g) ?? []).length, 1);
     const checkingSession = await render("/reportes", null, App, true);
     assert.ok(checkingSession.includes("Comprobando sesión"));
-    assert.ok(!checkingSession.includes("Evolución anual"));
+    assert.ok(checkingSession.includes("Reportes e indicadores"));
     assert.ok(!checkingSession.includes('href="/gestion/usuarios"'));
     assert.ok((await render("/zonas?anio=2017", null)).includes("Archivo INE · Censo 2017"));
     const district = await render("/zonas?distrito=630107", null, Zonas);

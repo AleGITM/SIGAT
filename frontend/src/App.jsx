@@ -53,9 +53,7 @@ export default function App() {
         />
         <Route path="zonas-preview.html" element={<LegacyZonas />} />
 
-        <Route element={<ProtectedRoute permission={P.VIEW_REPORTS} />}>
-          <Route path="/reportes" element={<Reportes />} />
-        </Route>
+        <Route path="/reportes" element={<Reportes />} />
         {[
           ["recursos", P.CREATE_RESOURCE, <GestionRecursos />],
           ["proyectos", P.CREATE_PROJECT, <GestionProyectos />],

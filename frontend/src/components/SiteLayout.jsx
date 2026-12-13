@@ -30,7 +30,7 @@ const grupos = (gestionaInversiones) => [
     { ruta: "/", filtros: "dashboard", nombre: "Dashboard", Icono: LayoutDashboard },
     { ruta: "/mapa", filtros: "mapa-regional", nombre: "Mapa territorial", Icono: Map },
     { ruta: "/recursos", filtros: "consulta-recursos", nombre: "Recursos y proyectos", Icono: FolderOpen },
-    { ruta: "/reportes", filtros: "reportes", nombre: "Reportes", Icono: FileBarChart, permiso: P.VIEW_REPORTS },
+    { ruta: "/reportes", filtros: "reportes", nombre: "Reportes", Icono: FileBarChart },
     ...(!gestionaInversiones ? [solicitudes] : []),
   ] },
   { nombre: "Gestión municipal", enlaces: [

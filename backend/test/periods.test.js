@@ -12,7 +12,7 @@ test("contrato temporal anual por defecto, meses y trimestres y semestres natura
     assert.equal((await request("/api/dashboard?" + query)).status, 400);
   }
   assert.equal((await request("/api/dashboard")).status, 200);
-  assert.equal((await request("/api/reportes")).status, 401);
+  assert.equal((await request("/api/reportes")).status, 200);
   assert.equal(periodParams({})[0], "2027");
   assert.deepEqual(periodParams({ periodicidad: "semestral", semestre: "1" }).slice(5, 7), [1, 6]);
   assert.deepEqual(periodParams({ periodicidad: "semestral", semestre: "2" }).slice(5, 7), [7, 12]);

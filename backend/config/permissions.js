@@ -27,6 +27,6 @@ const grants = new Map([
   [ROLES.CONSULTOR, [P.VIEW_PUBLIC, P.VIEW_REPORTS, P.ADVANCED_FILTERS, P.VIEW_REQUESTS, P.REPORT_INCONSISTENCY]],
 ]);
 const isCut = (value) => typeof value === "string" && /^\d{5}$/.test(value);
-const hasPermission = (role, permission) => grants.get(role)?.includes(permission) ?? false;
+const hasPermission = (role, permission) => role == null ? permission === P.VIEW_REPORTS : grants.get(role)?.includes(permission) ?? false;
 
 module.exports = { ROLES, P, isCut, hasPermission };

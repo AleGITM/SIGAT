@@ -5,7 +5,7 @@ import { authService } from "../src/services/authService.js";
 
 const funcionario = { role: ROLES.FUNCIONARIO, comunaId: "06301" };
 test("invitado sin cuenta solo tiene acceso público", () => {
-  for (const permission of Object.values(P)) assert.equal(hasPermission(null, permission), permission === P.VIEW_PUBLIC);
+  for (const permission of Object.values(P)) assert.equal(hasPermission(null, permission), [P.VIEW_PUBLIC, P.VIEW_REPORTS].includes(permission));
 });
 test("administrador accede a todos los permisos", () => {
   for (const permission of Object.values(P)) assert.equal(hasPermission({ role: ROLES.ADMIN }, permission), true);

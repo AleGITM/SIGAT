@@ -23,7 +23,7 @@ export const normalizeComuna = (value) => /^\d{4,5}$/.test(String(value ?? "")) 
 
 // Permiso de interfaz. Para escribir registros se debe usar canAccessRecord con la comuna destino.
 export function hasPermission(user, permission) {
-  if (!user) return permission === P.VIEW_PUBLIC;
+  if (!user) return permission === P.VIEW_PUBLIC || permission === P.VIEW_REPORTS;
   return grants[user.role]?.includes(permission) ?? false;
 }
 

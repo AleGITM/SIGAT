@@ -64,7 +64,7 @@ function businessRoutes({ auth, records }) {
     [identify, authorize({ roles: [ROLES.ADMIN], permission: P.DELETE_RESOURCE })]);
 
   add("get", "/dashboard", "dashboard", { query: v.dashboardQuery });
-  add("get", "/reportes", "reportes", { query: v.reportQuery }, [identify, permission(P.VIEW_REPORTS)]);
+  add("get", "/reportes", "reportes", { query: v.reportQuery });
   return router;
 }
 

@@ -88,8 +88,7 @@ function investmentsRoutes(auth, repo) {
     send(res, periodReport(await repo.readPeriod(periodParams(filters)), filters));
   }
   router.get("/dashboard", validate({ query: contracts.dashboardQuery }), report);
-  router.get("/reportes", identify, authorize({ permission: P.VIEW_REPORTS }), privateResponse,
-    validate({ query: contracts.reportQuery }), report);
+  router.get("/reportes", validate({ query: contracts.reportQuery }), report);
 
   router.get("/inversiones", async (_req,res) => send(res,await repo.readPortfolio()));
   router.get("/inversiones/:kind/:id", validate({ params: {

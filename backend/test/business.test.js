@@ -71,10 +71,11 @@ test("bcrypt, identidad JWT, rol vigente y alcance municipal", async (t) => {
   assert.equal(jwt.decode(token).role, undefined);
   const bearer = { headers: { Authorization: `Bearer ${token}` } };
 
-  await expect(request, "/api/reportes", {}, 401, "AUTH_REQUIRED");
-  await expect(request, "/api/reportes", { headers: { Authorization: "Bearer a.b.c" } }, 401, "INVALID_TOKEN");
+  await expect(request, "/api/reportes", {}, 501);
+  await expect(request, "/api/cancelaciones", {}, 401, "AUTH_REQUIRED");
+  await expect(request, "/api/cancelaciones", { headers: { Authorization: "Bearer a.b.c" } }, 401, "INVALID_TOKEN");
   const expired = jwt.sign({}, config.jwtSecret, { issuer: "sigat-api", audience: "sigat", subject: "7", expiresIn: -1 });
-  await expect(request, "/api/reportes", { headers: { Authorization: `Bearer ${expired}` } }, 401, "INVALID_TOKEN");
+  await expect(request, "/api/cancelaciones", { headers: { Authorization: `Bearer ${expired}` } }, 401, "INVALID_TOKEN");
   await expect(request, "/api/reportes", bearer, 501);
   await expect(request, "/api/usuarios", bearer, 403);
   await expect(request, "/api/cancelaciones", bearer, 501);
