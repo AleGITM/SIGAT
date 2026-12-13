@@ -2485,9 +2485,15 @@ async function downloadReport(t, browser, format) {
     const file = (await readdir(directory)).find((name) => name.endsWith("." + format.toLowerCase()));
     if (!file) return false;
     const content = await readFile(join(directory, file));
+    // Chrome puede reservar el nombre de destino antes de completar la escritura.
+    if (!content.length) return false;
+    if (format === "CSV") {
+      assert.equal(content.toString("utf8")[0], "\uFEFF");
+      if (!content.toString("utf8").endsWith("\r\n")) return false;
+    }
     if (format === "PDF") {
       assert.equal(content.subarray(0, 5).toString(), "%PDF-");
-      assert.match(content.toString("latin1"), /%%EOF/);
+      if (!content.toString("latin1").includes("%%EOF")) return false;
     }
     return content;
   }, "No se descargó el " + format);
@@ -2513,6 +2519,9 @@ test("Reportes permite descargar información regional pública con los cuatro p
       assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
     }
     await downloadReport(t, browser, "PDF");
+    const csv = await downloadReport(t, browser, "CSV");
+    assert.equal(csv.toString().split("\r\n").length, 3);
+    assert.match(csv.toString(), /"Rancagua";.*;2027;"2027-01-15";1000;;;;;/);
     await setField(browser, "select[name=semestre]", "2");
     await browser.waitForText("No hay inversiones para S2 de 2027");
     assert.equal(await browser.evaluate('document.querySelectorAll(".report-exports button:enabled").length'), 0);
@@ -2531,6 +2540,9 @@ test("Reportes descarga el distrito oficial y la unión de polígonos del semest
   await browser.waitForText("Inversión distrital Ñandú");
   await browser.waitForText("Se muestran hasta 100 registros");
   await downloadReport(t, browser, "PDF");
+  const district = (await downloadReport(t, browser, "CSV")).toString();
+  assert.ok(district.includes("Inversión distrital Ñandú"));
+  assert.ok(district.includes("Recurso territorial 100"));
   const shapes = { nextId: 3, zones: [westernFunding, easternFunding].map((geometry, index) => ({
     id: "zona-" + (index + 1), nombre: index ? "Oriente" : "Poniente", geometry,
   })) };
@@ -2538,5 +2550,9 @@ test("Reportes descarga el distrito oficial y la unión de polígonos del semest
   await navigate(browser, path + "&analisis=zona-1,zona-2&compararSuperficies=1", site.origin);
   await browser.waitForText("88,2 %");
   await downloadReport(t, browser, "PDF");
+  const union = (await downloadReport(t, browser, "CSV")).toString();
+  assert.equal(union.split("\r\n").length, 109);
+  assert.equal(union.split("Recurso independiente común").length, 2);
+  assert.ok(!union.includes("Proyecto cancelado"));
   assert.deepEqual(browser.exceptions, []);
 });

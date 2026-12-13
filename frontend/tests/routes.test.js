@@ -118,6 +118,7 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
         assert.ok(reports.includes("Detalle anual"));
         assert.equal((reports.match(/class="report-chart-panel"/g) ?? []).length, 2);
         assert.ok(reports.includes("PDF</button>"));
+        assert.ok(reports.includes("CSV</button>"));
         assert.ok(!reports.includes("Exportación PDF y CSV no disponible"));
         assert.ok(!reports.includes("Sección preparada"));
       }

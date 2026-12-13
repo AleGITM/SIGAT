@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildReport } from "../src/services/reporting.js";
 import { exportReport } from "../src/services/reportExport.js";
+import { reportCsv } from "../src/services/reportCsv.js";
 import { reportPdf } from "../src/services/reportPdf.js";
 
 const base = { anio: 2027, comunaId: "06301", categoria_id: 2, estado: "Activo", creadoPor: "privado" };
@@ -40,4 +41,28 @@ test("el PDF pagina detalles extensos y rechaza un conjunto espacial incompleto"
   assert.match(doc.output(), /^%PDF-/);
   const result = { financiamiento: { recursos: 105, proyectos: 0, presupuesto: "0", independientes: "4200", asociadosEnSeleccion: "0" } };
   assert.throws(() => exportReport(data, filters, null, { zones: [], result, detail: { registros: [] } }), /Actualiza/);
+});
+
+test("CSV compatible con Excel conserva acentos, columnas monetarias y cobertura numérica", () => {
+  const csv = reportCsv(model);
+  assert.equal(csv[0], "\uFEFF");
+  const [header, resource, project, end] = csv.split("\r\n");
+  assert.equal(header.split(";").length, 14);
+  assert.ok(resource.includes('"Árboles; Ñandú";"Recurso";"Colchagua";"San Fernando";"Educación";2027;"2027-06-30";40;;;;;'));
+  assert.ok(project.includes(';"2027-01-01";;100;120;0;120;'));
+  assert.equal(end, "");
+  const historical = { ...filters, periodicidad: "anual", anio: "2026" };
+  const old = reportCsv(exportReport(data, historical, buildReport(data, historical)));
+  assert.ok(old.includes(';2026;"";5;'));
+});
+
+test("CSV neutraliza fórmulas, comillas y controles sin perder precisión en los CLP", () => {
+  for (const prefix of ["=", "+", "-", "@", "  =", "\t@", "\r\n=", "\uFEFF+", "＝"]) {
+    const csv = reportCsv({ rows: [{ ...model.rows[0], nombre: prefix + 'texto";otra', monto: 9007199254740993n }] });
+    const lines = csv.split("\r\n");
+    assert.equal(lines.length, 3);
+    assert.ok(lines[1].startsWith("1;\"'"));
+    assert.ok(lines[1].includes('texto"";otra"'));
+    assert.ok(lines[1].includes(";9007199254740993;"));
+  }
 });
