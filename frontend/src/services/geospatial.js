@@ -3,7 +3,7 @@ import { api } from "./api.js";
 
 function filteredPath(path, filters) {
   const params = new URLSearchParams();
-  for (const key of ["comuna", "area", "anio", "zona", "tipo", ...periodKeys]) {
+  for (const key of ["comuna", "area", "anio", "zona", "tipo", "provincia", "detalle", ...periodKeys]) {
     if (filters[key]) params.set(key, filters[key]);
   }
   return params.size ? `${path}?${params}` : path;

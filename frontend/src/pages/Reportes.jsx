@@ -7,11 +7,14 @@ import SpatialWorkspace from "../components/territory/SpatialWorkspace";
 import ChartPanel from "../components/charts/ChartPanel";
 import InvestmentChart, { ChartTypeSelect } from "../components/charts/InvestmentChart";
 import "../components/charts/InvestmentCharts.css";
-import { Download } from "lucide-react";
+import ReportExports from "../components/workspace/ReportExports";
+import { provinces } from "../services/reportExport";
+import useDistricts from "../hooks/useDistricts";
+import { officialSurfaceId } from "../services/officialSurfaces";
 import { localZoneOptions, unassignedZoneScope } from "../services/localZones";
 import { usePortfolio } from "../context/portfolioState";
 import useRouteFilters from "../hooks/useRouteFilters";
-import { communeOptions } from "../services/territorialOptions";
+import { communeOptions, districtOptions } from "../services/territorialOptions";
 import TerritorialSelect from "../components/territory/TerritorialSelect";
 import { buildReport, reportYears } from "../services/reporting";
 import { DataTable, FilteredEmpty, ModuleHeader } from "../components/workspace/Workspace";
@@ -28,18 +31,55 @@ const amountSeries = [
 ];
 const positiveMoney = (value) => value > 0 ? money.format(value) : null;
 
-export default function Reportes() {
-  const route = useRouteFilters("reportes", defaults);
-  const { state } = useLocation();
-  return route.params.has("analisis")
-    ? <SpatialWorkspace title="Reportes e indicadores" route={route} mapOrigin={state?.mapOrigin} />
-    : <ConventionalReports route={route} />;
+function ReportTerritory({ route, districtData }) {
+  const { params, setFilters, setFilter } = route;
+  const province = params.get("provincia") ?? "";
+  const commune = params.get("comuna") ?? "";
+  const { districts, status, retry } = districtData;
+  return <>
+    <label>Provincia<select name="provincia" value={province}
+      onChange={(e) => setFilters({ provincia: e.target.value, comuna: null, distrito: null })}>
+      <option value="">Toda la región</option>
+      {provinces.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+    </select></label>
+    <TerritorialSelect name="comuna" label="Comuna" emptyLabel="Todas las comunas"
+      options={communeOptions.filter((c) => c.value.startsWith(province))}
+      value={commune} onChange={(value) => setFilters({ comuna: value, distrito: null })} />
+    {commune && !params.has("analisis") && <TerritorialSelect name="distrito" label="Distrito censal 2024" emptyLabel="Todos los distritos"
+      disabled={status !== "ready"} options={districtOptions(districts)} value={params.get("distrito") ?? ""}
+      onChange={(value) => setFilter("distrito", value)} />}
+    {commune && status === "error" && <button type="button" className="ws-button ws-secondary" onClick={retry}>Reintentar distritos</button>}
+  </>;
 }
 
-function ConventionalReports({ route }) {
+export default function Reportes() {
+  const route = useRouteFilters("reportes", defaults);
+  const { params } = route;
+  const { state } = useLocation();
+  const spatial = params.has("analisis");
+  const districtData = useDistricts(spatial ? null : params.get("comuna"), "2024", true);
+  const territory = <ReportTerritory route={route} districtData={districtData} />;
+  const code = params.get("distrito");
+  if (!spatial && !code) return <ConventionalReports route={route} territory={territory} />;
+  const district = districtData.districts.find((row) => row.codigo === code);
+  if (!spatial && !district) return <section className="sigat-workspace">
+    <ModuleHeader title="Reportes e indicadores" />
+    <div className="ws-filters">{territory}</div>
+    <p role="status">{districtData.status === "loading" ? "Cargando distrito censal…" : "Distrito no disponible."}</p>
+    <button type="button" className="ws-button ws-secondary" onClick={() => route.setFilter("distrito", null)}>Quitar distrito</button>
+  </section>;
+  const official = { distrito: code };
+  return <SpatialWorkspace title="Reportes e indicadores" route={route} mapOrigin={state?.mapOrigin}
+    district={!spatial && { id: officialSurfaceId(official), official, nombre: district.nombre + " · " + code }}
+    territory={territory}
+    renderExports={(selection) => <ReportExports filters={selection.filters} spatial={selection} />} />;
+}
+
+function ConventionalReports({ route, territory }) {
   const data = usePortfolio();
   const { params, setFilter, clearFilters } = route;
-  const filters = { ...readPeriod(params), comuna: params.get("comuna") ?? "", area: params.get("area") ?? "", zona: params.get("zona") ?? "" };
+  const filters = { ...readPeriod(params), provincia: params.get("provincia") ?? "", tipo: params.get("tipo") ?? "",
+    comuna: params.get("comuna") ?? "", area: params.get("area") ?? "", zona: params.get("zona") ?? "" };
   const availableYears = reportYears(data, filters);
   const anios = reportYears(data);
   const hasRecords = anios.length > 0;
@@ -80,12 +120,13 @@ function ConventionalReports({ route }) {
   const areaChart = params.get("graficoArea") ?? "barras";
   return <section className="sigat-workspace sigat-reports">
     <ModuleHeader eyebrow="Consulta regional" title="Reportes e indicadores" description="Consulta asignaciones y presupuestos por comuna, área y período. Todos los montos se expresan en CLP.">
-      <button className="ws-button ws-secondary" type="button" disabled aria-describedby="report-export-note"><Download size={15} aria-hidden="true" />PDF</button>
-      <button className="ws-button ws-secondary" type="button" disabled aria-describedby="report-export-note"><Download size={15} aria-hidden="true" />CSV</button>
+      <ReportExports filters={filters} report={report} />
     </ModuleHeader>
     {hasRecords && <form className="ws-filters" aria-label="Filtros de reportes" onSubmit={(event) => event.preventDefault()}>
-      <TerritorialSelect name="comuna" label="Comuna" emptyLabel="Todas las comunas" options={communeOptions}
-        value={filters.comuna ?? ""} onChange={(value) => setFilter("comuna", value)} />
+      {territory}
+      <label>Tipo de inversión<select name="tipo" value={filters.tipo} onChange={(e) => setFilter("tipo", e.target.value)}>
+        <option value="">Todos los tipos</option><option value="recursos">Recursos</option><option value="proyectos">Proyectos</option>
+      </select></label>
       <AreaFilter areas={data.areas} value={params.get("area") ?? ""} onChange={(value) => setFilter("area", value)} />
       <label>Zona local<select value={filters.zona} onChange={(event) => setFilter("zona", event.target.value)}><option value="">Todas las zonas</option>{localZoneOptions(data.zonas).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
       <PeriodFilters filters={filters} years={anios} setFilters={route.setFilters} />
@@ -139,6 +180,5 @@ function ConventionalReports({ route }) {
     {byArea.length > 0 && <section className="ws-section"><h2>{comparar ? "Detalle de comparación por área" : "Detalle de asignación por área"}</h2><DataTable rows={byArea}
       caption={comparar ? "Montos por área y período de comparación" : `Montos por área en ${period}`} columns={areaColumns} /></section>}
     <ProjectFundingTable projects={report.projects} data={data} />
-    <p id="report-export-note" className="ws-note">Exportación PDF y CSV no disponible.</p>
   </section>;
 }

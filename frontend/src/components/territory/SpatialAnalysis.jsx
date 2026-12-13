@@ -4,7 +4,7 @@ import { geospatial } from "../../services/geospatial";
 import SpatialComparison from "./SpatialComparison";
 import SpatialInvestmentSummary from "./SpatialInvestmentSummary";
 
-function SpatialQuery({ request, zones, comparing, areas, localZones, renderChart, onResult, children }) {
+function SpatialQuery({ request, zones, comparing, areas, localZones, renderChart, onResult, renderActions, children }) {
   const [attempt, setAttempt] = useState(0);
   const [cancelled, setCancelled] = useState(false);
   const [query, setQuery] = useState(null);
@@ -36,13 +36,16 @@ function SpatialQuery({ request, zones, comparing, areas, localZones, renderChar
   </div>;
   if (!current) return <div><p role="status">Analizando inversiones en PostGIS…</p>
     <button type="button" className="ws-button ws-secondary" onClick={() => setCancelled(true)}>Cancelar consulta</button></div>;
-  if (comparing) return <SpatialComparison data={current.data} zones={zones} areas={areas} />;
-  return <SpatialInvestmentSummary areas={areas} localZones={localZones} renderChart={renderChart} data={current.data}>
-    {children?.(current.data)}
-  </SpatialInvestmentSummary>;
+  return <>
+    {renderActions?.(current.data, comparing)}
+    {comparing ? <SpatialComparison data={current.data} zones={zones} areas={areas} />
+      : <SpatialInvestmentSummary areas={areas} localZones={localZones} renderChart={renderChart} data={current.data}>
+        {children?.(current.data)}
+      </SpatialInvestmentSummary>}
+  </>;
 }
 
-export default function SpatialAnalysis({ zones, filters = {}, comparison, onModeChange, areas, localZones, renderChart, onResult, children }) {
+export default function SpatialAnalysis({ zones, filters = {}, comparison, onModeChange, areas, localZones, renderChart, onResult, renderActions, children }) {
   if (!zones.length) return <p className="ws-empty" role="status">La selección ya no está disponible en esta pestaña. Vuelve al mapa para seleccionar superficies temporales.</p>;
   const request = JSON.stringify({ geometries: zones.map(spatialSurface), filters });
   const comparing = Boolean(comparison && zones.length > 1);
@@ -51,7 +54,7 @@ export default function SpatialAnalysis({ zones, filters = {}, comparison, onMod
       <button type="button" className="ws-button ws-secondary" aria-pressed={!comparing} onClick={() => onModeChange(false)}>Análisis conjunto</button>
       <button type="button" className="ws-button ws-secondary" aria-pressed={comparing} onClick={() => onModeChange(true)}>Comparar polígonos</button>
     </div>}
-    <SpatialQuery key={JSON.stringify([request, comparing])} {...{ request, zones, comparing, areas, localZones, renderChart, onResult }}>
+    <SpatialQuery key={JSON.stringify([request, comparing])} {...{ request, zones, comparing, areas, localZones, renderChart, onResult, renderActions }}>
       {children}
     </SpatialQuery>
   </>;

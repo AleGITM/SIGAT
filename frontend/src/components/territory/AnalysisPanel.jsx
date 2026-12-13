@@ -38,6 +38,7 @@ export default function AnalysisPanel({ user, data, zones, selection, missingZon
   const current = loaded?.detail === detail ? loaded : null;
   const selectionIds = selection.map((zone) => zone.id);
   const filterLabels = [
+    filters.provincia && "Provincia " + filters.provincia,
     filters.comuna && communeName(filters.comuna),
     filters.area && data.areas.find((area) => String(area.id) === filters.area)?.nombre,
     filters.anio && periodLabel(filters),

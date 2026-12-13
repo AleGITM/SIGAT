@@ -1,6 +1,6 @@
 const { HttpError } = require("../middleware/http");
 
-function periodParams({ periodicidad = "anual", anio = "2027", mes, trimestre, semestre, comuna, area, zona, tipo, comparar }) {
+function periodParams({ periodicidad = "anual", anio = "2027", mes, trimestre, semestre, comuna, area, zona, tipo, comparar, provincia }) {
   if ((periodicidad === "mensual") !== (mes !== undefined)
     || (periodicidad === "trimestral") !== (trimestre !== undefined)
     || (periodicidad === "semestral") !== (semestre !== undefined)) {
@@ -10,7 +10,7 @@ function periodParams({ periodicidad = "anual", anio = "2027", mes, trimestre, s
   const index = semestre ?? trimestre ?? mes;
   const first = index ? (Number(index) - 1) * width + 1 : null;
   return [anio, comuna ?? null, area ?? null, zona === "sin-zona" ? 0 : zona ?? null,
-    tipo ?? null, first, first ? first + width - 1 : null, comparar ?? null];
+    tipo ?? null, first, first ? first + width - 1 : null, comparar ?? null, provincia ?? null];
 }
 
 // Un registro por inversión. La cobertura usa todos los vínculos activos del
@@ -30,7 +30,8 @@ const scope = `
     FROM sigat_api.proyectos p WHERE p.estado<>'Cancelado'
   ), filtradas AS (
     SELECT *, ($6::int IS NOT NULL AND fecha IS NULL) AS "sinFecha"
-    FROM inversiones WHERE anio IN ($1::int,$8::int)
+    FROM inversiones WHERE ($1::int IS NULL OR anio IN ($1::int,$8::int))
+      AND ($9::text IS NULL OR left("comunaId",3)=$9)
       AND ($2::text IS NULL OR "comunaId"=$2) AND ($3::bigint IS NULL OR "areaId"=$3)
       AND ($4::bigint IS NULL OR coalesce(zona_id,0)=$4) AND ($5::text IS NULL OR tipo=$5)
       AND ($6::int IS NULL OR fecha IS NULL OR extract(month FROM fecha) BETWEEN $6 AND $7::int)
@@ -43,14 +44,14 @@ const periodSql = scope + `
 // truncar. PostGIS valida la selección y verifica la comuna. Los anillos
 // de cada superficie se evalúan una vez por coordenada, excluyendo huecos.
 const spatialPeriodSql = scope + `,
-  territorio AS MATERIALIZED (SELECT sigat_api.medir_superficie($9::jsonb) AS datos),
+  territorio AS MATERIALIZED (SELECT sigat_api.medir_superficie($10::jsonb) AS datos),
   superficies AS (
     SELECT pos, CASE WHEN g ? 'comuna' THEN
         (SELECT geometry FROM sigat_api.limites_comunales WHERE "comunaId"=g->>'comuna')
       WHEN g ? 'distrito' THEN (SELECT geometry FROM sigat_api.distritos_censales_ediciones
         WHERE codigo=g->>'distrito' AND "anioCensal"=2024)
       ELSE g END AS geom
-    FROM jsonb_array_elements($9::jsonb) WITH ORDINALITY s(g,pos)
+    FROM jsonb_array_elements($10::jsonb) WITH ORDINALITY s(g,pos)
   ), anillos AS MATERIALIZED (
     SELECT pos,pieza,n,translate(anillo::text,'[]','()')::polygon AS borde
     FROM superficies CROSS JOIN LATERAL jsonb_array_elements(
@@ -74,7 +75,7 @@ const spatialPeriodSql = scope + `,
     'filas',coalesce((SELECT jsonb_agg(to_jsonb(f)||jsonb_build_object('indices',indices,
       'compatible',comunas @> jsonb_build_array(jsonb_build_object('cut',"comunaId"))) ORDER BY tipo,id)
       FROM filtradas f JOIN coincidencias USING (coordenadas)),'[]'),
-    'comparacion',CASE WHEN $10::boolean THEN sigat_api.comparar_poligonos($9,$2,$3,$1,$4,$5) END
+    'comparacion',CASE WHEN $11::boolean THEN sigat_api.comparar_poligonos($10,$2,$3,$1,$4,$5) END
   ) AS data FROM territorio`;
 
 function summarize(rows) {
@@ -120,7 +121,7 @@ function periodReport(rows, { anio = "2027", comparar }) {
   return { ...year(anio), ...(comparar && comparar !== anio && { comparacion: year(comparar) }) };
 }
 
-function spatialPeriodReport({ filas, fuente, excluidos, comparacion }) {
+function spatialPeriodReport({ filas, fuente, excluidos, comparacion }, complete = false) {
   const valid = filas.filter((r) => r.compatible);
   if (comparacion) {
     function replace(row, records) {
@@ -130,7 +131,7 @@ function spatialPeriodReport({ filas, fuente, excluidos, comparacion }) {
     return { ...comparacion, conjunto: replace(comparacion.conjunto, valid),
       individuales: comparacion.individuales.map((row, i) => replace(row, valid.filter((r) => r.indices.includes(i + 1)))) };
   }
-  const registros = valid.filter((r) => !r.sinFecha).slice(0, 100)
+  const registros = valid.filter((r) => !r.sinFecha).slice(0, complete ? valid.length : 100)
     .map(({ tipo, id, nombre, comunaId, areaId, anio, clp, coordenadas }) => ({ tipo, id, nombre, comunaId, areaId, anio, clp, coordenadas }));
   return { ...summarize(valid), fuente, excluidos, registros,
     inconsistencias: filas.filter((r) => !r.compatible && !r.sinFecha).length };

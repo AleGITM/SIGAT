@@ -30,6 +30,7 @@ test("la selección limita asignaciones, conserva cobertura y deduplica la unió
   const result = spatialPeriodReport({ filas });
   assert.equal(result.cantidad, 103);
   assert.equal(result.registros.length, 100);
+  assert.equal(spatialPeriodReport({ filas }, true).registros.length, 103);
   assert.equal(result.sinFecha, 1);
   assert.deepEqual(result.financiamiento, { recursos: 101, proyectos: 2, presupuesto: "150", asignado: "150",
     pendiente: "20", asignadoEnSeleccion: "10", asociadosEnSeleccion: "10", independientes: "91" });

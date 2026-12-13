@@ -23,6 +23,8 @@ export function readSpatialFilters(params, map = false) {
   const filters = Object.fromEntries(spatialFilters.map((key) => [
     key, params.get(map && key === "zona" ? "zonaLocal" : key) ?? (key === "area" ? params.get("categoria") : null) ?? "",
   ]));
+  const province = params.get(map ? "provinciaAnalisis" : "provincia");
+  if (province) filters.provincia = province;
   return params.has("periodicidad") ? { ...filters, ...readPeriod(params, true) } : filters;
 }
 
@@ -35,6 +37,8 @@ export function spatialMapParams(params, selection, filters) {
     if (filters[key]) next.set(name, filters[key]);
     else next.delete(name);
   }
+  if (filters.provincia) next.set("provinciaAnalisis", filters.provincia);
+  else next.delete("provinciaAnalisis");
   next.delete("categoria");
   return next;
 }

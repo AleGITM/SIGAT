@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { access, mkdtemp, readFile, rm } from "node:fs/promises";
+import { access, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { before } from "node:test";
@@ -587,7 +587,7 @@ test("un total fuera del rango entero de JavaScript se muestra igual en consulta
     if (path.startsWith("/reportes")) {
       await browser.waitForText("Detalle de comparación por área");
       assert.equal(await browser.evaluate(`Boolean(document.querySelector('.report-charts .area-legend'))`), false);
-      assert.equal(await browser.evaluate(`Boolean(document.querySelector('[aria-label="Montos por área y año de comparación"] .lucide-trees'))`), true);
+      assert.equal(await browser.evaluate(`Boolean(document.querySelector('[aria-label="Montos por área y período de comparación"] .lucide-trees'))`), true);
     }
   }
 });
@@ -2470,5 +2470,73 @@ test("Chrome filtra períodos, compara el mismo mes y conserva los filtros en la
   await change("periodicidad", "anual");
   await browser.waitForText("Financiamiento por proyecto");
   assert.deepEqual(await query(), { anio: "2098", comuna: "06301", area: "2" });
+  assert.deepEqual(browser.exceptions, []);
+});
+
+async function downloadReport(t, browser, format) {
+  const directory = await mkdtemp(join(tmpdir(), "sigat-download-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  await browser.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: directory });
+  await waitFor(() => browser.evaluate('Boolean(document.querySelector(".report-exports button:enabled"))'), "Exportación no disponible");
+  await clickText(browser, ".report-exports button", format);
+  return waitFor(async () => {
+    const error = await browser.evaluate('document.querySelector(".report-exports [role=alert]")?.innerText');
+    assert.ok(!error, error);
+    const file = (await readdir(directory)).find((name) => name.endsWith("." + format.toLowerCase()));
+    if (!file) return false;
+    const content = await readFile(join(directory, file));
+    if (format === "PDF") {
+      assert.equal(content.subarray(0, 5).toString(), "%PDF-");
+      assert.match(content.toString("latin1"), /%%EOF/);
+    }
+    return content;
+  }, "No se descargó el " + format);
+}
+
+test("Reportes permite descargar información regional pública con los cuatro perfiles", { timeout: 110000 }, async (t) => {
+  const site = await startBrowserEnvironment(t);
+  await seedSpatialFunding(site);
+  for (const account of [null, "funcionario", "consultor", "admin"]) {
+    const browser = await openChrome(t);
+    const path = "/reportes?provincia=061&anio=2027&periodicidad=semestral&semestre=1&area=2&tipo=recursos";
+    if (account) await logIn(browser, account, path, site);
+    else await navigate(browser, path, site.origin);
+    await browser.waitForText("S1 de 2027");
+    const result = await browser.evaluate('fetch("/api/reportes" + location.search).then(r=>r.json()).then(r=>r.data)', true);
+    assert.equal(result.monto, "1000");
+    assert.equal(result.cantidad, 1);
+    assert.ok(await browser.evaluate('Boolean(document.querySelector(\'a[href^="/reportes"]\'))'));
+    assert.equal(await browser.evaluate('document.querySelector(".report-indicators dd").innerText'), "$1.000");
+    await waitFor(() => browser.evaluate('Boolean(document.querySelector(".report-chart canvas"))'), "Falta el gráfico");
+    if (account === "funcionario") {
+      await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+      assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
+    }
+    await downloadReport(t, browser, "PDF");
+    await setField(browser, "select[name=semestre]", "2");
+    await browser.waitForText("No hay inversiones para S2 de 2027");
+    assert.equal(await browser.evaluate('document.querySelectorAll(".report-exports button:enabled").length'), 0);
+    assert.deepEqual(browser.exceptions, []);
+  }
+});
+
+test("Reportes descarga el distrito oficial y la unión de polígonos del semestre", { timeout: 75000 }, async (t) => {
+  const site = await startBrowserEnvironment(t);
+  await seedSpatialFunding(site);
+  await site.seedVerifiedResources([{ nombre: "Inversión distrital Ñandú", monto: 19, zona: null },
+    ...Array.from({ length: 101 }, (_, i) => ({ nombre: "Recurso territorial " + i, monto: 1, zona: null }))]);
+  const browser = await openChrome(t);
+  const path = "/reportes?anio=2098&periodicidad=semestral&semestre=1&provincia=063";
+  await navigate(browser, path + "&comuna=06301&distrito=630113&area=2", site.origin);
+  await browser.waitForText("Inversión distrital Ñandú");
+  await browser.waitForText("Se muestran hasta 100 registros");
+  await downloadReport(t, browser, "PDF");
+  const shapes = { nextId: 3, zones: [westernFunding, easternFunding].map((geometry, index) => ({
+    id: "zona-" + (index + 1), nombre: index ? "Oriente" : "Poniente", geometry,
+  })) };
+  await browser.evaluate(`sessionStorage.setItem("sigat.temporary-territories.v1", ${JSON.stringify(JSON.stringify(shapes))})`);
+  await navigate(browser, path + "&analisis=zona-1,zona-2&compararSuperficies=1", site.origin);
+  await browser.waitForText("88,2 %");
+  await downloadReport(t, browser, "PDF");
   assert.deepEqual(browser.exceptions, []);
 });

@@ -3,7 +3,9 @@ import { financialDate, inPeriod, isSubannual } from "./periods.js";
 import { localZoneKey } from "./localZones.js";
 import { compactClp, sumClp } from "../utils/clp.js";
 
-const isReportRecord = (record, { comuna, area, zona }) => record.estado !== "Cancelado"
+const isReportRecord = (record, { comuna, provincia, area, zona, tipo }) => record.estado !== "Cancelado"
+  && (!provincia || record.comunaId.startsWith(provincia))
+  && (!tipo || tipo === ("monto_asignado" in record ? "recursos" : "proyectos"))
   && (!comuna || record.comunaId === comuna) && (!area || String(record.categoria_id) === String(area))
   && (!zona || localZoneKey(record.zona_id) === String(zona));
 
@@ -23,7 +25,7 @@ export function buildReport(data, filters = {}) {
   const compareYear = String(comparar) === String(anio) ? "" : comparar;
   const years = [...new Set([...resources, ...projects].map((record) => record.anio)
     .concat(Number(anio), Number(compareYear)).filter(Boolean))].sort((a, b) => a - b);
-  const sqlTotals = !isSubannual(filters) && !comuna && !area && !zona && data.totalesAnuales
+  const sqlTotals = !isSubannual(filters) && !comuna && !filters.provincia && !filters.tipo && !area && !zona && data.totalesAnuales
     ? new Map(data.totalesAnuales.map((row) => [Number(row.grupo), row])) : null;
   const annual = years.map((year) => {
     const totals = sqlTotals?.get(year);
@@ -44,6 +46,7 @@ export function buildReport(data, filters = {}) {
     .filter((row) => String(row.anio) === String(year) && !financialDate(row)).length : 0;
   return {
     sinFecha: countUndated(anio), sinFechaComparacion: countUndated(compareYear),
+    resources: selectedResources.filter((row) => String(row.anio) === String(anio)),
     projects: selectedProjects.filter((row) => String(row.anio) === String(anio)),
     annual, current, previous, byArea,
     variation: current?.recursos > 0 && previous?.monto > 0

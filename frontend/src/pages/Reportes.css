@@ -17,3 +17,10 @@
   .report-indicators dl:last-child { border-bottom: 0; }
   .report-chart-panel { padding: 16px; }
 }
+.report-exports { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; align-items: center; }
+.report-exports [role="alert"] { color: #913421; max-width: 32ch; font-size: 14px; }
+.report-export-slot, .ws-heading-actions:has(.report-exports) { margin-left: auto; }
+@media (max-width: 600px) {
+  .report-export-slot, .report-exports { width: 100%; }
+  .report-exports > button { flex: 1; }
+}

@@ -1,5 +1,6 @@
 import { periodKeys, readPeriod, periodLabel } from "../../services/periods";
 import PeriodFilters from "../workspace/PeriodFilters";
+import { createPortal } from "react-dom";
 import TerritorialSelect from "./TerritorialSelect";
 import { communeOptions } from "../../services/territorialOptions";
 import { useState } from "react";
@@ -42,15 +43,16 @@ function SpatialChart({ title, dimension, metric, rows, colors, table }) {
   </ChartPanel>;
 }
 
-export default function SpatialWorkspace({ title, route, showReports, mapOrigin }) {
+export default function SpatialWorkspace({ title, route, showReports, mapOrigin, renderExports, district, territory }) {
   const { params, setFilters } = route;
+  const [slot, setSlot] = useState(null);
   const data = usePortfolio();
   const setFilter = (key, value) => setFilters({ [key]: value, ...(key === "area" && { categoria: null }) });
   const { zones } = useAnalysisZones();
-  const selection = params.get("analisis");
+  const selection = district?.id ?? params.get("analisis");
   const comparison = params.get("compararSuperficies") === "1";
   const { layers, refresh } = useSavedPolygons(savedSelection(selection));
-  const { selected, missing } = resolveSpatialZones([...zones, ...layers.rows], selection);
+  const { selected, missing } = resolveSpatialZones(district ? [district] : [...zones, ...layers.rows], selection);
   const filters = readSpatialFilters(params);
   // Desde el mapa se respeta la selección original de todos los años.
   if (!params.has("anio") && (mapOrigin || params.get("origen") === "mapa") && !filters.periodicidad) filters.anio = "";
@@ -67,24 +69,25 @@ export default function SpatialWorkspace({ title, route, showReports, mapOrigin 
 
   return <section className="sigat-workspace sigat-dashboard" aria-label="Análisis de inversiones por superficie">
     <ModuleHeader eyebrow="Selección territorial temporal" title={title}>
-      <Link className="ws-button ws-secondary" to={`/mapa?${mapParams}`}>Volver al mapa</Link>
+      {!district && <Link className="ws-button ws-secondary" to={`/mapa?${mapParams}`}>Volver al mapa</Link>}
       {showReports && <Link className="ws-button ws-secondary" to={`/reportes?${reportParams}`} state={{ mapOrigin }}>Consultar en Reportes</Link>}
-      <button className="ws-button ws-secondary" type="button" onClick={() => setFilters({ analisis: null, compararSuperficies: null })}>Quitar selección territorial</button>
+      {!district && <button className="ws-button ws-secondary" type="button" onClick={() => setFilters({ analisis: null, compararSuperficies: null })}>Quitar selección territorial</button>}
+      {renderExports && <div ref={setSlot} className="report-export-slot" />}
     </ModuleHeader>
     {selected.length > 0 && <>
-      <p className="ws-note">{selected.map((item) => item.nombre).join(" · ")}</p>
+      <p className="ws-note">{!territory && filters.provincia && `Provincia ${filters.provincia} · `}{selected.map((item) => item.nombre).join(" · ")}</p>
       <form className="ws-filters dashboard-filters" aria-label="Filtros de inversión espacial" onSubmit={(event) => event.preventDefault()}>
-        <TerritorialSelect name="comuna" label="Comuna" emptyLabel="Todas las comunas" options={communeOptions}
-          value={filters.comuna} onChange={(value) => setFilter("comuna", value)} />
+        {territory ?? <TerritorialSelect name="comuna" label="Comuna" emptyLabel="Todas las comunas" options={communeOptions.filter((c) => !filters.provincia || c.value.startsWith(filters.provincia))}
+          value={filters.comuna} onChange={(value) => setFilter("comuna", value)} />}
         <AreaFilter areas={data.areas} value={filters.area} onChange={(value) => setFilter("area", value)} name="area" />
         <PeriodFilters filters={filters} years={years} setFilters={setFilters} allowAll />
         <label>Zona local<select value={filters.zona} onChange={(event) => setFilter("zona", event.target.value)}>
           <option value="">Todas las zonas</option>{localZoneOptions(data.zonas).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
         </select></label>
-        <label>Tipo de registro<select value={filters.tipo} onChange={(event) => setFilter("tipo", event.target.value)}>
+        <label>Tipo de registro<select name="tipo" value={filters.tipo} onChange={(event) => setFilter("tipo", event.target.value)}>
           <option value="">Todos los tipos</option>{Object.entries(investmentTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></label>
-        <button type="button" className="ws-button ws-secondary" onClick={() => setFilters(Object.fromEntries([...Object.keys(filters), ...periodKeys, "categoria"].map((key) => [key, null])))}>Limpiar filtros</button>
+        <button type="button" className="ws-button ws-secondary" onClick={() => setFilters(Object.fromEntries([...Object.keys(filters), ...periodKeys, "categoria", "distrito", "provincia"].map((key) => [key, null])))}>Limpiar filtros</button>
       </form>
     </>}
     {layers.loading && layers.rows.length === 0 ? <p role="status">Cargando polígonos guardados…</p>
@@ -93,6 +96,8 @@ export default function SpatialWorkspace({ title, route, showReports, mapOrigin 
       {selected.length > 0 && <button type="button" className="ws-button ws-secondary"
         onClick={() => setFilter("analisis", selected.map((zone) => zone.id).join(","))}>Confirmar selección restante</button>}</p>
       : <SpatialAnalysis zones={selected} filters={filters} comparison={comparison}
+        renderActions={slot && renderExports ? (result, comparing) => createPortal(
+          renderExports({ result, comparing, zones: selected, filters }), slot) : undefined}
         onModeChange={(enabled) => setFilter("compararSuperficies", enabled ? "1" : null)} areas={data.areas} localZones={data.zonas} renderChart={(options) => <SpatialChart {...options} title={options.title + " · " + periodLabel(filters)} />}>
       {(result) => <>
         {result.cantidad > result.registros.length && <p className="ws-note">Se muestran hasta {result.registros.length} registros. Los totales incluyen todas las coincidencias.</p>}

@@ -357,7 +357,7 @@ export default function MapaTerritorial() {
           savedLoading={saved.layers.loading && saved.layers.rows.length === 0} locked={editingSaved}
           onSave={user ? (record) => setAction({ type: "save", record }) : undefined}
           onComparison={(enabled) => setFilter("compararSuperficies", enabled ? "1" : null)} missingZones={missingZones} filters={spatialFilters} onResult={markFinancialResult} focusZone={selectedZone}
-          onClearFilters={() => setFilters({ comuna: null, area: null, categoria: null, anio: null, zonaLocal: null, tipo: null, periodicidad: null, mes: null, trimestre: null, semestre: null })}
+          onClearFilters={() => setFilters({ comuna: null, area: null, categoria: null, anio: null, zonaLocal: null, tipo: null, periodicidad: null, mes: null, trimestre: null, semestre: null, provinciaAnalisis: null })}
           onChangeSelection={(ids) => setFilter("analisis", ids.join(",") || "-")} onSelect={frameZone} onRemove={removeZone} onLocateRecord={(record, fromKeyboard) => locate(getRecordPoint(record), record, fromKeyboard)} /> : <>
           <div className="municipality-picker">
             <TerritorialSelect label="Municipalidad" name="municipio" inputRef={pickerRef}

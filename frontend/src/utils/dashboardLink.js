@@ -1,7 +1,8 @@
 import { periodKeys } from "../services/periods.js";
 
-export function dashboardLink({ comuna, area, anio, zona, tipo, zoneId, comparison, ...period } = {}) {
+export function dashboardLink({ comuna, provincia, area, anio, zona, tipo, zoneId, comparison, ...period } = {}) {
   const params = new URLSearchParams();
+  if (provincia) params.set("provincia", provincia);
   if (comuna) params.set("comuna", comuna);
   if (area) params.set("area", area);
   if (anio) params.set("anio", anio);

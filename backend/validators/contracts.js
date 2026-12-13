@@ -27,6 +27,7 @@ const subareaParams = { ...officialId, subareaId: r((value) => /^[a-z0-9-]{1,80}
 const commonQuery = { comuna: o(isCut), area: o(positive), anio: o(year) };
 const periodQuery = { ...commonQuery, zona: o(zoneFilter), periodicidad: o(oneOf("anual", "mensual", "trimestral", "semestral")),
   mes: o(numeric(integer(1, 12))), trimestre: o(numeric(integer(1, 4))), semestre: o(numeric(integer(1, 2))) };
+const reportFilters = { ...periodQuery, provincia: o(oneOf("061", "062", "063")), tipo: o(oneOf("recursos", "proyectos")) };
 const list = { ...commonQuery, buscar: o(text(160)), prioridad: o(priority) };
 const resourceQuery = { ...list, zona: o(zoneFilter), estado: o(oneOf("Activo", "Cancelado")) };
 const projectQuery = { ...list, estado: o(projectStatus) };
@@ -77,6 +78,6 @@ module.exports = {
     indicador: o(oneOf("monto", "presupuesto", "registros")), vista: o(oneOf("area", "comuna", "anual", "zona")),
   },
   spatialFilters: { ...commonQuery, zona: o(zoneFilter), tipo: o(oneOf("recursos", "proyectos")) },
-  spatialPeriodQuery: { ...periodQuery, tipo: o(oneOf("recursos", "proyectos")) },
-  reportQuery: { ...periodQuery, comparar: o(year) },
+  spatialPeriodQuery: reportFilters,
+  reportQuery: { ...reportFilters, comparar: o(year) },
 };
