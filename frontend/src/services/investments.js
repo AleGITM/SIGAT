@@ -32,6 +32,8 @@ const patch = (path, body) => api(path, { method: "PATCH", body });
 export const investments = {
   areas: (signal) => api("/areas", { signal }),
   portfolio: (signal) => api("/inversiones?geometria=false", { signal }),
+  proposedLocation: (kind, id, signal) => api(`/inversiones/${kind}/${id}/ubicacion`, { signal }),
+  verifyLocation: (kind, id, version, fuente) => patch(`/inversiones/${kind}/${id}/ubicacion`, { version, fuente }),
   requests: (signal) => api("/solicitudes", { signal }),
   users: (signal) => api("/usuarios", { signal }),
   createRecord: (kind, body, key) => api(`/${kind}`, { method: "POST", body, headers: { "Idempotency-Key": key } }),

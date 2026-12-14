@@ -12,6 +12,7 @@ import RecordEditor from "./RecordEditor";
 import RecordHistoryLink from "./RecordHistoryLink";
 import { ManageProjectFunding } from "./ProjectFunding";
 import RecordDetails from "./RecordDetails";
+import LocationVerification from "./LocationVerification";
 import { localZoneLabel } from "../../services/localZones";
 import { RecordFilters, RecordPagination } from "./RecordQueryControls";
 import { recordListing } from "./recordListing";
@@ -76,6 +77,8 @@ export default function ListadoGestion({ kind, records, areas, zonas, user, mess
     </>}
     {detail && <Dialog onClose={close} title="Detalle del registro">
       <RecordDetails item={detail} kind={kind} areas={areas} zonas={zonas} />
+      {user?.role === ROLES.ADMIN && detail.estado !== "Cancelado" && !detail.ubicacion &&
+        <LocationVerification key={`${kind}-${detail.id}-${detail.version}`} kind={kind} item={detail} blocked={editBlockReason?.(detail)} />}
       {renderStatus?.(detail)}
       {!isResource && detail.estado !== "Cancelado" && canAccessRecord(user, P.EDIT_PROJECT, detail)
         && hasPermission(user, P.EDIT_RESOURCE) && <ManageProjectFunding key={detail.id} project={detail} onSave={(body) => onFundingChange(detail, body)} />}

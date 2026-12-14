@@ -93,6 +93,7 @@ export default function PortfolioProvider({ children }) {
     ...portfolio.data, ...(catalogOnly && { areas: catalog.data }), ...privateView,
     catalogOnly, portfolioLoading: current.loading, portfolioError: current.error, portfolioAwaitingSync: current.awaitingSync,
     refreshPortfolio: current.refresh, refreshRequests,
+    verifyLocation: mutate(investments.verifyLocation, true, false),
     createRecord: mutate(investments.createRecord, true, false),
     createFundedProject: mutate(investments.createFundedProject, true, false),
     editProjectFunding: mutate(investments.editProjectFunding, true, false),

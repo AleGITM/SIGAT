@@ -34,6 +34,51 @@ const pool = {
   },
 };
 
+test("solo el administrador puede leer y confirmar el punto almacenado, con versión y fuente", async (t) => {
+  const jti = require("node:crypto").randomUUID();
+  const token = jwt.sign({}, config.jwtSecret, { issuer: "sigat-api", audience: "sigat", subject: "7", jwtid: jti, expiresIn: 120 });
+  let role = "funcionario";
+  const users = { findById: async (id) => ({ id, role, estado: "Activa", comunaId: "06301" }) };
+  const calls = [];
+  let failure;
+  const db = { async query(sql, args) {
+    calls.push([sql, args]);
+    if (failure) throw Object.assign(new Error(), { code: failure });
+    return { rows: [{ data: null }] };
+  } };
+  const request = await serve(t, createApp({ config, users, pool: db }));
+  const path = "/api/inversiones/recursos/1/ubicacion";
+  const body = { version: 2, fuente: "https://geoportal.cl/" };
+  const get = { headers: { Authorization: `Bearer ${token}` } };
+  const patch = json("PATCH", body, token);
+  await expect(request, path, {}, 401);
+  await expect(request, path, json("PATCH", body), 401);
+  for (role of ["funcionario", "consultor"]) {
+    await expect(request, path, get, 403);
+    await expect(request, path, patch, 403);
+  }
+  role = "administrador";
+  for (const input of [{ version: 2 }, { fuente: body.fuente }, { ...body, version: 0 },
+    { ...body, fuente: "file:///local" }, { ...body, comunaId: "06301" }, { ...body, latitud: -34 }]) {
+    await expect(request, path, json("PATCH", input, token), 400);
+  }
+  assert.equal(calls.length, 0);
+  for (const action of [get, patch]) {
+    const response = await request(path, action);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    await response.json();
+  }
+  assert.match(calls[0][0], /sigat_api\.ubicacion_propuesta/);
+  assert.deepEqual(calls[0][1], [jti, "recursos", "1"]);
+  assert.match(calls[1][0], /sigat_api\.verificar_ubicacion/);
+  assert.deepEqual(calls[1][1], [jti, "recursos", "1", 2, body.fuente]);
+  failure = "SG412";
+  await expect(request, path, patch, 409, "STALE_RECORD");
+  failure = "SG413";
+  await expect(request, path, patch, 409, "NO_PENDING_LOCATION");
+});
+
 test("las rutas retiradas devuelven 404 y no ocultan operaciones de negocio", async (t) => {
   const request = await serve(t, createApp({ config, pool }));
   for (const path of ["/municipalidades/06301/registros", "/usuarios/1", "/areas/1/subareas",

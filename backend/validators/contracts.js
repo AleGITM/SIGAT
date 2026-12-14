@@ -34,9 +34,12 @@ function location(value) {
     || Object.keys(value).some((key) => !["tipo", "latitud", "longitud", "fuente"].includes(key))
     || value.tipo !== "propuesta" || !Number.isFinite(value.latitud) || Math.abs(value.latitud) > 90
     || !Number.isFinite(value.longitud) || Math.abs(value.longitud) > 180) return false;
-  if (value.fuente == null) return true;
-  if (typeof value.fuente !== "string" || value.fuente.length > 2048 || /\s/.test(value.fuente)) return false;
-  try { return ["http:", "https:"].includes(new URL(value.fuente).protocol) && /^https?:\/\//.test(value.fuente); }
+  return value.fuente == null || locationSource(value.fuente);
+}
+
+function locationSource(value) {
+  if (typeof value !== "string" || value.length > 2048 || /\s/.test(value)) return false;
+  try { return ["http:", "https:"].includes(new URL(value).protocol) && /^https?:\/\//.test(value); }
   catch { return false; }
 }
 
@@ -52,6 +55,7 @@ const record = {
 };
 
 module.exports = {
+  verifyLocation: { version: r(integer(1)), fuente: r(locationSource) },
   financialDate,
   financialDateChange: o(optionalDate),
   locationChange: o((value) => value === null || location(value)),

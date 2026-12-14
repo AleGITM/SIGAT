@@ -108,9 +108,19 @@ function investmentsRoutes(auth, repo) {
     const body = await gzip(JSON.stringify({ status: "OK", data }), { level: 1 });
     res.type("json").set("Content-Encoding", "gzip").send(body);
   });
-  router.get("/inversiones/:kind/:id", validate({ params: {
-    kind: required(oneOf(...kinds)), id: required(numeric(integer(1))),
-  } }), async (req, res) => {
+  const investmentParams = { kind: required(oneOf(...kinds)), id: required(numeric(integer(1))) };
+  const locationPath = "/inversiones/:kind/:id/ubicacion";
+  router.get(locationPath, identify, admin, privateResponse, validate({ params: investmentParams }), async (req, res) => {
+    const { kind, id } = req.input.params;
+    send(res, await repo.proposedLocation(req.sessionId, kind, id));
+  });
+  router.patch(locationPath, identify, admin, privateResponse,
+    validate({ params: investmentParams, body: contracts.verifyLocation }), async (req, res) => {
+      const { kind, id } = req.input.params;
+      await repo.verifyLocation(req.sessionId, kind, id, req.input.body);
+      send(res, null);
+    });
+  router.get("/inversiones/:kind/:id", validate({ params: investmentParams }), async (req, res) => {
     const { kind, id } = req.input.params;
     const record = await repo.readPublicInvestment(kind, id);
     if (!record) throw new HttpError(404, "RECORD_NOT_FOUND", "La inversión vigente ya no está disponible");

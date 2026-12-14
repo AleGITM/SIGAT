@@ -11,6 +11,7 @@ const errors = {
   SG421: [422, "FUNDING_CONTEXT_MISMATCH", "El recurso y el proyecto deben compartir comuna, área y año"],
   SG410: [409, "OPERATION_KEY_CONFLICT", "La clave de esta operación ya fue usada con otros datos"],
   SG503: [503, "GEO_UNAVAILABLE", "La cartografía comunal vigente no está disponible"],
+  SG413: [409, "NO_PENDING_LOCATION", "No hay una ubicación pendiente de verificación"],
   SG412: [409, "STALE_RECORD", "El registro cambió. Revisa su estado antes de continuar"],
   "23505": [409, "DUPLICATE_REQUEST", "Ya existe una operación sobre este registro"],
   "23503": [422, "INVALID_REFERENCE", "Revisa la comuna, el área, la subárea o la zona seleccionada"],
@@ -76,6 +77,10 @@ function createInvestmentsRepository(pool) {
     readPublicInvestment: (kind, id) => call(kind === "recursos"
       ? "SELECT (SELECT to_jsonb(r) FROM sigat_api.recursos r WHERE r.id=$1 AND r.estado='Activo') AS data"
       : "SELECT (SELECT to_jsonb(p) FROM sigat_api.proyectos p WHERE p.id=$1 AND p.estado<>'Cancelado') AS data", [id]),
+    proposedLocation: (session, kind, id) => call(
+      "SELECT sigat_api.ubicacion_propuesta($1,$2,$3) AS data", [session,kind,id]),
+    verifyLocation: (session, kind, id, { version, fuente }) => query(
+      "SELECT sigat_api.verificar_ubicacion($1,$2,$3,$4,$5)", [session,kind,id,version,fuente]),
     readPeriod: (args) => call(periodSql, args),
     readPortfolio: (includeGeometry = true) => call(`SELECT jsonb_build_object(
       'revisionCartera', ${portfolioRevisionSql},

@@ -404,6 +404,30 @@ class Suite:
         """)
         assert membership.splitlines() == [f"{rid}|{{0,1,2}}" for rid in ids[:2]], membership
         print("OK V031 pertenencia, límites, huecos y superposición")
+        # El punto pendiente de la prueba de superposición sigue siendo privado.
+        pending = ids[-1]
+        self.execute(f"SELECT sigat_api.ubicacion_propuesta('{consultor}','recursos',{pending});",
+                     expected="42501")
+        self.execute(f"SELECT sigat_api.verificar_ubicacion('{consultor}','recursos',{pending},2,NULL);",
+                     expected="42501")
+        # Usar el interior oficial de la comuna. El polígono de la prueba anterior
+        # no necesariamente está en la comuna declarada. No conservar cambios.
+        result = self.execute(f"""
+            BEGIN;
+            UPDATE sigat.recursos r SET ubicacion_geom=ST_PointOnSurface(c.geom)
+              FROM sigat.comunas_geoespaciales c WHERE c.cut=r.comuna_cut AND r.id={pending};
+            SET LOCAL ROLE sigat_app;
+            SELECT ubicacion IS NULL FROM sigat_api.recursos WHERE id={pending};
+            SELECT sigat_api.verificar_ubicacion('{admin}','recursos',{pending},
+                (sigat_api.ubicacion_propuesta('{admin}','recursos',{pending})->>'version')::bigint,
+                'https://geoportal.cl/');
+            SELECT ubicacion->>'verificada' FROM sigat_api.recursos WHERE id={pending};
+            SELECT count(*) FROM sigat_api.pertenencia_espacial(
+                '[{{"comuna":"06301"}}]'::jsonb,false,ARRAY[{pending}]::bigint[],ARRAY[]::bigint[]);
+            ROLLBACK;
+        """, role=None)
+        assert result.split() == ["t", "true", "1"], result
+        print("OK V033 privacidad, verificación administrativa e inclusión espacial")
         self.execute("""
             SELECT * FROM sigat_api.resumen(NULL,NULL,NULL,NULL,'area',
             '{"type":"Polygon","coordinates":[[[-71.2,-34.6],[-71,-34.4],[-71.2,-34.4],[-71,-34.6],[-71.2,-34.6]]]}');
