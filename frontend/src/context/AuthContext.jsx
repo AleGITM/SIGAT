@@ -82,9 +82,12 @@ export default function AuthProvider({ children }) {
     window.addEventListener("online", onFocus);
     window.addEventListener("offline", onOffline);
     document.addEventListener("visibilitychange", onVisibility);
-    void refresh();
+    // StrictMode desmonta el primer efecto antes de iniciar la lectura.
+    let mounted = true;
+    queueMicrotask(() => { if (mounted) void refresh(); });
     const interval = window.setInterval(onVisibility, 30_000);
     return () => {
+      mounted = false;
       read.current?.abort();
       clearTimeout(timer.current);
       sessionSignals.removeEventListener("expired", expired);

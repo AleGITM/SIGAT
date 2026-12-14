@@ -31,12 +31,15 @@ function usePolygonRead(scope, query, revision) {
   useEffect(() => {
     if (!key) return;
     const controller = new AbortController();
-    savedPolygons.list(query, controller.signal).then((rows) => {
-      if (!controller.signal.aborted) setResult({ key, revision, rows });
-    }).catch((error) => {
-      if (!controller.signal.aborted) setResult((previous) => ({
-        key, revision, rows: previous?.key === key ? previous.rows : empty, error: error.message,
-      }));
+    queueMicrotask(() => {
+      if (controller.signal.aborted) return;
+      savedPolygons.list(query, controller.signal).then((rows) => {
+        if (!controller.signal.aborted) setResult({ key, revision, rows });
+      }).catch((error) => {
+        if (!controller.signal.aborted) setResult((previous) => ({
+          key, revision, rows: previous?.key === key ? previous.rows : empty, error: error.message,
+        }));
+      });
     });
     return () => controller.abort();
   }, [key, query, revision]);

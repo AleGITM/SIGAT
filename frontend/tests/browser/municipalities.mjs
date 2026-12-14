@@ -544,7 +544,7 @@ test("un alta guardada se distingue de una recarga fallida y reintenta solo la l
   })) await setField(browser, `dialog [name="${field}"]`, value);
   await clickText(browser, "dialog button", "Guardar registro");
   await browser.waitForText("Confirma el alta");
-  await browser.intercept("/api/inversiones");
+  await browser.intercept("/api/inversiones?geometria=false");
   await clickText(browser, "dialog button", "Confirmar alta");
   await browser.fail("/api/inversiones");
   await browser.waitForText("Registro guardado.");
@@ -902,6 +902,9 @@ test("el panel del mapa intercambia exploración, análisis y mediciones sin per
 test("la leyenda del mapa identifica las áreas de las inversiones con puntos verificados", { timeout: 45_000 }, async (t) => {
   const browser = await openChrome(t);
   const portfolio = await (await fetch(new URL("/api/inversiones", origin))).json();
+  const light = await (await fetch(new URL("/api/inversiones?geometria=false", origin))).json();
+  assert.ok(portfolio.data.zonas.some((zone) => zone.geometry));
+  assert.deepEqual(light.data, { ...portfolio.data, zonas: portfolio.data.zonas.map(({ geometry, ...zone }) => zone) });
   const verified = portfolio.data.recursos.find((item) => item.nombre === records.local);
   const unverified = portfolio.data.recursos.find((item) => item.nombre === records.outside);
   const point = { type: "Point", coordinates: [-70.984, -34.582], fuente: "https://fixtures.invalid/ubicacion" };
@@ -909,7 +912,7 @@ test("la leyenda del mapa identifica las áreas de las inversiones con puntos ve
   unverified.ubicacion = { ...point, verificada: false };
   unverified.categoria_id = 3;
   async function openWithPortfolio(path) {
-    await browser.intercept("/api/inversiones");
+    await browser.intercept("/api/inversiones?geometria=false");
     await navigate(browser, path);
     const { requestId } = await browser.take("/api/inversiones");
     await browser.send("Fetch.fulfillRequest", {
@@ -920,6 +923,18 @@ test("la leyenda del mapa identifica las áreas de las inversiones con puntos ve
   }
   const categories = () => browser.evaluate('[...document.querySelectorAll(".regional-map-panel .area-legend li")].map(li => li.innerText)');
   await openWithPortfolio("/mapa?modo=analizar");
+  await waitFor(() => browser.evaluate(`Boolean(document.querySelector('.regional-leaflet-map path[fill-opacity="0.45"]'))`),
+    "Falta el marcador de inversión");
+  assert.equal(await browser.evaluate(`(async () => {
+    const point = document.querySelector('.regional-leaflet-map path[fill-opacity="0.45"]');
+    let changes = 0;
+    const observer = new MutationObserver((rows) => { changes += rows.length; });
+    observer.observe(point, { attributes: true, attributeFilter: ["fill", "fill-opacity"] });
+    document.querySelectorAll(".map-layer-options input")[3].click();
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    observer.disconnect();
+    return point.isConnected ? changes : -1;
+  })()`, true), 0, "Alternar edificios no debe repintar las inversiones");
   await waitFor(async () => (await categories()).length > 0, "La leyenda de los puntos verificados no apareció");
   assert.deepEqual(await categories(), ["Áreas verdes y espacios públicos"]);
 

@@ -1,5 +1,5 @@
 import { AreaLabel } from "../areas/AreaIdentity";
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Circle, CircleMarker, GeoJSON, MapContainer, Marker, TileLayer, Tooltip, useMap } from "react-leaflet";
 import L from "leaflet";
 import { getMunicipalBuildingPoint, regionBounds } from "../../data/territory";
@@ -36,6 +36,17 @@ function municipalityIcon(municipality) {
   icons.set(key, icon);
   return icon;
 }
+
+// Evita que Leaflet vuelva a posicionar y pintar cada punto al alternar otras capas.
+const InvestmentMarkers = memo(function InvestmentMarkers({ records, areas }) {
+  return records.map(({ record, point }) => {
+    const area = areas.get(record.categoria_id);
+    return <CircleMarker key={record.key} pmIgnore snapIgnore center={[point[1], point[0]]} radius={5}
+      pathOptions={{ color: "#536774", fillColor: area?.color ?? "#176b69", fillOpacity: 0.45 }}>
+      <Tooltip>{record.nombre}</Tooltip>
+    </CircleMarker>;
+  });
+});
 
 function Boundaries({ data, selectedId, onSelect, interactive }) {
   const ref = useRef(null);
@@ -133,7 +144,7 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
     ? (officialGeometry ? { ...target, type: "polygon", geometry: officialGeometry } : null)
     : target, [officialGeometry, target]);
   const [focusedRecord] = locatedRecords;
-  const areaById = new Map(areas.map((area) => [area.id, area]));
+  const areaById = useMemo(() => new Map(areas.map((area) => [area.id, area])), [areas]);
   const showAreas = layers.investments && layers.surfaces && financialResult;
   const coloredZones = new Set(showAreas ? analysisZones
     .filter((_, i) => areaIds(financialResult, i).some((id) => areaById.has(id)))
@@ -155,10 +166,7 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
         return point && <Marker key={municipality.id} position={[point[1], point[0]]} icon={municipalityIcon(municipality)} title={municipality.municipalidad} alt={municipality.municipalidad} keyboard riseOnHover pmIgnore snapIgnore eventHandlers={{ click: () => { onSelect(municipality.id); } }}><Tooltip>{municipality.municipalidad}</Tooltip></Marker>;
       })}
       {layers.investments && mode === "explorar" && focusedRecord && <CircleMarker pmIgnore snapIgnore center={[focusedRecord.point[1], focusedRecord.point[0]]} radius={9} pathOptions={{ color: "#17324d", fillColor: areaById.get(focusedRecord.record.categoria_id)?.color ?? "#176b69", fillOpacity: 1 }}><Tooltip permanent>Ubicación del registro: {focusedRecord.record.nombre} · <AreaLabel area={areaById.get(focusedRecord.record.categoria_id)} /></Tooltip></CircleMarker>}
-      {layers.investments && mode === "analizar" && locatedRecords.map(({ record, point }) => {
-        const area = areaById.get(record.categoria_id);
-        return <CircleMarker key={record.key} pmIgnore snapIgnore center={[point[1], point[0]]} radius={5} pathOptions={{ color: "#536774", fillColor: area?.color ?? "#176b69", fillOpacity: 0.45 }}><Tooltip>{record.nombre}</Tooltip></CircleMarker>;
-      })}
+      {layers.investments && mode === "analizar" && <InvestmentMarkers records={locatedRecords} areas={areaById} />}
       {mode === "analizar" && zones.filter(({ official }) => official).map((zone) => {
         const geometry = geometryFor(zone.official);
         if (!geometry) return null;

@@ -61,6 +61,14 @@ test("solicitudes y lecturas sobreviven al reinicio de Express con PostgreSQL", 
     return cookie.split(";")[0];
   }
   const { data: portfolio } = await call("/inversiones");
+  const compact = await fetch(base + "/inversiones?geometria=false", { headers: { "Accept-Encoding": "gzip" } });
+  assert.equal(compact.headers.get("content-encoding"), "gzip");
+  assert.deepEqual((await compact.json()).data, {
+    ...portfolio, zonas: portfolio.zonas.map(({ geometry, ...zone }) => zone),
+  });
+  const plain = await fetch(base + "/inversiones", { headers: { "Accept-Encoding": "gzip;q=0, identity" } });
+  assert.equal(plain.headers.get("content-encoding"), null);
+  assert.deepEqual((await plain.json()).data, portfolio);
   const { rows: areas } = await pool.query("SELECT * FROM sigat_api.areas ORDER BY orden");
   assert.deepEqual(portfolio.areas.map(({ subareas, ...area }) => {
     assert.ok(subareas.length > 0);

@@ -1,4 +1,6 @@
 const express = require("express");
+const { promisify } = require("node:util");
+const gzip = promisify(require("node:zlib").gzip);
 const { authenticate, authorize, municipalScope } = require("../middleware/auth");
 const { HttpError, send } = require("../middleware/http");
 const { fields, validate, required, optional, text, integer, numeric, oneOf } = require("../validators/request");
@@ -99,7 +101,13 @@ function investmentsRoutes(auth, repo) {
   router.get("/dashboard", validate({ query: contracts.dashboardQuery }), report);
   router.get("/reportes", validate({ query: contracts.reportQuery }), report);
 
-  router.get("/inversiones", async (_req,res) => send(res,await repo.readPortfolio()));
+  router.get("/inversiones", validate({ query: { geometria: optional(oneOf("true", "false")) } }), async (req, res) => {
+    const data = await repo.readPortfolio(req.input.query.geometria !== "false");
+    res.vary("Accept-Encoding");
+    if (!req.get("Accept-Encoding") || !req.acceptsEncodings("gzip")) return send(res, data);
+    const body = await gzip(JSON.stringify({ status: "OK", data }), { level: 1 });
+    res.type("json").set("Content-Encoding", "gzip").send(body);
+  });
   router.get("/inversiones/:kind/:id", validate({ params: {
     kind: required(oneOf(...kinds)), id: required(numeric(integer(1))),
   } }), async (req, res) => {

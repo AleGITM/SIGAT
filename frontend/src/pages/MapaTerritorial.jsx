@@ -119,11 +119,18 @@ export default function MapaTerritorial() {
   const selectedTarget = target?.scope === scope ? target : districtTarget ?? linkedTarget;
   const activeTarget = selectedTarget?.record && !matchesClassification(selectedTarget.record, classification)
     ? null : selectedTarget;
-  const records = territorialRecords(data, { includeCancelled: mode === "explorar" });
-  const locatedRecords = mode === "analizar" ? records.filter((record) => matchesClassification(record, classification)).flatMap((record) => {
-    const point = getRecordPoint(record);
-    return point ? [{ record, point }] : [];
-  }) : activeTarget?.record ? [{ record: activeTarget.record, point: activeTarget.point }] : [];
+  const { recursos, proyectos } = data;
+  const records = useMemo(() => territorialRecords({ recursos, proyectos }, { includeCancelled: mode === "explorar" }),
+    [recursos, proyectos, mode]);
+  const { area, subarea } = classification;
+  const locatedRecords = useMemo(() => {
+    if (mode !== "analizar") return activeTarget?.record ? [{ record: activeTarget.record, point: activeTarget.point }] : [];
+    return records.flatMap((record) => {
+      if (!matchesClassification(record, { area, subarea })) return [];
+      const point = getRecordPoint(record);
+      return point ? [{ record, point }] : [];
+    });
+  }, [mode, records, area, subarea, activeTarget]);
   const markerAreas = new Set(locatedRecords.map(({ record }) => record.categoria_id));
   const areasOnMap = data.areas.filter((area) => markerAreas.has(area.id));
   const visible = municipalities.filter((item) => normalizeText(`${item.nombre} ${item.municipalidad} ${item.id} ${(item.aliases ?? []).join(" ")}`).includes(normalizeText(params.get("buscar"))) && (!params.get("provincia") || item.provincia === params.get("provincia")));

@@ -1,3 +1,4 @@
+import { memo, useMemo } from "react";
 import { ProjectFundingTable } from "../components/registros/ProjectFunding";
 import PeriodFilters, { MissingDates } from "../components/workspace/PeriodFilters";
 import { readAnalysisFilters } from "../services/analysisStore";
@@ -51,7 +52,8 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
   const filters = { ...readAnalysisFilters(params, params.get("origen") === "mapa"),
     indicador: params.get("indicador"), vista: params.get("vista"), region: params.get("region") };
   const province = provinces.find(([code]) => code === filters.provincia)?.[1];
-  const regionalRecords = territorialRecords(data);
+  const { recursos, proyectos } = data;
+  const regionalRecords = useMemo(() => territorialRecords({ recursos, proyectos }), [recursos, proyectos]);
   const territorial = filters.comuna ? regionalRecords.filter((item) => item.comunaId === filters.comuna) : regionalRecords;
   const analysis = buildDashboardAnalysis(data, filters, regionalRecords);
   const chart = params.get("grafico") ?? "barras";
@@ -114,15 +116,8 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
         <DataTable caption="Detalle del indicador por agrupación" rows={groups} columns={[{ label: periodGroup ? "Período" : temporal ? "Año" : "Agrupación", render: (item) => analysis.grouping === "area" ? <AreaLabel areas={data.areas} id={item.id} /> : periodGroup ? period : item.nombre }, { label: indicatorTitles[analysis.indicator], render: (item) => formatValue(item.value) }]} />
       </ChartPanel>}
       <ProjectFundingTable projects={analysis.projects} data={data} />
-      <section className="ws-section"><h2>Registros de la selección</h2><DataTable rows={analysis.records} caption="Recursos y proyectos del análisis" columns={[
-        { label: "Registro", render: (item) => <><strong>{item.nombre}</strong><small>{item.descripcion}</small></> },
-        { label: "Tipo", render: (item) => item.kind === "recursos" ? "Recurso" : "Proyecto" },
-        { label: "Comuna", render: (item) => communeName(item.comunaId) },
-        { label: "Área", render: (item) => <AreaLabel areas={data.areas} id={item.categoria_id} subareaId={item.subareaId} /> },
-        { label: "Período", render: (item) => periodLabel(filters, item.anio) },
-        { label: "Estado", render: (item) => <Badge value={item.estado} /> },
-        { label: "Monto", render: (item) => item.monto > 0 ? money.format(item.monto) : null },
-      ]} /></section>
+      <SelectionTable records={analysis.records} areas={data.areas} periodicidad={filters.periodicidad}
+        mes={filters.mes} trimestre={filters.trimestre} semestre={filters.semestre} />
       <p className="dash-footnote">Cálculos sobre los registros vigentes de SIGAT.</p>
     </> : !data.portfolioLoading && !data.portfolioError && (
       regionalRecords.length > 0 ? <FilteredEmpty onClear={clear} period={territorial.length && filters.anio ? period : null} />
@@ -131,3 +126,17 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
     )}
   </section>;
 }
+
+const SelectionTable = memo(function SelectionTable({ records, areas, periodicidad, mes, trimestre, semestre }) {
+  return <section className="ws-section"><h2>Registros de la selección</h2><DataTable rows={records} caption="Recursos y proyectos del análisis" columns={[
+    { label: "Registro", render: (item) => <><strong>{item.nombre}</strong><small>{item.descripcion}</small></> },
+    { label: "Tipo", render: (item) => item.kind === "recursos" ? "Recurso" : "Proyecto" },
+    { label: "Comuna", render: (item) => communeName(item.comunaId) },
+    { label: "Área", render: (item) => <AreaLabel areas={areas} id={item.categoria_id} subareaId={item.subareaId} /> },
+    { label: "Período", render: (item) => periodLabel({ periodicidad, mes, trimestre, semestre }, item.anio) },
+    { label: "Estado", render: (item) => <Badge value={item.estado} /> },
+    { label: "Monto", render: (item) => item.monto > 0 ? money.format(item.monto) : null },
+  ]} /></section>;
+}, (a, b) => a.areas === b.areas && a.periodicidad === b.periodicidad && a.mes === b.mes
+  && a.trimestre === b.trimestre && a.semestre === b.semestre
+  && a.records.length === b.records.length && a.records.every((row, index) => row === b.records[index]));

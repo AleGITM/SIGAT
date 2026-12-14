@@ -20,10 +20,13 @@ export default function useMunicipalities(cut) {
       if (controller.signal.aborted) return;
       setState((current) => current.query === query ? { query, ...result } : current);
     };
-    readMunicipalities(query.cut, controller.signal).then(
-      (data) => finish({ status: "ready", data }),
-      () => finish({ status: "error" }),
-    );
+    queueMicrotask(() => {
+      if (controller.signal.aborted) return;
+      readMunicipalities(query.cut, controller.signal).then(
+        (data) => finish({ status: "ready", data }),
+        () => finish({ status: "error" }),
+      );
+    });
     return () => controller.abort();
   }, [query]);
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { usePortfolio } from "../../context/portfolioState";
 import useSubmission from "../../hooks/useSubmission";
 import { communeName } from "../../data/territory";
@@ -7,7 +7,7 @@ import { money } from "../../utils/format";
 import { DataTable } from "../workspace/Workspace";
 import { ExistingFundingResources } from "./ProjectFundingFields";
 
-export function ProjectFundingTable({ projects, data }) {
+export const ProjectFundingTable = memo(function ProjectFundingTable({ projects, data }) {
   if (!projects.length) return null;
   return <section className="ws-section">
     <h2>Financiamiento por proyecto</h2>
@@ -20,7 +20,8 @@ export function ProjectFundingTable({ projects, data }) {
       { label: "Cobertura", render: fundingCoverage },
     ]} />
   </section>;
-}
+}, (a, b) => a.data.recursos === b.data.recursos && a.data.vinculosFinanciamiento === b.data.vinculosFinanciamiento
+  && a.projects.length === b.projects.length && a.projects.every((project, index) => project === b.projects[index]));
 
 export function ProjectFundingDetail({ project }) {
   const data = usePortfolio();

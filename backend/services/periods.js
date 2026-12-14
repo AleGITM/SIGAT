@@ -30,10 +30,14 @@ const scope = `
     WHERE r.estado='Activo'
     UNION ALL
     SELECT 'proyectos',p.id,p.nombre,p."comunaId",p.categoria_id,p."subareaId",p.anio,NULL,p.presupuesto::text,
-      p."fechaPresupuestaria",p.ubicacion->'coordinates',NULL,
-      (SELECT coalesce(sum(r.monto_asignado),0)::text FROM sigat_api.proyecto_recursos v
-       JOIN sigat_api.recursos r ON r.id=v."recursoId" AND r.estado='Activo' WHERE v."proyectoId"=p.id)
-    FROM sigat_api.proyectos p WHERE p.estado<>'Cancelado'
+      p."fechaPresupuestaria",p.ubicacion->'coordinates',NULL,coalesce(f.acumulado,0)::text
+    FROM sigat_api.proyectos p LEFT JOIN (
+      SELECT v."proyectoId",sum(r.monto_asignado) AS acumulado
+      FROM sigat_api.proyecto_recursos v
+      JOIN sigat_api.recursos r ON r.id=v."recursoId" AND r.estado='Activo'
+      GROUP BY v."proyectoId"
+    ) f ON f."proyectoId"=p.id
+    WHERE p.estado<>'Cancelado'
   ), filtradas AS (
     SELECT *, ($6::int IS NOT NULL AND fecha IS NULL) AS "sinFecha"
     FROM inversiones WHERE ($1::int IS NULL OR anio IN ($1::int,$8::int))

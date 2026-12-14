@@ -77,14 +77,15 @@ function createInvestmentsRepository(pool) {
       ? "SELECT (SELECT to_jsonb(r) FROM sigat_api.recursos r WHERE r.id=$1 AND r.estado='Activo') AS data"
       : "SELECT (SELECT to_jsonb(p) FROM sigat_api.proyectos p WHERE p.id=$1 AND p.estado<>'Cancelado') AS data", [id]),
     readPeriod: (args) => call(periodSql, args),
-    readPortfolio: () => call(`SELECT jsonb_build_object(
+    readPortfolio: (includeGeometry = true) => call(`SELECT jsonb_build_object(
       'revisionCartera', ${portfolioRevisionSql},
       'recursos', coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY r.id) FROM sigat_api.recursos r),'[]'),
       'proyectos', coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY p.id) FROM sigat_api.proyectos p),'[]'),
       'vinculosFinanciamiento', coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY v."proyectoId",v."recursoId")
         FROM sigat_api.proyecto_recursos v),'[]'),
       'areas', (${areaCatalog}),
-      'zonas', coalesce((SELECT jsonb_agg(to_jsonb(z) ORDER BY z.id) FROM sigat_api.zonas_referencia z),'[]'),
+      'zonas', coalesce((SELECT jsonb_agg(to_jsonb(z) ORDER BY z.id) FROM
+        (SELECT id,nombre,tipo,"comunaId",activa${includeGeometry ? ",geometry" : ""} FROM sigat_api.zonas_referencia) z),'[]'),
       'totalesAnuales', coalesce((SELECT jsonb_agg(to_jsonb(t) ORDER BY t.grupo)
         FROM sigat_api.resumen(NULL,NULL,NULL,NULL,'anual') t),'[]')
     ) AS data`),
