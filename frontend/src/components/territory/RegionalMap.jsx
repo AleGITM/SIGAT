@@ -7,6 +7,7 @@ import { geometryBounds, regionMinZoom } from "../../utils/geometry";
 import { loadBoundaries } from "./territoryBoundaries";
 import useOfficialDistrictShapes from "../../hooks/useOfficialDistrictShapes";
 import RegionalDistricts from "./RegionalDistricts";
+import MapAccessibility from "./MapAccessibility";
 import MapViewport from "./MapViewport";
 import { areaIds } from "./polygonAreas";
 import PolygonAreaLayers from "./PolygonAreaLayers";
@@ -152,10 +153,11 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
   return <>
     {mode === "analizar" && <div ref={setPolygonControls} />}
     {/* Leaflet puede finalizar un zoom animado después de eliminar el mapa. */}
-    <MapContainer className="regional-leaflet-map" bounds={regionBounds} boundsOptions={{ padding: [24, 24] }} maxBounds={regionBounds} maxBoundsViscosity={1} maxZoom={19} zoomSnap={0.25} scrollWheelZoom dragging touchZoom doubleClickZoom pmIgnore={false} zoomAnimation={false} fadeAnimation={!reducedMotion} markerZoomAnimation={!reducedMotion} inertia={!reducedMotion}>
+    <MapContainer zoomControl={false} className="regional-leaflet-map" bounds={regionBounds} boundsOptions={{ padding: [24, 24] }} maxBounds={regionBounds} maxBoundsViscosity={1} maxZoom={19} zoomSnap={0.25} scrollWheelZoom dragging touchZoom doubleClickZoom pmIgnore={false} zoomAnimation={false} fadeAnimation={!reducedMotion} markerZoomAnimation={!reducedMotion} inertia={!reducedMotion}>
       {layers.base && <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19}
         attribution={'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · SUBDERE / SMA'}
         eventHandlers={{ tileerror: () => setTileError(true) }} />}
+      <MapAccessibility label="Mapa territorial" />
       <RegionConstraints boundaries={boundaries} />
       {boundaries && <Boundaries data={boundaries} selectedId={selectedId} onSelect={onSelect} interactive={layers.communes && mode === "explorar"} />}
       <RegionalDistricts districts={districts} selectedId={selectedDistrictId} visible={layers.districts}

@@ -8,7 +8,14 @@ const labels = {
 };
 
 export default function MapLayersControl({ layers, onChange }) {
-  return <details className="map-layer-control">
+  function closeWithEscape(event) {
+    if (event.key !== "Escape" || !event.currentTarget.open) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.open = false;
+    event.currentTarget.querySelector("summary").focus();
+  }
+  return <details className="map-layer-control" onKeyDown={closeWithEscape}>
     <summary className="ws-button ws-secondary">Capas</summary>
     <fieldset className="map-layer-options">
       <legend className="sr-only">Capas visibles del mapa</legend>

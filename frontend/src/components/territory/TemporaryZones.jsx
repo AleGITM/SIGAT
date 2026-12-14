@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useBlocker } from "react-router-dom";
 import { useMap } from "react-leaflet";
@@ -45,6 +45,8 @@ function SavedDraftGuard() {
 export default function TemporaryZones({ zones, coloredZones, selectedId, controls, active, snapOfficial, onOfficialSnapChange, comparisonColors, onSelect, onUpdateSaved, onSavedEditChange }) {
   const map = useMap();
   const registry = useRef(null);
+  const keyboardAction = useRef(null);
+  const cancelButton = useRef(null);
   const selectZone = useEffectEvent((id) => { if (active) onSelect(id); });
   const persistSaved = useEffectEvent(onUpdateSaved);
   const informSavedEdit = useEffectEvent(onSavedEditChange);
@@ -378,11 +380,28 @@ export default function TemporaryZones({ zones, coloredZones, selectedId, contro
     return () => window.removeEventListener("keydown", cancel);
   }, [tool.mode, tool.saved, active, validating]);
 
+  // Los botones de inicio se desmontan mientras se dibuja o edita.
+  useLayoutEffect(() => {
+    if (!active || !controls) {
+      keyboardAction.current = null;
+      return;
+    }
+    if (!keyboardAction.current) return;
+    if (tool.mode !== "consulta") {
+      cancelButton.current?.focus();
+      return;
+    }
+    if (document.activeElement === document.body || controls.contains(document.activeElement)) {
+      controls.querySelector(`[data-action="${keyboardAction.current}"]`)?.focus();
+    }
+    keyboardAction.current = null;
+  }, [active, controls, tool.mode]);
+
   if (!controls || !active) return null;
   const drawing = tool.mode === "dibujo";
   const editing = tool.mode === "edicion";
   const drawingPolygon = drawing && tool.shape === "Polygon";
-  return createPortal(<div className="polygon-controls" data-editing={editing || undefined} aria-label="Dibujo y edición de polígonos">
+  return createPortal(<div role="group" className="polygon-controls" data-editing={editing || undefined} aria-label="Dibujo y edición de polígonos">
     <div className="polygon-state" role="status">
       {drawingPolygon ? `Dibujo · ${tool.count} ${tool.count === 1 ? "vértice" : "vértices"}`
         : drawing ? `${drawLabels[tool.shape]} · ${drawInstructions[tool.shape]}` : editing ? "Edición de vértices" : "Polígonos temporales"}
@@ -395,9 +414,15 @@ export default function TemporaryZones({ zones, coloredZones, selectedId, contro
         <button type="button" className="ws-button ws-secondary" onClick={() => registry.current.cancel()}>Cancelar validación</button>
       </> : tool.mode === "consulta" ? <>
         {Object.entries(drawLabels).map(([shape, label]) => <button key={shape} type="button" className="ws-button ws-secondary"
-          onClick={() => registry.current.startDraw(shape, snap || snapOfficial)}>Dibujar {label.toLowerCase()}</button>)}
+          data-action={shape} onClick={(event) => {
+            keyboardAction.current = event.detail === 0 ? shape : null;
+            registry.current.startDraw(shape, snap || snapOfficial);
+          }}>Dibujar {label.toLowerCase()}</button>)}
         <button type="button" className="ws-button ws-secondary" disabled={!selected}
-          onClick={() => registry.current.startEdit(selected.id, snap || snapOfficial)}>Editar polígono enfocado</button>
+          data-action="edit" onClick={(event) => {
+            keyboardAction.current = event.detail === 0 ? "edit" : null;
+            registry.current.startEdit(selected.id, snap || snapOfficial);
+          }}>Editar polígono enfocado</button>
         <label className="polygon-snap"><input type="checkbox" checked={snap} onChange={(event) => setSnap(event.target.checked)} /> Ajustar vértices a trazados</label>
         <label className="polygon-snap"><input type="checkbox" checked={snapOfficial} onChange={(event) => onOfficialSnapChange(event.target.checked)} /> Ajustar a límites oficiales</label>
       </> : <>
@@ -409,7 +434,7 @@ export default function TemporaryZones({ zones, coloredZones, selectedId, contro
         </button></>}
         {editing && <button type="button" className="ws-button ws-secondary" disabled={!tool.canRemove}
           onClick={() => registry.current.removeVertex()}>Quitar vértice seleccionado</button>}
-        <button type="button" className="ws-button ws-secondary" disabled={Boolean(validating && tool.saved)} onClick={() => registry.current.cancel()}>
+        <button ref={cancelButton} type="button" className="ws-button ws-secondary" disabled={Boolean(validating && tool.saved)} onClick={() => registry.current.cancel()}>
           {editing ? "Cancelar edición" : "Cancelar dibujo"}
         </button>
       </>}

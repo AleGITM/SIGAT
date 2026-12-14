@@ -57,3 +57,11 @@ button:disabled { opacity: .45; cursor: default; }
     scroll-behavior: auto !important;
   }
 }
+
+.leaflet-container .leaflet-control-zoom a:focus-visible {
+  outline: 3px solid var(--sigat-accent);
+  outline-offset: -3px;
+}
+@media (pointer: coarse) {
+  .leaflet-container.leaflet-touch .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; }
+}

@@ -150,3 +150,13 @@
 .map-hide-communes .territorial-commune,
 .map-hide-districts .territorial-district,
 .map-hide-surfaces :is(.territorial-drawn-area, .territorial-official-surface) { visibility: hidden; pointer-events: none; }
+
+.map-layer-control summary:focus-visible {
+  outline: 3px solid var(--sigat-accent);
+  outline-offset: -3px;
+}
+@media (pointer: coarse) {
+  .territorial-workspace .polygon-snap,
+  .map-layer-options label,
+  .polygon-controls .ws-actions .ws-button { min-height: 44px; }
+}

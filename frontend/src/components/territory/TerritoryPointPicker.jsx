@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { CircleMarker, GeoJSON, MapContainer, TileLayer, useMapEvents } from "react-leaflet";
+import MapAccessibility from "./MapAccessibility";
 import { regionBounds } from "../../data/territory";
 import { loadBoundaries } from "./territoryBoundaries";
 import "leaflet/dist/leaflet.css";
@@ -21,8 +22,9 @@ export default function TerritoryPointPicker({ coordinates, onPick }) {
   }, []);
   return <div className="ws-point-picker ws-full" role="region" aria-label="Mapa para seleccionar una ubicación">
     <p className="ws-note">Haz clic en el mapa para seleccionar el punto. Con el teclado puedes mover el mapa con las flechas y usar su centro.</p>
-    <MapContainer bounds={regionBounds} boundsOptions={{ padding: [12, 12] }} maxBounds={regionBounds}
+    <MapContainer zoomControl={false} bounds={regionBounds} boundsOptions={{ padding: [12, 12] }} maxBounds={regionBounds}
       maxZoom={19} scrollWheelZoom={false} zoomAnimation={false} className="ws-point-map">
+      <MapAccessibility label="Selección de ubicación" />
       <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         eventHandlers={{ tileerror: () => setTileError(true) }} />

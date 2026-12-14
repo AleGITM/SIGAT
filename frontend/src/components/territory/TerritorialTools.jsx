@@ -36,7 +36,7 @@ function CoordinateFields({ field, label, value, onChange, onPick }) {
       onChange={(event) => onChange(field, "latitud", event.target.value)} /></label>
     <label>Longitud<input type="number" required min="-180" max="180" step="any" value={value.longitud}
       onChange={(event) => onChange(field, "longitud", event.target.value)} /></label>
-    <button type="button" className={secondary} onClick={(event) => onPick(field, event.currentTarget)}>Elegir en el mapa</button>
+    <button type="button" className={secondary} aria-label={`Elegir en el mapa · ${label}`} onClick={(event) => onPick(field, event.currentTarget)}>Elegir en el mapa</button>
   </fieldset>;
 }
 
@@ -102,7 +102,7 @@ export default function TerritorialTools({ active, context, zones, selectedZone,
   }
 
   const escapePick = useEffectEvent((event) => {
-    if (event.key !== "Escape") return;
+    if (event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog[open]")) return;
     event.preventDefault();
     event.stopPropagation();
     cancelPick();
@@ -111,8 +111,8 @@ export default function TerritorialTools({ active, context, zones, selectedZone,
   useEffect(() => {
     if (!picking) return;
     const handleKey = (event) => escapePick(event);
-    window.addEventListener("keydown", handleKey, true);
-    return () => window.removeEventListener("keydown", handleKey, true);
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
   }, [picking]);
 
   const selected = zones.filter((zone) => zoneIds === null ? zone.id === selectedZone?.id : zoneIds.includes(zone.id));

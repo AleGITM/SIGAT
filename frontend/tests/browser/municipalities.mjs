@@ -3081,3 +3081,66 @@ test("Reportes descarga el distrito oficial y la unión de polígonos del semest
   assert.ok(!union.includes("Exterior cercano"));
   assert.deepEqual(browser.exceptions, []);
 });
+
+test("Tab y Escape conservan el foco en formularios, capas, dibujo y navegación móvil", { timeout: 60000 }, async (t) => {
+  const browser = await openChrome(t);
+  const key = async (key, windowsVirtualKeyCode) => {
+    const options = { key, code: key, windowsVirtualKeyCode };
+    await browser.send("Input.dispatchKeyEvent", { ...options, type: "keyDown", ...(key === "Enter" && { text: "\r" }) });
+    await browser.send("Input.dispatchKeyEvent", { ...options, type: "keyUp" });
+  };
+  const focus = (selector) => browser.evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);
+  const focused = (selector) => waitFor(() => browser.evaluate(
+    `document.activeElement.matches(${JSON.stringify(selector + ":focus-visible")}) && getComputedStyle(document.activeElement).outlineStyle !== "none"`),
+  "Falta foco visible en " + selector);
+  await logIn(browser, "admin", "/gestion/recursos");
+  await browser.waitForText("Registrar recurso");
+  const trigger = 'button[aria-label^="Detalle de"]';
+  await waitFor(() => browser.evaluate(`Boolean(document.querySelector('${trigger}'))`), "Falta la ficha");
+  await focus(trigger);
+  await key("Enter", 13);
+  await focused("dialog[open] button");
+  await key("Tab", 9);
+  assert.ok(await browser.evaluate('document.activeElement.closest("dialog") !== null'));
+  await key("Escape", 27);
+  await focused(trigger);
+  await clickText(browser, "button", "Registrar recurso");
+  await browser.waitForText("Fecha de asignación");
+  assert.deepEqual(await browser.evaluate(`[...document.querySelectorAll('dialog input:not([type=hidden]),dialog select,dialog textarea')]
+    .filter(el => !el.labels?.length && !el.ariaLabel).map(el => el.name)`), []);
+  await key("Escape", 27);
+  await waitFor(() => browser.evaluate('!document.querySelector("dialog[open]")'), "No cerró el formulario");
+
+  await navigate(browser, "/mapa?modo=analizar");
+  await browser.waitForText("Dibujar polígono");
+  const summary = ".map-layer-control summary";
+  await focus(summary);
+  await key("Enter", 13);
+  await key("Tab", 9);
+  await focused(".map-layer-options input");
+  await key("Escape", 27);
+  await focused(summary);
+  assert.equal(await browser.evaluate('document.querySelector(".map-layer-control").open'), false);
+  const draw = ".polygon-controls button[data-action=Polygon]";
+  await focus(draw);
+  await key("Enter", 13);
+  await browser.waitForText("Cancelar dibujo");
+  await focused(".polygon-controls button:enabled");
+  await key("Escape", 27);
+  await focused(draw);
+  const tree = await browser.send("Accessibility.getFullAXTree");
+  const names = tree.nodes.filter(n => !n.ignored).map(n => n.name?.value);
+  for (const label of ["Acercar mapa", "Alejar mapa", "Dibujo y edición de polígonos"]) assert.ok(names.includes(label), label);
+  assert.ok(names.some(name => name?.startsWith("Mapa territorial. Usa las flechas")));
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await browser.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await waitFor(() => browser.evaluate('document.querySelector(".polygon-controls button").offsetHeight >= 44'), "Objetivo táctil pequeño");
+  await focus(".nav-toggle");
+  await key("Enter", 13);
+  await key("Tab", 9);
+  await focused(".site-nav a");
+  await key("Escape", 27);
+  await focused(".nav-toggle");
+  assert.equal(await browser.evaluate('document.querySelector(".nav-toggle").ariaExpanded'), "false");
+  assert.deepEqual(browser.exceptions, []);
+});

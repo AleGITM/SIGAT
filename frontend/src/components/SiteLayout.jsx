@@ -1,6 +1,6 @@
 
 import { createPath, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { savedRoute } from "../utils/routeFilters";
 import usePageFocus from "../hooks/usePageFocus";
 import RequestInbox from "./solicitudes/RequestInbox";
@@ -54,8 +54,16 @@ export default function SiteLayout() {
   const mapOrigin = location.pathname === "/mapa" ? createPath(location) : null;
   const { mainRef, rememberLink } = usePageFocus();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggle = useRef(null);
   const [closing, setClosing] = useState(false);
   const [error, setError] = useState("");
+  function closeMenu(event) {
+    if (event.key !== "Escape" || !menuOpen || !menuToggle.current?.offsetWidth) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setMenuOpen(false);
+    menuToggle.current.focus();
+  }
   async function cerrarSesion() {
     setClosing(true);
     setError("");
@@ -82,8 +90,8 @@ export default function SiteLayout() {
       </header>
 
       <div className="site-body">
-        <aside className="site-sidebar">
-          <button className="nav-toggle" type="button" aria-expanded={menuOpen} aria-controls="main-navigation" onClick={() => setMenuOpen(!menuOpen)}><Menu size={18} aria-hidden="true" />Secciones</button>
+        <aside className="site-sidebar" onKeyDown={closeMenu}>
+          <button ref={menuToggle} className="nav-toggle" type="button" aria-expanded={menuOpen} aria-controls="main-navigation" onClick={() => setMenuOpen(!menuOpen)}><Menu size={18} aria-hidden="true" />Secciones</button>
           <nav id="main-navigation" className="site-nav" data-open={menuOpen} aria-label="Navegación principal">
             {grupos(gestionaInversiones).map((grupo) => {
               const visibles = grupo.enlaces.filter(({ permiso }) => !permiso || (!loading && hasPermission(permiso)));
@@ -91,7 +99,10 @@ export default function SiteLayout() {
               const links = visibles.map(({ ruta, filtros, nombre, Icono }) => <NavLink key={ruta} to={location.pathname === ruta ? { pathname: location.pathname, search: location.search, hash: location.hash } : savedRoute(ruta, filtros)} end={ruta === "/"}
                   state={ruta === "/" && mapOrigin ? { mapOrigin } : undefined}
                   onClick={(event) => {
-                    if (location.pathname === ruta && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) event.preventDefault();
+                    if (location.pathname === ruta && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                      event.preventDefault();
+                      if (menuOpen) menuToggle.current?.focus();
+                    }
                     setMenuOpen(false);
                   }}
                   className={({ isActive }) => `nav-link ${isActive || (ruta === "/mapa" && location.pathname === "/zonas") ||
