@@ -50,3 +50,21 @@ test("la selección limita asignaciones, conserva cobertura y deduplica la unió
   assert.equal(comparison.individuales[1].financiamiento.presupuesto, "0");
   assert.equal(periodReport(filas, { comparar: "2026" }).comparacion.cantidad, 0);
 });
+
+test("las áreas de cada polígono son independientes del límite de detalle y de los totales de la unión", () => {
+  const base = { tipo: "recursos", clp: "10", indices: [0, 1, 2], compatible: true, areaId: 3 };
+  const filas = Array.from({ length: 101 }, (_, id) => ({ ...base, id }));
+  filas.push(
+    { ...base, id: 102, areaId: 4, indices: [0, 2] },
+    { ...base, id: 103, areaId: 5, indices: [1] },
+    { ...base, id: 104, areaId: 6, sinFecha: true },
+    { ...base, id: 105, areaId: 7, compatible: false },
+    { ...base, id: 106, areaId: 8, compatible: false, indices: [1] },
+  );
+  const { areasPorPoligono, ...union } = spatialPeriodReport({ filas }, false, 3);
+  assert.deepEqual(areasPorPoligono, [[3, 5], [3, 4], []]);
+  assert.deepEqual(union, spatialPeriodReport({ filas: filas.filter((r) => r.indices.includes(0)) }));
+  assert.equal(union.registros.length, 100);
+  assert.equal(union.monto, "1020");
+  assert.equal(union.inconsistencias, 1);
+});

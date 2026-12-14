@@ -52,7 +52,7 @@ const periodSql = scope + `
 const spatialPeriodSql = scope + `,
   territorio AS MATERIALIZED (SELECT sigat_api.medir_superficie($11::jsonb) AS datos),
   coincidencias AS (
-    SELECT * FROM sigat_api.pertenencia_espacial($11,$12,
+    SELECT * FROM sigat_api.pertenencia_espacial($11,$12::boolean OR $13::boolean,
       ARRAY(SELECT id FROM filtradas WHERE tipo='recursos' AND coordenadas IS NOT NULL),
       ARRAY(SELECT id FROM filtradas WHERE tipo='proyectos' AND coordenadas IS NOT NULL))
   )
@@ -109,7 +109,7 @@ function periodReport(rows, { anio = "2027", comparar }) {
   return { ...year(anio), ...(comparar && comparar !== anio && { comparacion: year(comparar) }) };
 }
 
-function spatialPeriodReport({ filas, fuente, excluidos, comparacion }, complete = false) {
+function spatialPeriodReport({ filas, fuente, excluidos, comparacion }, complete = false, layerCount = 0) {
   const valid = filas.filter((r) => r.compatible);
   if (comparacion) {
     function replace(row, records) {
@@ -119,10 +119,21 @@ function spatialPeriodReport({ filas, fuente, excluidos, comparacion }, complete
     return { ...comparacion, conjunto: replace(comparacion.conjunto, valid.filter((r) => r.indices.includes(0))),
       individuales: comparacion.individuales.map((row, i) => replace(row, valid.filter((r) => r.indices.includes(i + 1)))) };
   }
-  const registros = valid.filter((r) => !r.sinFecha).slice(0, complete ? valid.length : 100)
+  // V031 distingue la unión (0) de cada superficie (1..n), incluso en
+  // bordes de huecos. El detalle paginado no determina las áreas del mapa.
+  const areas = Array.from({ length: layerCount }, () => new Set());
+  if (layerCount) {
+    for (const row of valid) {
+      if (row.sinFecha) continue;
+      for (const index of row.indices) if (index > 0) areas[index - 1].add(row.areaId);
+    }
+  }
+  const union = layerCount ? valid.filter((row) => row.indices.includes(0)) : valid;
+  const registros = union.filter((r) => !r.sinFecha).slice(0, complete ? union.length : 100)
     .map(({ tipo, id, nombre, comunaId, areaId, subareaId, anio, clp, coordenadas }) => ({ tipo, id, nombre, comunaId, areaId, subareaId, anio, clp, coordenadas }));
-  return { ...summarize(valid), fuente, excluidos, registros,
-    inconsistencias: filas.filter((r) => !r.compatible && !r.sinFecha).length };
+  return { ...summarize(union), fuente, excluidos, registros,
+    ...(layerCount && { areasPorPoligono: areas.map((ids) => [...ids]) }),
+    inconsistencias: filas.filter((r) => !r.compatible && !r.sinFecha && (!layerCount || r.indices.includes(0))).length };
 }
 
 module.exports = { periodParams, periodSql, periodReport, spatialPeriodSql, spatialPeriodReport };

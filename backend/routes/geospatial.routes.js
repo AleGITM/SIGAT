@@ -116,11 +116,12 @@ function geospatialRoutes(pool, cancellationPool) {
       const timeout = comparison ? 12000 : statementTimeoutMs;
       const complete = filters.detalle === "completo";
       const byDate = filters.periodicidad && filters.periodicidad !== "anual";
-      if (complete || byDate || filters.provincia || filters.subarea) {
+      const layerCount = filters.capas === "areas" ? req.input.body.geometries?.length ?? 1 : 0;
+      if (complete || byDate || filters.provincia || filters.subarea || layerCount) {
         // El mapa permite consultar todos los años en una selección anual.
         if (!byDate && !filters.anio) params[0] = null;
-        return answer(res, spatialPeriodSql, [...params, selection, comparison],
-          (data) => spatialPeriodReport(data, complete), complete ? 12000 : timeout);
+        return answer(res, spatialPeriodSql, [...params, selection, comparison, layerCount > 0],
+          (data) => spatialPeriodReport(data, complete, layerCount), complete ? 12000 : timeout);
       }
       const operation = comparison ? "comparar_poligonos" : "analizar_inversiones_espaciales";
       await answer(res, `SELECT sigat_api.${operation}($1,$2,$3,$4,$5,$6) AS data`,
@@ -129,7 +130,8 @@ function geospatialRoutes(pool, cancellationPool) {
   }
   const spatialQuery = validate({ query: spatialPeriodQuery, body: selectionBody });
   router.post("/dashboard/analisis-territorial", validate({
-    query: { ...spatialPeriodQuery, detalle: optional((value) => value === "completo") }, body: selectionBody,
+    query: { ...spatialPeriodQuery, detalle: optional((value) => value === "completo"),
+      capas: optional((value) => value === "areas") }, body: selectionBody,
   }), analyze(false));
   router.post("/dashboard/comparacion-territorial", spatialQuery, analyze(true));
 

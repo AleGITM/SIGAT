@@ -1893,6 +1893,25 @@ async function seedSpatialFunding(site) {
   ]);
 }
 
+test("PostGIS asigna las áreas por superficie sin duplicar la unión ni sus inversiones", { timeout: 60000 }, async (t) => {
+  const site = await startBrowserEnvironment(t);
+  await seedSpatialFunding(site);
+  await site.seedVerifiedResources([{ nombre: "Salud en poniente", monto: 9, zona: null, areaId: 3,
+    subareaId: "salud-atencion", coordinates: [-71.001, -34.584] }]);
+  const shapes = [westernFunding, easternFunding, westernFunding, rectangle(-71.02,-35.50,-70.98,-35.46)];
+  const path = "/dashboard/analisis-territorial?anio=2098";
+  for (const period of ["", "&periodicidad=mensual&mes=1", "&subarea=salud-atencion&area=3"]) {
+    const normal = await spatialPost(site, path + period, shapes);
+    const { areasPorPoligono, ...union } = await spatialPost(site, path + period + "&capas=areas", shapes);
+    assert.deepEqual(areasPorPoligono.map((ids) => ids.sort()), period.includes("subarea")
+      ? [[3], [], [3], []] : [[2, 3], [2], [2, 3], []]);
+    assert.deepEqual(union.financiamiento, normal.financiamiento);
+    assert.equal(union.cantidad, normal.cantidad);
+    assert.equal(union.monto, period.includes("subarea") ? "9" : "170");
+    assert.equal(union.registros.length, normal.registros.length);
+  }
+});
+
 test("PostGIS conserva límites, huecos y la unión en cada período y en el detalle de exportación", { timeout: 90000 }, async (t) => {
   const site = await startBrowserEnvironment(t);
   const exterior = rectangle(-71, -34.6, -70.98, -34.56);
