@@ -35,16 +35,16 @@ DECLARE
 BEGIN
     SELECT s.jti INTO STRICT admin FROM sigat_api.identidad_login('admin@fixtures.invalid') i
         CROSS JOIN LATERAL sigat_api.crear_sesion(i.id,i."revisionCredencial",3600) s;
-    INSERT INTO recursos(nombre,comuna_cut,area_id,subarea_slug,zona_id,anio,prioridad,monto_asignado,
+    INSERT INTO recursos(nombre,comuna_cut,area_id,subarea_slug,zona_id,anio,fecha_asignacion,prioridad,monto_asignado,
         ubicacion_geom,ubicacion_fuente_id,ubicacion_verificada_en,creado_por,actualizado_por)
-    VALUES ('Verificado V018','06301',2,'espacios-plazas',1,2095,'Media',10,compatible,fuente,fecha,actor,actor)
+    VALUES ('Verificado V018','06301',2,'espacios-plazas',1,2095,'2095-01-01','Media',10,compatible,fuente,fecha,actor,actor)
     RETURNING id INTO verificado;
-    INSERT INTO recursos(nombre,comuna_cut,area_id,subarea_slug,zona_id,anio,prioridad,monto_asignado,
+    INSERT INTO recursos(nombre,comuna_cut,area_id,subarea_slug,zona_id,anio,fecha_asignacion,prioridad,monto_asignado,
         ubicacion_geom,ubicacion_fuente_id,ubicacion_verificada_en,creado_por,actualizado_por)
-    VALUES ('Inconsistencia histórica V018','06301',2,'espacios-plazas',1,2095,'Media',10,incompatible,fuente,fecha,actor,actor)
+    VALUES ('Inconsistencia histórica V018','06301',2,'espacios-plazas',1,2095,'2095-01-01','Media',10,incompatible,fuente,fecha,actor,actor)
     RETURNING id INTO historico;
-    INSERT INTO recursos(nombre,comuna_cut,area_id,subarea_slug,zona_id,anio,prioridad,monto_asignado,creado_por,actualizado_por)
-    VALUES ('Sin punto V018','06301',2,'espacios-plazas',1,2095,'Media',10,actor,actor)
+    INSERT INTO recursos(nombre,comuna_cut,area_id,subarea_slug,zona_id,anio,fecha_asignacion,prioridad,monto_asignado,creado_por,actualizado_por)
+    VALUES ('Sin punto V018','06301',2,'espacios-plazas',1,2095,'2095-01-01','Media',10,actor,actor)
     RETURNING id INTO sin_punto;
 
     -- Una edición ordinaria conserva las ubicaciones existentes, incluida la histórica.
@@ -144,9 +144,9 @@ BEGIN
     ORDER BY a.cut,b.cut LIMIT 1;
     SELECT p.geom INTO STRICT compartido FROM ST_DumpPoints(ST_Intersection(borde.ga,borde.gb)) p
     WHERE ST_Covers(borde.ga,p.geom) AND ST_Covers(borde.gb,p.geom) LIMIT 1;
-    INSERT INTO recursos(nombre,comuna_cut,area_id,subarea_slug,zona_id,anio,prioridad,monto_asignado,
+    INSERT INTO recursos(nombre,comuna_cut,area_id,subarea_slug,zona_id,anio,fecha_asignacion,prioridad,monto_asignado,
         ubicacion_geom,ubicacion_fuente_id,ubicacion_verificada_en,creado_por,actualizado_por)
-    VALUES ('Punto de borde V018',borde.origen,2,'espacios-plazas',1,2095,'Media',10,compartido,fuente,fecha,actor,actor)
+    VALUES ('Punto de borde V018',borde.origen,2,'espacios-plazas',1,2095,'2095-01-01','Media',10,compartido,fuente,fecha,actor,actor)
     RETURNING id INTO con_borde;
     folio := sigat_api.enviar_solicitud_inversion(admin,gen_random_uuid(),'recursos',con_borde,
         'modificacion',1,'Trasladar punto compartido',jsonb_build_object('comunaId',borde.destino),NULL,NULL);

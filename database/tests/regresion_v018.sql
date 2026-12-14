@@ -34,31 +34,31 @@ BEGIN
         CROSS JOIN LATERAL sigat_api.crear_sesion(i.id,i."revisionCredencial",3600) s;
 
     previo := sigat_api.alta_inversion(funcionario,clave,'recursos','Recurso con ubicación','',
-        '06301',2,'espacios-plazas',2096::smallint,'Media',500,1,NULL,NULL,nueva_ubicacion);
+        '06301',2,'espacios-plazas',2096::smallint,'Media',500,1,NULL,'{"fechaAsignacion":"2096-01-01"}',nueva_ubicacion);
     id_recurso := (previo->>'id')::bigint;
     ASSERT (previo->>'version')::bigint=1 AND previo->'ubicacion'='null'::jsonb, previo::text;
     ASSERT EXISTS (SELECT FROM recursos r JOIN fuentes f ON f.id=r.ubicacion_fuente_id
         WHERE r.id=id_recurso AND ST_Equals(r.ubicacion_geom,ST_Point(-70.990,-34.586,4326))
           AND r.ubicacion_verificada_en IS NULL AND f.url IS NULL);
     ASSERT previo=sigat_api.alta_inversion(funcionario,clave,'recursos','Recurso con ubicación','',
-        '06301',2,'espacios-plazas',2096::smallint,'Media',500,1,NULL,NULL,nueva_ubicacion);
+        '06301',2,'espacios-plazas',2096::smallint,'Media',500,1,NULL,'{"fechaAsignacion":"2096-01-01"}',nueva_ubicacion);
     BEGIN
         PERFORM sigat_api.alta_inversion(funcionario,clave,'recursos','Recurso con ubicación','',
-            '06301',2,'espacios-plazas',2096::smallint,'Media',500,1,NULL,NULL,otra_comuna);
+            '06301',2,'espacios-plazas',2096::smallint,'Media',500,1,NULL,'{"fechaAsignacion":"2096-01-01"}',otra_comuna);
         RAISE EXCEPTION 'El reintento modificó las coordenadas';
     EXCEPTION WHEN SQLSTATE 'SG410' THEN NULL;
     END;
 
     BEGIN
         PERFORM sigat_api.alta_inversion(admin,gen_random_uuid(),'recursos','Recurso incompatible','',
-            '06301',2,'espacios-plazas',2096::smallint,'Media',500,1,NULL,NULL,otra_comuna);
+            '06301',2,'espacios-plazas',2096::smallint,'Media',500,1,NULL,'{"fechaAsignacion":"2096-01-01"}',otra_comuna);
         RAISE EXCEPTION 'Se admitió una ubicación de otra comuna';
     EXCEPTION WHEN check_violation THEN
         ASSERT SQLERRM='La ubicación no pertenece a la comuna declarada';
     END;
     BEGIN
         PERFORM sigat_api.alta_inversion(admin,gen_random_uuid(),'proyectos','Proyecto fuera de cobertura','',
-            '06301',2,'espacios-plazas',2096::smallint,'Media',500,NULL,'En formulación',NULL,
+            '06301',2,'espacios-plazas',2096::smallint,'Media',500,NULL,'En formulación','{"fechaPresupuestaria":"2096-01-01"}',
             '{"tipo":"propuesta","longitud":-73,"latitud":-34.586}');
         RAISE EXCEPTION 'Se admitió un punto fuera de cobertura';
     EXCEPTION WHEN check_violation THEN
@@ -66,7 +66,7 @@ BEGIN
     END;
     BEGIN
         PERFORM sigat_api.alta_inversion(funcionario,gen_random_uuid(),'proyectos','Proyecto de otra comuna','',
-            '06101',2,'espacios-plazas',2096::smallint,'Media',500,NULL,'En formulación',NULL,otra_comuna);
+            '06101',2,'espacios-plazas',2096::smallint,'Media',500,NULL,'En formulación','{"fechaPresupuestaria":"2096-01-01"}',otra_comuna);
         RAISE EXCEPTION 'Se omitió la restricción del funcionario';
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
@@ -80,7 +80,7 @@ BEGIN
     propuesto := jsonb_build_object('tipo','propuesta','longitud',ST_X(compartido),'latitud',ST_Y(compartido),
         'fuente','https://fixtures.invalid/coordenadas');
     id_proyecto := (sigat_api.alta_inversion(admin,gen_random_uuid(),'proyectos','Proyecto en límite','',
-        vecino.primera,2,'espacios-plazas',2096::smallint,'Media',500,NULL,'En formulación',NULL,propuesto)->>'id')::bigint;
+        vecino.primera,2,'espacios-plazas',2096::smallint,'Media',500,NULL,'En formulación','{"fechaPresupuestaria":"2096-01-01"}',propuesto)->>'id')::bigint;
     ASSERT EXISTS (SELECT FROM proyectos p WHERE p.id=id_proyecto AND p.comuna_cut=vecino.primera
         AND ST_Equals(p.ubicacion_geom,compartido) AND p.ubicacion_verificada_en IS NULL);
 

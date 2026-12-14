@@ -2,8 +2,8 @@
 BEGIN;
 DO $$
 BEGIN
-    IF current_database() <> 'sigat_pruebas_reportes' THEN
-        RAISE EXCEPTION 'Se requiere sigat_pruebas_reportes';
+    IF current_database() !~ '^sigat_pruebas_[a-z0-9_]+$' THEN
+        RAISE EXCEPTION 'Se requiere una base aislada de pruebas';
     END IF;
 END
 $$;

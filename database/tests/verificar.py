@@ -65,13 +65,18 @@ class Suite:
         return session["jti"]
 
     def save(self, jti, *, kind="recursos", record_id=None, version=None, name="Fixture",
-             cut="06301", area=1, slug="infra-equipamiento", amount=10, zone=1, year=2027):
+             cut="06301", area=1, slug="infra-equipamiento", amount=10, zone=1, year=2027,
+             dates=None, legacy=False):
+        if dates is None and record_id is None and not legacy:
+            field = "fechaAsignacion" if kind == "recursos" else "fechaPresupuestaria"
+            dates = {field: f"{year}-01-01"}
         return (
             "SELECT sigat_api.guardar_inversion("
             + literal_list(jti, kind, record_id, version, name, None, cut, area, slug)
             + f",{year}::smallint,"
             + literal_list("Alta", amount, zone if kind == "recursos" else None,
                            "En ejecución" if kind == "proyectos" else None, CORRELACION)
+            + (f",{quote(json.dumps(dates))}::jsonb" if dates is not None else "")
             + ");"
         )
 
@@ -116,14 +121,20 @@ class Suite:
             'fotos', (SELECT count(*) FROM sigat.fotos_municipales),
             'areas', (SELECT array_agg(id ORDER BY orden) FROM sigat.areas),
             'subareas', (SELECT count(*) FROM sigat.subareas),
-            'tablas', (SELECT count(*) FROM pg_tables WHERE schemaname='sigat'),
+            'tablas', (SELECT array_agg(tablename ORDER BY tablename COLLATE "C") FROM pg_tables WHERE schemaname='sigat'),
             'operativas', (SELECT count(*) FROM sigat.usuarios) + (SELECT count(*) FROM sigat.zonas_referencia)
                 + (SELECT count(*) FROM sigat.recursos) + (SELECT count(*) FROM sigat.proyectos)
         );
         """
         assert json.loads(self.execute(sql, role=None)) == {
             "comunas": 33, "provincias": [17,6,10], "limites": 33, "distritos": 13, "distritos_2024": 217, "comunas_2024": 33, "sedes": 30,
-            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 50, "tablas": 24,
+            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 50, "tablas": [
+                "altas_inversion", "areas", "cancelaciones", "comunas", "contactos_municipales",
+                "distritos_censales", "edificios_municipales", "envios_solicitud", "eventos_auditoria",
+                "fotos_municipales", "fuentes", "limites_comunales", "municipalidades", "poligonos_personalizados",
+                "provincias", "proyecto_recursos", "proyectos", "recursos", "regiones", "roles", "sesiones",
+                "solicitudes_cuenta", "solicitudes_inversion", "subareas", "usuarios", "zonas_referencia",
+            ],
             "operativas": 0,
         }
         count = self.execute("""
@@ -384,6 +395,15 @@ class Suite:
             FROM sigat_api.resumen(NULL,NULL,NULL,NULL,'area',{quote(json.dumps(POLIGONO))}::jsonb);
         """)
         assert rows == "1|2|18014398509481982|0", rows
+        # V031 con el rol de aplicación. La unión y dos superficies coincidentes
+        # conservan una sola fila por punto, sin el hueco, su borde ni el no verificado.
+        membership = self.execute(f"""
+            SELECT id,indices FROM sigat_api.pertenencia_espacial(
+                {quote(json.dumps([POLIGONO, POLIGONO]))}::jsonb,true,ARRAY{ids},ARRAY[]::bigint[])
+            WHERE tipo='recursos' ORDER BY id;
+        """)
+        assert membership.splitlines() == [f"{rid}|{{0,1,2}}" for rid in ids[:2]], membership
+        print("OK V031 pertenencia, límites, huecos y superposición")
         self.execute("""
             SELECT * FROM sigat_api.resumen(NULL,NULL,NULL,NULL,'area',
             '{"type":"Polygon","coordinates":[[[-71.2,-34.6],[-71,-34.4],[-71.2,-34.4],[-71,-34.6],[-71.2,-34.6]]]}');
@@ -403,13 +423,33 @@ class Suite:
         self.execute((DATABASE / "tests" / "regresion_v017.sql").read_text(encoding="utf-8"), role=None)
         print("OK PostGIS, límites, equivalencia espacial, ubicaciones y agregados CLP exactos")
 
+    def check_financial_dates(self, admin, funcionario):
+        for kind, field in (("recursos", "fechaAsignacion"), ("proyectos", "fechaPresupuestaria")):
+            self.execute(self.save(funcionario, kind=kind, dates={}), expected="23514")
+            item = json.loads(self.execute(self.save(funcionario, kind=kind)))
+            assert item[field] == "2027-01-01"
+            rid = item["id"]
+
+            def propose(value, expected=None):
+                changes = quote(json.dumps({field: value}))
+                return self.execute(f"""SELECT sigat_api.crear_solicitud_inversion(
+                    '{funcionario}','{kind}',{rid},'modificacion',1,'Cambiar fecha',{changes},NULL,NULL);""",
+                    expected=expected)
+
+            propose(None, expected="23514")
+            propose("2028-01-01", expected="23514")
+            request = int(propose("2027-12-31"))
+            self.execute(f"SELECT sigat_api.resolver_solicitud_inversion('{admin}',{request},true,'Fecha revisada');")
+            assert self.execute(f'SELECT "{field}" FROM sigat_api.{kind} WHERE id={rid};') == "2027-12-31"
+        print("OK V030 fechas financieras en altas, solicitudes y aprobaciones")
+
     def check_project_dates(self, admin, funcionario):
-        request = self.save(funcionario, kind="proyectos", name="Proyecto con fechas")
-        def with_dates(statement, start, end):
-            dates = quote(json.dumps({"fechaInicio": start, "fechaTermino": end}))
-            return statement.removesuffix(");") + f",{dates}::jsonb);"
-        self.execute(with_dates(request, "2026-09-01", "2026-08-31"), expected="23514")
-        project = json.loads(self.execute(with_dates(request, "2026-08-01", "2026-12-31")))
+        def with_dates(start, end):
+            return self.save(funcionario, kind="proyectos", name="Proyecto con fechas", dates={
+                "fechaInicio": start, "fechaTermino": end, "fechaPresupuestaria": "2027-02-01",
+            })
+        self.execute(with_dates("2026-09-01", "2026-08-31"), expected="23514")
+        project = json.loads(self.execute(with_dates("2026-08-01", "2026-12-31")))
         self.execute(f"""SELECT sigat_api.crear_solicitud_inversion(
             '{funcionario}','proyectos',{project['id']},'modificacion',{project['version']},'Fechas inconsistentes',
             '{{"fechaTermino":"2026-07-01"}}'::jsonb);""", expected="23514")
@@ -423,7 +463,7 @@ class Suite:
         def create(operation, amount=250):
             return f"""SELECT sigat_api.alta_inversion(
                 '{funcionario}','{operation}','recursos','Alta sintética','',
-                '06301',1,'infra-equipamiento',2027::smallint,'Media',{amount},1,NULL,NULL);"""
+                '06301',1,'infra-equipamiento',2027::smallint,'Media',{amount},1,NULL,'{{"fechaAsignacion":"2027-01-01"}}'::jsonb);"""
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = [pool.submit(self.execute, create(key)) for _ in range(2)]
             first, second = [json.loads(result.result()) for result in results]
@@ -516,7 +556,7 @@ def check_upgrade_v019(suite):
     migrations = load_migrations()
     suite.execute(build_script(migrations[:18]), role=None)
     admin, funcionario, _ = suite.load_fixtures()
-    record = json.loads(suite.execute(suite.save(funcionario, name="Recurso anterior a V019", zone=2)))
+    record = json.loads(suite.execute(suite.save(funcionario, name="Recurso anterior a V019", zone=2, legacy=True)))
     rid = record["id"]
 
     def propose(version, name):
@@ -539,6 +579,8 @@ def check_upgrade_v019(suite):
     assert previous["solicitudes"][0]["aplicado"]["zona_id"] == 2
     suite.execute(build_script(migrations), role=None)
     suite.check_migration_history()
+    # V030 amplía la vista pública sin inventar una fecha para el histórico.
+    previous["recurso"]["fechaAsignacion"] = None
     assert json.loads(suite.execute(snapshot)) == previous
     approve(pending)
     current = json.loads(suite.execute(snapshot))
@@ -565,9 +607,10 @@ def check_upgrade_v028(suite):
 
     pending = {}
     for kind in ("recursos", "proyectos"):
-        old = json.loads(suite.execute(suite.save(staff, kind=kind, year=2025)))
+        old = json.loads(suite.execute(suite.save(staff, kind=kind, legacy=True, year=2025)))
         pending[kind] = old["id"], propose(kind, old["id"], old["version"], {"anio": 2026})
 
+        suite.execute(suite.save(staff, kind=kind, year=2026, legacy=True))
     suite.execute(build_script(migrations[:28]), role=None)
     for kind, (rid, request) in pending.items():
         read = f"SELECT anio,version FROM sigat_api.{kind} WHERE id={rid};"
@@ -580,10 +623,16 @@ def check_upgrade_v028(suite):
         resolve(propose(kind, rid, 2, {"anio": 2027}))
         assert suite.execute(read) == "2027|3"
         for year in (2026, 2101):
-            suite.execute(suite.save(staff, kind=kind, year=year), expected="23514")
+            suite.execute(suite.save(staff, kind=kind, legacy=True, year=year), expected="23514")
         for year in (2027, 2028, 2100):
-            assert json.loads(suite.execute(suite.save(staff, kind=kind, year=year)))["anio"] == year
+            assert json.loads(suite.execute(suite.save(staff, kind=kind, legacy=True, year=year)))["anio"] == year
     print("V028 OK: altas, propuestas, aprobaciones, rechazos e históricos de recursos y proyectos")
+    suite.execute(build_script(migrations), role=None)
+    suite.check_migration_history()
+    for kind, field in (("recursos", "fechaAsignacion"), ("proyectos", "fechaPresupuestaria")):
+        assert suite.execute(f'SELECT count(*) FROM sigat_api.{kind} WHERE anio=2026 AND "{field}" IS NULL;') == "1"
+    suite.execute((DATABASE / "tests" / "regresion_v029.sql").read_text(encoding="utf-8"), role=None)
+    print("OK V029 edición de históricos sin fecha de 2026")
 
 
 def main():
@@ -613,6 +662,10 @@ def main():
     suite.execute((DATABASE / "tests" / "regresion_v018.sql").read_text(encoding="utf-8"), role=None)
     suite.execute((DATABASE / "tests" / "regresion_v018_modificaciones.sql").read_text(encoding="utf-8"), role=None)
     print("OK registro, cambios efectivos, retiro, límites y conservación de la vinculación geográfica")
+    for version in ("v029", "v032"):
+        suite.execute((DATABASE / "tests" / f"regresion_{version}.sql").read_text(encoding="utf-8"), role=None)
+        print(f"OK regresión {version.upper()}")
+    suite.check_financial_dates(admin, funcionario)
     suite.check_project_dates(admin, funcionario)
     suite.check_idempotent_create(funcionario)
     suite.check_review(admin, funcionario, consultor)

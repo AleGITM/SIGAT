@@ -17,23 +17,23 @@ DECLARE
 BEGIN
     ASSERT EXISTS (SELECT FROM sigat.comunas_geoespaciales WHERE cut='06301' AND ST_Contains(geom,centro)), 'Centro de fixture';
     ASSERT EXISTS (SELECT FROM sigat.comunas_geoespaciales WHERE cut='06101' AND ST_Contains(geom,rancagua)), 'Centro de Rancagua';
-    INSERT INTO sigat.recursos(nombre,comuna_cut,area_id,subarea_slug,zona_id,anio,prioridad,monto_asignado,
+    INSERT INTO sigat.recursos(nombre,comuna_cut,area_id,subarea_slug,zona_id,anio,fecha_asignacion,prioridad,monto_asignado,
         ubicacion_geom,ubicacion_fuente_id,ubicacion_verificada_en,creado_por,actualizado_por,id)
     VALUES
-        ('Alta exacta', '06301', 2, 'espacios-plazas', 1, 2099, 'Media', 9007199254740991, centro, fuente, now(), fixture, fixture, 9007199254700001),
-        ('Límite exterior', '06301', 2, 'espacios-plazas', 1, 2099, 'Media', 0, ST_Point(-70.98,-34.586,4326), fuente, now(), fixture, fixture, DEFAULT),
-        ('Sin coordenadas', '06301', 2, 'espacios-plazas', 1, 2099, 'Media', 600, NULL, NULL, NULL, fixture, fixture, DEFAULT),
-        ('Coordenadas sin verificar', '06301', 2, 'espacios-plazas', 1, 2099, 'Media', 700, centro, fuente, NULL, fixture, fixture, DEFAULT),
-        ('Otra comuna sin coordenadas', '06201', 2, 'espacios-plazas', 1, 2099, 'Media', 800, NULL, NULL, NULL, fixture, fixture, DEFAULT),
-        ('Interior del hueco', '06301', 1, 'infra-equipamiento', 1, 2099, 'Media', 900, ST_Point(-70.994,-34.588,4326), fuente, now(), fixture, fixture, DEFAULT),
-        ('Borde del hueco', '06301', 1, 'infra-equipamiento', 1, 2099, 'Media', 1100, ST_Point(-70.996,-34.588,4326), fuente, now(), fixture, fixture, DEFAULT);
-    INSERT INTO sigat.recursos(nombre,comuna_cut,area_id,subarea_slug,zona_id,anio,prioridad,monto_asignado,
+        ('Alta exacta', '06301', 2, 'espacios-plazas', 1, 2099, '2099-01-01', 'Media', 9007199254740991, centro, fuente, now(), fixture, fixture, 9007199254700001),
+        ('Límite exterior', '06301', 2, 'espacios-plazas', 1, 2099, '2099-01-01', 'Media', 0, ST_Point(-70.98,-34.586,4326), fuente, now(), fixture, fixture, DEFAULT),
+        ('Sin coordenadas', '06301', 2, 'espacios-plazas', 1, 2099, '2099-01-01', 'Media', 600, NULL, NULL, NULL, fixture, fixture, DEFAULT),
+        ('Coordenadas sin verificar', '06301', 2, 'espacios-plazas', 1, 2099, '2099-01-01', 'Media', 700, centro, fuente, NULL, fixture, fixture, DEFAULT),
+        ('Otra comuna sin coordenadas', '06201', 2, 'espacios-plazas', 1, 2099, '2099-01-01', 'Media', 800, NULL, NULL, NULL, fixture, fixture, DEFAULT),
+        ('Interior del hueco', '06301', 1, 'infra-equipamiento', 1, 2099, '2099-01-01', 'Media', 900, ST_Point(-70.994,-34.588,4326), fuente, now(), fixture, fixture, DEFAULT),
+        ('Borde del hueco', '06301', 1, 'infra-equipamiento', 1, 2099, '2099-01-01', 'Media', 1100, ST_Point(-70.996,-34.588,4326), fuente, now(), fixture, fixture, DEFAULT);
+    INSERT INTO sigat.recursos(nombre,comuna_cut,area_id,subarea_slug,zona_id,anio,fecha_asignacion,prioridad,monto_asignado,
         ubicacion_geom,ubicacion_fuente_id,ubicacion_verificada_en,creado_por,actualizado_por)
-    VALUES ('CUT discrepante','06101',2,'espacios-plazas',1,2099,'Media',900,centro,fuente,now(),fixture,fixture),
-           ('Fuera de cobertura','06301',2,'espacios-plazas',1,2099,'Media',800,ST_Point(-73,-34.586,4326),fuente,now(),fixture,fixture);
-    INSERT INTO sigat.proyectos(nombre,comuna_cut,area_id,subarea_slug,anio,prioridad,presupuesto,estado,
+    VALUES ('CUT discrepante','06101',2,'espacios-plazas',1,2099,'2099-01-01','Media',900,centro,fuente,now(),fixture,fixture),
+           ('Fuera de cobertura','06301',2,'espacios-plazas',1,2099,'2099-01-01','Media',800,ST_Point(-73,-34.586,4326),fuente,now(),fixture,fixture);
+    INSERT INTO sigat.proyectos(nombre,comuna_cut,area_id,subarea_slug,anio,fecha_presupuestaria,prioridad,presupuesto,estado,
         ubicacion_geom,ubicacion_fuente_id,ubicacion_verificada_en,creado_por,actualizado_por,id)
-    VALUES ('Proyecto discontinuo', '06101', 2, 'espacios-plazas', 2099, 'Media', 9007199254740990, 'En ejecución',
+    VALUES ('Proyecto discontinuo', '06101', 2, 'espacios-plazas', 2099, '2099-01-01', 'Media', 9007199254740990, 'En ejecución',
         rancagua, fuente, now(), fixture, fixture, 9007199254700001);
 END $$;
 DO $$
@@ -68,16 +68,17 @@ DECLARE
     r jsonb;
 BEGIN
     r := sigat_api.analizar_inversiones_espaciales(superficies,NULL,NULL,2099,NULL,NULL);
-    ASSERT r->>'cantidad'='3' AND r->>'clp'='18014398509481981' AND r->>'excluidos'='2' AND r->>'inconsistencias'='1', r::text;
+    ASSERT r->>'cantidad'='3' AND r->'financiamiento' @> '{"independientes":"9007199254740991","presupuesto":"9007199254740990","asignado":"0","pendiente":"9007199254740990"}'
+         AND r->>'excluidos'='2' AND r->>'inconsistencias'='1', r::text;
     ASSERT jsonb_array_length(r->'registros')=3 AND r->'fuente'->>'revision' IS NOT NULL, r::text;
     ASSERT (SELECT count(*) FROM jsonb_array_elements(r->'registros') AS item
             WHERE item->>'id'='9007199254700001')=2, 'El tipo distingue los ID coincidentes';
-    ASSERT r->'distribucion' @> '[{"dimension":"tipo","clave":"proyectos","cantidad":1,"clp":"9007199254740990"},{"dimension":"comuna","clave":"06301","cantidad":2},{"dimension":"area","clave":"2","cantidad":3},{"dimension":"anio","clave":"2099","cantidad":3}]', r::text;
+    ASSERT r->'distribucion' @> '[{"dimension":"tipo","clave":"proyectos","cantidad":1,"presupuesto":"9007199254740990","recursosClp":"0"},{"dimension":"comuna","clave":"06301","cantidad":2},{"dimension":"area","clave":"2","cantidad":3},{"dimension":"anio","clave":"2099","cantidad":3}]', r::text;
 
     r := sigat_api.analizar_inversiones_espaciales(superficies,'06301',2,2099,1,'recursos');
-    ASSERT r->>'cantidad'='2' AND r->>'clp'='9007199254740991' AND r->>'excluidos'='2', r::text;
+    ASSERT r->>'cantidad'='2' AND r->'financiamiento'->>'independientes'='9007199254740991' AND r->>'excluidos'='2', r::text;
     r := sigat_api.analizar_inversiones_espaciales(jsonb_build_array(ST_AsGeoJSON(ST_MakeEnvelope(-70.981,-34.5865,-70.98,-34.5855,4326))::jsonb),NULL,NULL,2099,NULL,NULL);
-    ASSERT r->>'cantidad'='1' AND r->>'clp'='0', r::text;
+    ASSERT r->>'cantidad'='1' AND r->'financiamiento'->>'independientes'='0', r::text;
     r := sigat_api.analizar_inversiones_espaciales(jsonb_build_array(ST_AsGeoJSON(ST_MakeEnvelope(0,0,1,1,4326))::jsonb),NULL,NULL,NULL,NULL,NULL);
     ASSERT r->>'cantidad'='0' AND r->>'excluidos'='0' AND r->'distribucion'='[]', r::text;
     ASSERT (SELECT recursos FROM sigat_api.resumen('06301',2,2099,NULL,'comuna'))=5, 'El resumen convencional conserva registros sin verificar';
@@ -111,14 +112,14 @@ BEGIN
     SELECT p.geom INTO centro FROM ST_DumpPoints(ST_Intersection(comunas.ga,comunas.gb)) p
     WHERE ST_Covers(comunas.ga,p.geom) AND ST_Covers(comunas.gb,p.geom) LIMIT 1;
     ASSERT centro IS NOT NULL;
-    INSERT INTO sigat.recursos(nombre,comuna_cut,area_id,subarea_slug,zona_id,anio,prioridad,monto_asignado,
+    INSERT INTO sigat.recursos(nombre,comuna_cut,area_id,subarea_slug,zona_id,anio,fecha_asignacion,prioridad,monto_asignado,
         ubicacion_geom,ubicacion_fuente_id,ubicacion_verificada_en,creado_por,actualizado_por)
-    VALUES ('Límite primera comuna',comunas.primera,2,'espacios-plazas',zona,2097,'Media',10,centro,fuente,now(),fixture,fixture),
-           ('Límite segunda comuna',comunas.segunda,2,'espacios-plazas',zona,2097,'Media',20,centro,fuente,now(),fixture,fixture);
+    VALUES ('Límite primera comuna',comunas.primera,2,'espacios-plazas',zona,2097,'2097-01-01','Media',10,centro,fuente,now(),fixture,fixture),
+           ('Límite segunda comuna',comunas.segunda,2,'espacios-plazas',zona,2097,'2097-01-01','Media',20,centro,fuente,now(),fixture,fixture);
     r := sigat_api.inversiones_proximas(ST_X(centro),ST_Y(centro),1,NULL,NULL,2097,NULL,NULL);
     ASSERT r->>'cantidad'='2' AND r->>'inconsistencias'='0',r::text;
     r := sigat_api.analizar_inversiones_espaciales(jsonb_build_array(ST_AsGeoJSON(ST_Envelope(ST_Buffer(centro,.01)))::jsonb),NULL,NULL,2097,NULL,NULL);
-    ASSERT r->>'cantidad'='2' AND r->>'clp'='30' AND r->>'inconsistencias'='0',r::text;
+    ASSERT r->>'cantidad'='2' AND r->'financiamiento'->>'independientes'='30' AND r->>'inconsistencias'='0',r::text;
 END $$;
 RESET ROLE;
 ROLLBACK;
