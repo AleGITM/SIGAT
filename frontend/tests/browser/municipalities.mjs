@@ -1717,6 +1717,40 @@ test("la edición conserva el original hasta confirmar y permite deshacer nodos"
   assert.equal(await browser.evaluate('document.querySelector(".polygon-snap input").checked'), true);
 });
 
+test("el cierre próximo al origen recupera el dibujo sin añadir otro vértice", { timeout: 45000 }, async (t) => {
+  const browser = await openChrome(t);
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1.25, mobile: false });
+  const map = await polygonMap(browser);
+  for (const snap of [false, true]) {
+    if (snap) await browser.evaluate('document.querySelectorAll(".polygon-snap input")[1].click()');
+    await map.start();
+    for (const point of [[.38,.42],[.56,.42],[.56,.60],[.38,.60]]) await map.clickPoint(...point);
+    await browser.waitForText("Dibujo · 4 vértices");
+    await map.clickPoint(.66, .5);
+    await browser.waitForText("El vértice no se añadió");
+    const origin = await browser.evaluate(`(() => {
+      const r = document.querySelector(".marker-icon:not(.cursor-marker)").getBoundingClientRect();
+      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+    })()`);
+    const x = origin.x + (snap ? 16 : 10), y = origin.y + (snap ? 16 : -10);
+    await browser.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    await browser.waitForText("Cerrar polígono");
+    for (const type of ["mousePressed", "mouseReleased"]) {
+      await browser.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+    }
+    await waitFor(async () => (await map.zones()).length === (snap ? 2 : 1), "No se recuperó el cierre");
+    const ring = (await map.zones()).at(-1).geometry.coordinates[0];
+    assert.equal(ring.length, 5);
+    assert.deepEqual(ring[0], ring.at(-1));
+    assert.equal(new Set(ring.map(String)).size, 4);
+  }
+  await map.start();
+  for (const point of [[.38,.42],[.56,.42],[.38,.60],[.56,.60]]) await map.clickPoint(...point);
+  await map.finish();
+  await browser.waitForText("Revisa la geometría");
+  assert.equal((await map.zones()).length, 2);
+});
+
 test("un vértice rechazado impide finalizar hasta corregir el trazado", { timeout: 45000 }, async (t) => {
   const browser = await openChrome(t);
   await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });

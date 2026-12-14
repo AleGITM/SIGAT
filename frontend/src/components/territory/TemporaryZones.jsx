@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useBlocker } from "react-router-dom";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
+import { bindPolygonDrawing } from "./polygonDrawing";
 import "@geoman-io/leaflet-geoman-free";
 import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
 import { isSavedPolygon } from "../../services/savedPolygons";
@@ -86,17 +87,14 @@ export default function TemporaryZones({ zones, coloredZones, selectedId, contro
       rejectVertex("El vértice volvió a su posición anterior porque los lados del polígono se cruzaban.");
     }
 
-    function checkClick({ originalEvent }) {
-      if (drawingShape !== "Polygon" || !draft || originalEvent?.target?.closest?.(".leaflet-control, .marker-icon")) return;
-      const layer = draft;
-      const count = layer.getLatLngs().length;
-      queueMicrotask(() => {
-        if (draft !== layer || layer.getLatLngs().length !== count) return;
-        // Geoman indica si el segmento de este clic se cruza, incluso si el cursor ya estaba en rojo.
-        if (map.pm.Draw.Polygon._doesSelfIntersect) {
-          rejectVertex("El vértice no se añadió porque el nuevo lado cruza otro lado del polígono.");
-        }
-      });
+    let unbindDrawing;
+    function finishPolygon() {
+      if (!draft || draft.getLatLngs().length < 3 || pending) return;
+      // Un intento rechazado no forma parte del anillo. Validar de nuevo el
+      // cierre real con los vértices aceptados, también al pulsar el origen.
+      rejection = "";
+      notifyError("");
+      saveDrawing(draftGeometry(draft));
     }
 
     async function confirm(geometry, onSave, replacedId, savedZone = false) {
@@ -149,10 +147,10 @@ export default function TemporaryZones({ zones, coloredZones, selectedId, contro
       notifyError("");
       // Cerrar sobre el primer nodo pasa por la misma confirmación que el botón.
       if (type === "pm:vertexadded" && marker && draft.getLatLngs().length === 1) {
-        marker.off("click");
+        marker.off("click", map.pm.Draw.Polygon._finishShape, map.pm.Draw.Polygon);
         const layer = draft;
         marker.on("click", () => {
-          if (draft === layer && layer.getLatLngs().length >= 3) saveDrawing(draftGeometry(layer));
+          if (draft === layer) finishPolygon();
         });
       }
       setTool({ mode: "dibujo", shape: drawingShape, count: draft.getLatLngs().length, canUndo: draft.getLatLngs().length > 0 });
@@ -162,11 +160,14 @@ export default function TemporaryZones({ zones, coloredZones, selectedId, contro
       drawingShape = shape;
       setDrawing(true);
       if (shape === "Polygon") {
+        unbindDrawing = bindPolygonDrawing(map, draft, finishPolygon, rejectVertex);
         draft.on("pm:vertexadded pm:vertexremoved", updateDrawing);
         updateDrawing();
       } else setTool({ ...idle, mode: "dibujo", shape });
     };
     const drawEnd = () => {
+      unbindDrawing?.();
+      unbindDrawing = null;
       draft?.off("pm:vertexadded pm:vertexremoved", updateDrawing);
       draft = null;
       drawingShape = null;
@@ -298,7 +299,13 @@ export default function TemporaryZones({ zones, coloredZones, selectedId, contro
       },
       finish() {
         if (draft) {
-          saveDrawing(draftGeometry(draft));
+          if (rejection) {
+            // Evitar cerrar accidentalmente un triángulo tras rechazar la cuarta esquina.
+            notifyError(`${rejection} Para cerrar con los ${draft.getLatLngs().length} vértices aceptados, pulsa de nuevo «Finalizar dibujo».`);
+            rejection = "";
+            return;
+          }
+          finishPolygon();
           return;
         }
         if (!edit) return;
@@ -317,13 +324,12 @@ export default function TemporaryZones({ zones, coloredZones, selectedId, contro
         layers.get(id)?.dispose();
       },
     };
-    map.on("click", checkClick);
     map.on("pm:drawstart", drawStart);
     map.on("pm:drawend", drawEnd);
     map.on("pm:create", create);
     return () => {
       pending?.abort();
-      map.off("click", checkClick);
+      unbindDrawing?.();
       map.off("pm:drawstart", drawStart);
       map.off("pm:drawend", drawEnd);
       map.off("pm:create", create);
