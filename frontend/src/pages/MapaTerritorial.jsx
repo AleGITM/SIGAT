@@ -30,6 +30,12 @@ const RegionalMap = lazy(() => import("../components/territory/RegionalMap"));
 const emptyCatalog = [];
 
 export default function MapaTerritorial() {
+  const { user } = useAuth();
+  // Desmontar borradores, resultados y capas privadas al cambiar de cuenta.
+  return <TerritorialMap key={user?.id ?? "publico"} />;
+}
+
+function TerritorialMap() {
   const { params, setFilter, setFilters, resetFilters } = useInvestmentFilters("mapa-regional");
   const data = usePortfolio();
   const { user, sessionVersion, isSessionUsable } = useAuth();
@@ -355,7 +361,7 @@ export default function MapaTerritorial() {
         </>}
         <TerritorialTools active={showTools} context={toolContext} areas={data.areas} zones={zones} selectedZone={selectedZone} picking={Boolean(activePick)}
           onPick={pickOnMap} onCancelPick={() => setMapPick(null)} onMarkPoints={markToolPoints}
-          onDraw={() => { selectPanel("analizar"); mapRef.current?.scrollIntoView({ block: "nearest" }); }}
+          onDraw={user ? () => { selectPanel("analizar"); mapRef.current?.scrollIntoView({ block: "nearest" }); } : undefined}
           onSelectCommune={(cut) => {
             setShowTools(false);
             setToolOverlay(null);

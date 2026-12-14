@@ -48,7 +48,9 @@ export default function AnalysisPanel({ user, data, zones, selection, missingZon
     filters.tipo && (filters.tipo === "recursos" ? "Recursos" : "Proyectos"),
   ].filter(Boolean);
   return <section className="territorial-analysis" aria-label="Análisis de zonas temporales">
-    {zones.length === 0 && !savedLoading && <p className="ws-empty" role="status">Todavía no hay superficies dibujadas.</p>}
+    {zones.length === 0 && !savedLoading && <p className="ws-empty" role="status">{user
+      ? "Todavía no hay superficies dibujadas."
+      : "Selecciona un límite comunal o distrital. Para dibujar superficies personalizadas, inicia sesión."}</p>}
     {zones.length > 0 && <div className="municipality-record-filters">
       <InvestmentAreaFilters areas={data.areas} filters={filters} setFilters={setFilters} />
     </div>}

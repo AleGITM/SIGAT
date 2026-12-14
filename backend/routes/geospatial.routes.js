@@ -1,4 +1,5 @@
 const express = require("express");
+const { authenticate } = require("../middleware/auth");
 const { HttpError, send } = require("../middleware/http");
 const { periodParams, portfolioRevisionSql, spatialPeriodSql, spatialPeriodReport } = require("../services/periods");
 const { spatialFilters, spatialPeriodQuery } = require("../validators/contracts");
@@ -37,8 +38,19 @@ function selectionParam({ geometry, geometries }) {
 const filterParams = ({ comuna, area, anio, zona, tipo }) =>
   [comuna ?? null, area ?? null, anio ?? null, zona === "sin-zona" ? 0 : zona ?? null, tipo ?? null];
 
-function geospatialRoutes(pool, cancellationPool) {
+function geospatialRoutes(pool, cancellationPool, auth) {
   const router = express.Router();
+  const identify = authenticate(auth);
+  // Las referencias oficiales se resuelven en PostGIS. Una sola geometría
+  // aportada por el cliente hace privada toda la selección, incluido el detalle.
+  function authorizeSurfaces(req, res, next) {
+    const { geometry, geometries } = req.input.body;
+    if ([geometry, ...(geometries ?? [])].every((item) => item === undefined || officialReference(item))) {
+      return next();
+    }
+    res.set("Cache-Control", "no-store");
+    return identify(req, res, next);
+  }
 
   let active = 0;
 
@@ -104,7 +116,7 @@ function geospatialRoutes(pool, cancellationPool) {
       await answer(res, "SELECT sigat_api.identificar_punto($1,$2) AS data", [Number(longitud), Number(latitud)]);
     });
 
-  router.post("/territorio/superficie", validate({ body: selectionBody }), async (req, res) => {
+  router.post("/territorio/superficie", validate({ body: selectionBody }), authorizeSurfaces, async (req, res) => {
     await answer(res, "SELECT sigat_api.medir_superficie($1::jsonb) AS data", [selectionParam(req.input.body)]);
   });
 
@@ -133,8 +145,8 @@ function geospatialRoutes(pool, cancellationPool) {
   router.post("/dashboard/analisis-territorial", validate({
     query: { ...spatialPeriodQuery, detalle: optional((value) => value === "completo"),
       capas: optional((value) => value === "areas") }, body: selectionBody,
-  }), analyze(false));
-  router.post("/dashboard/comparacion-territorial", spatialQuery, analyze(true));
+  }), authorizeSurfaces, analyze(false));
+  router.post("/dashboard/comparacion-territorial", spatialQuery, authorizeSurfaces, analyze(true));
 
   router.post("/territorio/proximidad", validate({ query: spatialFilters, body: {
     centro: required(point), radioMetros: required(numberIn(1, 100000)),

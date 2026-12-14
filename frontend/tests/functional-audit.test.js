@@ -17,7 +17,7 @@ test("si falla el almacenamiento local se conservan los polígonos de la pestañ
     },
   } });
   t.after(() => descriptor ? Object.defineProperty(globalThis, "sessionStorage", descriptor) : Reflect.deleteProperty(globalThis, "sessionStorage"));
-  const { analysisStore, resolveAnalysisZone } = await import("../src/services/analysisStore.js?auditoria");
+  const { analysisStore, resolveAnalysisZone, setAnalysisUser } = await import("../src/services/analysisStore.js?auditoria");
   const [[south, west], [north, east]] = regionBounds;
   const ring = Array.from({ length: 6 }, (_, index) => [
     (west + east) / 2 + Math.cos(index * Math.PI / 3) * 0.05,
@@ -25,6 +25,8 @@ test("si falla el almacenamiento local se conservan los polígonos de la pestañ
   ]);
   ring.push(ring[0]);
   const polygon = { type: "Polygon", coordinates: [ring] };
+  assert.throws(() => analysisStore.add(polygon), /Inicia sesión/);
+  setAnalysisUser("consultor");
   for (let index = 0; index < 4; index++) analysisStore.add(polygon);
   unavailable = true;
   assert.throws(() => analysisStore.add(polygon), /No se pudo guardar/);
@@ -39,6 +41,12 @@ test("si falla el almacenamiento local se conservan los polígonos de la pestañ
   const { analysisStore: filtered } = await import("../src/services/analysisStore.js?recarga-con-zona-invalida");
   assert.deepEqual(filtered.getSnapshot().zones, prior.zones.slice(0, 4));
   assert.equal(filtered.getSnapshot().nextId, 6);
+  unavailable = false;
+  const official = analysisStore.addOfficial({ comuna: "06301" }, "San Fernando");
+  setAnalysisUser(null);
+  assert.deepEqual(analysisStore.getSnapshot().zones, [official]);
+  assert.deepEqual(JSON.parse(storage.get(key)).zones, [official]);
+  assert.throws(() => analysisStore.update("zona-1", polygon), /Inicia sesión/);
 });
 
 test("un año sin recursos no se transforma en una caída de 100 por ciento", () => {

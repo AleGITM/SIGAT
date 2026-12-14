@@ -100,10 +100,43 @@ test("contratos públicos validan CUT, filtros y GeoJSON", async (t) => {
   const path = "/api/dashboard/analisis-territorial";
   await expect(request, path, json("POST", { geometry: { type: "Polygon", coordinates: [[null, null, null, null]] } }), 400, "VALIDATION_ERROR");
   const geometry = { type: "Polygon", coordinates: [[[-71, -34], [-71.1, -34], [-71.1, -34.1], [-71, -34]]] };
-  await expect(request, path, json("POST", { geometry }), 503, "GEO_UNAVAILABLE");
+  await expect(request, path, json("POST", { geometry }), 401, "AUTH_REQUIRED");
   await expect(request, path, json("POST", { geometry: { ...geometry, crs: { type: "name", properties: { name: "EPSG:3857" } } } }), 400);
   await expect(request, "/api/auth/login", { method: "POST", body: "texto" }, 415, "UNSUPPORTED_BODY");
   await expect(request, "/api/auth/login", json("POST", { email: "u@example.org", password: "x" }), 503);
+});
+
+test("las selecciones oficiales son públicas y las geometrías personalizadas requieren sesión", async (t) => {
+  let role;
+  let reads = 0;
+  const users = { findById: async (id) => ({ id, role, estado: "Activa", comunaId: "06301" }) };
+  const geoPool = { async connect() {
+    reads++;
+    return { release() {}, async query() { return { rows: [{ data: {} }] }; } };
+  } };
+  const request = await serve(t, createApp({ config, pool, geoPool, users }));
+  const token = jwt.sign({}, config.jwtSecret, { issuer: "sigat-api", audience: "sigat", subject: "7", expiresIn: 120 });
+  const geometry = { type: "Polygon", coordinates: [[[-71, -34], [-71.1, -34], [-71.1, -34.1], [-71, -34]]] };
+  const mixed = { geometries: [{ comuna: "06301" }, geometry] };
+  for (const path of ["/api/territorio/superficie", "/api/dashboard/analisis-territorial", "/api/dashboard/comparacion-territorial"]) {
+    const before = reads;
+    for (const body of [{ geometry }, mixed, { geometries: [{ type: "MultiPolygon", coordinates: [geometry.coordinates] }] }]) {
+      await expect(request, path, json("POST", body), 401, "AUTH_REQUIRED");
+    }
+    await expect(request, path, json("POST", mixed, "invalido"), 401);
+    assert.equal(reads, before);
+    await expect(request, path, json("POST", { geometries: [{ comuna: "06301" }, { distrito: "630101" }] }), 200);
+    for (role of ["administrador", "funcionario", "consultor"]) {
+      await expect(request, path, json("POST", mixed, token), 200);
+    }
+    assert.equal(reads, before + 4);
+  }
+  await expect(request, "/api/dashboard/analisis-territorial?detalle=completo", json("POST", mixed), 401);
+  await expect(request, "/api/territorio/distancia", json("POST", { inicio: [-71, -34], termino: [-71.1, -34] }), 200);
+  const path = "/api/poligonos-personalizados";
+  for (const [method, url] of [["GET", path], ["POST", path], ["PATCH", path + "/1"], ["DELETE", path + "/1"]]) {
+    await expect(request, url, method === "GET" ? {} : json(method, { geometry }), 401);
+  }
 });
 
 test("bcrypt, identidad JWT, rol vigente y alcance municipal", async (t) => {

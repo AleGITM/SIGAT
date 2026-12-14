@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { setAnalysisUser } from "../services/analysisStore";
 import { AuthContext } from "./authState";
 import { authService } from "../services/authService";
 import { beginSessionChange, sessionSignals } from "../services/api";
@@ -124,6 +125,9 @@ export default function AuthProvider({ children }) {
   const login = (credentials) => changeSession(() => authService.login(credentials));
   const logout = () => changeSession(async () => { await authService.logout(); return null; });
   const user = state.suspended ? null : state.user;
+  useLayoutEffect(() => {
+    if (!state.loading) setAnalysisUser(user?.id);
+  }, [state.loading, user?.id]);
   return <AuthContext.Provider value={{ ...state, user, isAuthenticated: Boolean(user), login, logout, isSessionUsable,
     retrySession: () => retry.current.refresh(), hasPermission: (permission) => hasPermission(user, permission),
     canAccessRecord: (permission, record) => canAccessRecord(user, permission, record),

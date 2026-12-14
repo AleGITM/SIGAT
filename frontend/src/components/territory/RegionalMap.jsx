@@ -177,7 +177,7 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
           style={{ className: "territorial-official-surface", color, fillColor: color, fillOpacity: coloredZones.has(zone.id) ? 0 : 0.2, weight: 3, dashArray: "5 4" }}
           interactive={false} />;
       })}
-      {mode === "analizar" && <TemporaryZones coloredZones={coloredZones} key={polygonSession ?? "publico"} zones={zones.filter(({ official }) => !official)} snapOfficial={snapOfficial} onOfficialSnapChange={onOfficialSnapChange} onUpdateSaved={onUpdateSaved} onSavedEditChange={onSavedEditChange} selectedId={selectedZoneId} onSelect={onSelectZone} controls={polygonControls} active={polygonToolsActive} comparisonColors={comparisonColors} />}
+      {mode === "analizar" && polygonSession && <TemporaryZones coloredZones={coloredZones} key={polygonSession} zones={zones.filter(({ official }) => !official)} snapOfficial={snapOfficial} onOfficialSnapChange={onOfficialSnapChange} onUpdateSaved={onUpdateSaved} onSavedEditChange={onSavedEditChange} selectedId={selectedZoneId} onSelect={onSelectZone} controls={polygonControls} active={polygonToolsActive} comparisonColors={comparisonColors} />}
       {showAreas && <PolygonAreaLayers
         geometries={analysisZones.map((zone) => zone.official ? geometryFor(zone.official) : zone.geometry)}
         result={financialResult} areas={areas} />}

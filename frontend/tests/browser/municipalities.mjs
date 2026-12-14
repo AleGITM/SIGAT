@@ -1114,13 +1114,8 @@ test("Dashboard y Reportes grafican zonas y ausencia de zona con los mismos dato
     { type: "Polygon", coordinates: [[[-71.02,-34.62],[-70.95,-34.62],[-70.95,-34.55],[-71.02,-34.55],[-71.02,-34.62]]] },
     { type: "Polygon", coordinates: [[[-70.76,-34.19],[-70.72,-34.19],[-70.72,-34.15],[-70.76,-34.15],[-70.76,-34.19]]] },
   ];
-  const getAnalysis = async (zone) => {
-    const response = await fetch(new URL(`/api/dashboard/analisis-territorial?anio=2098${zone ? `&zona=${zone}` : ""}`, origin), {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ geometries }),
-    });
-    assert.equal(response.status, 200);
-    return (await response.json()).data;
-  };
+  const getAnalysis = (zone) => spatialPost(environment,
+    `/dashboard/analisis-territorial?anio=2098${zone ? `&zona=${zone}` : ""}`, geometries);
   const data = await getAnalysis();
   assert.equal(data.cantidad, 4);
   assert.equal(data.financiamiento.asociadosEnSeleccion, "0");
@@ -1612,8 +1607,20 @@ test("una cuenta solicitada solo obtiene su rol y acceso después de la aprobaci
   assert.equal((await api(path, { cookie: adminCookie })).payload.data.some((request) => [pending, rejected].includes(request.email)), false);
 });
 
-async function polygonMap(browser, { touch = false, site = origin } = {}) {
-  await navigate(browser, "/mapa?modo=analizar", site);
+const drawingSessions = new WeakMap();
+function drawingToken(site) {
+  if (!drawingSessions.has(site)) drawingSessions.set(site, polygonApi(site).login("consultor"));
+  return drawingSessions.get(site);
+}
+
+async function enableDrawing(browser, site = environment) {
+  const value = await drawingToken(site);
+  await browser.send("Network.setCookie", { name: "sigat_session", value, url: site.origin, path: "/api", httpOnly: true });
+}
+
+async function polygonMap(browser, { touch = false, site = environment, signedIn = false } = {}) {
+  if (!signedIn) await enableDrawing(browser, site);
+  await navigate(browser, "/mapa?modo=analizar", site.origin);
   await waitFor(() => browser.evaluate('Boolean(document.querySelector(".polygon-controls button"))'), "No apareció el dibujo");
   const zones = () => browser.evaluate('JSON.parse(sessionStorage.getItem("sigat.temporary-territories.v1") || \'{"zones":[]}\').zones');
   const clickPoint = async (x, y) => {
@@ -1646,6 +1653,32 @@ async function polygonMap(browser, { touch = false, site = origin } = {}) {
   }
   return { zones, clickPoint, start, finish, draw };
 }
+
+test("al salir desaparecen las superficies privadas incluso al volver por URL", { timeout: 60000 }, async (t) => {
+  const browser = await openChrome(t);
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await logIn(browser, "consultor", "/mapa?modo=analizar");
+  await browser.waitForText("Dibujar polígono");
+  const map = await polygonMap(browser, { signedIn: true });
+  const zone = await map.draw([[.38,.42],[.56,.42],[.56,.60],[.38,.60]]);
+  const address = "analisis=" + zone.id + "&compararSuperficies=1";
+  await navigate(browser, "/mapa?modo=analizar&" + address);
+  await waitFor(() => browser.evaluate('Boolean(document.querySelector(".territorial-drawn-area"))'), "Falta el trazado");
+  await clickText(browser, "button", "Cerrar sesión");
+  await browser.waitForText("Acceso público");
+  await waitFor(() => browser.evaluate('location.pathname === "/"'), "Al salir debe mostrarse el Dashboard");
+  assert.deepEqual(await map.zones(), []);
+  for (const path of ["/mapa?modo=analizar&", "/?", "/reportes?"]) {
+    const stale = JSON.stringify({ nextId: 2, zones: [zone] });
+    await browser.evaluate(`sessionStorage.setItem("sigat.temporary-territories.v1", ${JSON.stringify(stale)})`);
+    await navigate(browser, path + address);
+    await waitFor(() => browser.evaluate(`location.pathname === ${JSON.stringify(path.split("?")[0])}
+      && !location.search.includes("zona-") && document.body.innerText.includes("Acceso público")`), "Enlace privado activo");
+    assert.deepEqual(await map.zones(), []);
+    assert.equal(await browser.evaluate('Boolean(document.querySelector(".polygon-controls, .saved-polygon-library, .territorial-drawn-area, .spatial-comparison"))'), false);
+    assert.equal(await browser.evaluate('performance.getEntriesByType("resource").some(r => /analisis-territorial|comparacion-territorial|poligonos-personalizados/.test(r.name))'), false);
+  }
+});
 
 test("el dibujo admite polígonos contenidos, superpuestos e independientes", { timeout: 45000 }, async (t) => {
   const browser = await openChrome(t);
@@ -1918,8 +1951,10 @@ const rectangle = (west, south, east, north) => ({
 });
 
 async function spatialPost(site, endpoint, geometries) {
+  const headers = { "Content-Type": "application/json" };
+  if (geometries.some((geometry) => geometry.type)) headers.Authorization = `Bearer ${await drawingToken(site)}`;
   const response = await fetch(new URL("/api" + endpoint, site.origin), {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ geometries }),
+    method: "POST", headers, body: JSON.stringify({ geometries }),
   });
   const result = await response.json();
   assert.equal(response.status, 200, JSON.stringify(result));
@@ -2182,6 +2217,7 @@ test("Chrome distingue las áreas de cada polígono sin alterar las superficies 
   const resize = (mobile) => browser.send("Emulation.setDeviceMetricsOverride",
     { width: mobile ? 390 : 1440, height: mobile ? 844 : 1000, deviceScaleFactor: 1, mobile });
   await resize(false);
+  await enableDrawing(browser, site);
   await navigate(browser, "/mapa?modo=analizar", site.origin);
   await browser.waitForText("Dibujar polígono");
   const wide = { type: "Polygon", coordinates: [[[-71.15,-34.65],[-71.05,-34.71],[-70.89,-34.67],
@@ -2376,11 +2412,11 @@ test("Chrome recupera, edita, compara y administra polígonos guardados sin perd
   const otherDevice = await openChrome(t);
   await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
   await navigate(browser, "/mapa?modo=analizar", site.origin);
-  await browser.waitForText("Dibujar polígono");
-  assert.equal(await browser.evaluate('Boolean(document.querySelector(".saved-polygon-library"))'), false);
+  await browser.waitForText("Para dibujar superficies personalizadas, inicia sesión");
+  assert.equal(await browser.evaluate('Boolean(document.querySelector(".saved-polygon-library, .polygon-controls"))'), false);
   await logIn(browser, "consultor", "/mapa?modo=analizar", site);
   await browser.waitForText("Cerrar sesión");
-  const map = await polygonMap(browser, { site: site.origin });
+  const map = await polygonMap(browser, { site, signedIn: true });
   await map.draw([[.37,.41],[.53,.42],[.49,.56]]);
   await clickText(browser, ".analysis-zone-list button", "Guardar");
   await browser.waitForText("Guardar polígono temporal");
@@ -2503,6 +2539,7 @@ test("Chrome muestra, selecciona y encuadra distritos oficiales sin salir del ma
 test("Chrome ajusta un vértice a un límite distrital solo con la asistencia activada", { timeout: 45000 }, async (t) => {
   const browser = await openChrome(t);
   await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await enableDrawing(browser);
   await navigate(browser, "/mapa?modo=analizar&municipio=06301&distrito=630101");
   await waitFor(() => browser.evaluate(`Boolean(document.querySelector('.territorial-district[stroke="#713c0e"]'))`), "No se dibujó el distrito seleccionado");
   const start = () => clickText(browser, ".polygon-controls button", "Dibujar polígono");
@@ -2935,6 +2972,7 @@ test("la subárea filtra los cuatro períodos, la unión espacial y los archivos
   await navigate(browser, "/reportes?" + selection, site.origin);
   await browser.waitForText("$12.345");
   await checkFiles();
+  await enableDrawing(browser, site);
   const shapes = { nextId: 3, zones: surfaces.map((geometry, index) => ({
     id: "zona-" + (index + 1), nombre: index ? "Oriente" : "Poniente", geometry,
   })) };
@@ -3048,6 +3086,7 @@ test("Reportes detiene PDF y CSV si cambia una inversión de igual importe duran
   await browser.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: directory });
   await navigate(browser, "/reportes?anio=2098", site.origin);
   await browser.waitForText("$170");
+  await enableDrawing(browser, site);
   const shapes = { nextId: 3, zones: [westernFunding, easternFunding].map((geometry, index) => ({
     id: "zona-" + (index + 1), nombre: index ? "Oriente" : "Poniente", geometry,
   })) };
@@ -3090,6 +3129,7 @@ test("Reportes descarga el distrito oficial y la unión de polígonos del semest
   const district = (await downloadReport(t, browser, "CSV")).toString();
   assert.ok(district.includes("Inversión distrital Ñandú"));
   assert.ok(district.includes("Recurso territorial 100"));
+  await enableDrawing(browser, site);
   const shapes = { nextId: 3, zones: [westernFunding, easternFunding].map((geometry, index) => ({
     id: "zona-" + (index + 1), nombre: index ? "Oriente" : "Poniente", geometry,
   })) };

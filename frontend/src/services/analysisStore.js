@@ -6,6 +6,8 @@ import { officialSurfaceId } from "./officialSurfaces.js";
 
 const storageKey = "sigat.temporary-territories.v1";
 const storageLimit = 500000;
+let sessionOwner = null;
+let storedOwner = null;
 
 export function resolveAnalysisZone(zones, id) {
   return id ? zones.find((zone) => zone.id === id) : zones.at(-1);
@@ -78,13 +80,19 @@ function restore() {
     if (!raw) return { zones: [], nextId: 1 };
     const state = JSON.parse(raw);
     if (!Array.isArray(state.zones) || state.zones.length > 20) return { zones: [], nextId: 1 };
+    storedOwner = state.owner ?? null;
     const drawn = state.zones.filter((zone) => /^zona-\d+$/.test(zone?.id) && Number.isSafeInteger(Number(zone.id.slice(5))));
     const official = state.zones.filter((zone) => zone?.id && zone.id === officialSurfaceId(zone.official)
       && typeof zone.nombre === "string");
     const identified = [...drawn, ...official];
     if (new Set(identified.map(({ id }) => id)).size !== identified.length) return { zones: [], nextId: 1 };
-    const zones = state.zones.filter((zone) => official.includes(zone)
-      || (drawn.includes(zone) && validateTemporaryPolygon(zone.geometry, regionBounds)));
+    const zones = state.zones.flatMap((zone) => {
+      if (official.includes(zone)) return [{ id: zone.id, nombre: zone.nombre, official: zone.official }];
+      if (drawn.includes(zone) && validateTemporaryPolygon(zone.geometry, regionBounds)) {
+        return [{ id: zone.id, nombre: zone.nombre, geometry: zone.geometry }];
+      }
+      return [];
+    });
     const nextId = Number.isSafeInteger(state.nextId) && state.nextId > 0 ? state.nextId : 1;
     return { zones, nextId: Math.max(nextId, ...drawn.map(({ id }) => Number(id.slice(5)) + 1)) };
   } catch { return { zones: [], nextId: 1 }; }
@@ -99,14 +107,25 @@ export function checkTemporaryGeometry(geometry, zones, replacedId) {
   if (total > maxPolygonCoordinates) throw new Error("Las zonas temporales admiten hasta 5.000 coordenadas en conjunto.");
 }
 
-export function createAnalysisStore(initial = { zones: [], nextId: 1 }, persist = () => {}) {
+export function createAnalysisStore(initial = { zones: [], nextId: 1 }, persist = () => {}, canDraw = () => true) {
   let state = structuredClone(initial);
   const listeners = new Set();
   const publish = (next) => { persist(next, state); state = next; listeners.forEach((listener) => listener()); };
   return {
     getSnapshot: () => state,
     subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener); },
+    clearCustom() {
+      const zones = state.zones.filter((zone) => zone.official);
+      if (zones.length === state.zones.length) return;
+      const next = { ...state, zones };
+      // La falta de almacenamiento nunca debe mantener un trazado en memoria al salir.
+      try { persist(next, state); }
+      catch { try { sessionStorage.removeItem(storageKey); } catch { /* Sin almacenamiento. */ } }
+      state = next;
+      listeners.forEach((listener) => listener());
+    },
     add(geometry, name = "Zona temporal") {
+      if (!canDraw()) throw new Error("Inicia sesión para dibujar superficies.");
       checkTemporaryGeometry(geometry, state.zones);
       if (state.zones.length >= 20) throw new Error("Puedes mantener hasta 20 zonas temporales. Elimina alguna para continuar.");
       const zone = { id: `zona-${state.nextId}`, nombre: `${name} ${state.nextId}`, geometry: structuredClone(geometry) };
@@ -124,6 +143,7 @@ export function createAnalysisStore(initial = { zones: [], nextId: 1 }, persist 
       return zone;
     },
     update(id, geometry) {
+      if (!canDraw()) throw new Error("Inicia sesión para editar superficies.");
       checkTemporaryGeometry(geometry, state.zones, id);
       const old = state.zones.find((zone) => zone.id === id);
       if (!old || JSON.stringify(old.geometry) === JSON.stringify(geometry)) return;
@@ -137,10 +157,17 @@ export function createAnalysisStore(initial = { zones: [], nextId: 1 }, persist 
 }
 
 export const analysisStore = createAnalysisStore(restore(), (state, previous) => {
-  const serialized = JSON.stringify(state);
+  const serialized = JSON.stringify({ ...state, owner: sessionOwner });
   if (serialized.length > storageLimit && serialized.length >= JSON.stringify(previous).length) {
     throw new Error("Se alcanzó el límite de almacenamiento de zonas de esta pestaña. Elimina una zona o reduce sus vértices.");
   }
   try { sessionStorage.setItem(storageKey, serialized); }
   catch { throw new Error("No se pudo guardar el cambio en esta pestaña. Las zonas anteriores se conservaron."); }
-});
+}, () => Boolean(sessionOwner));
+
+export function setAnalysisUser(id) {
+  const previous = storedOwner;
+  sessionOwner = id ?? null;
+  storedOwner = sessionOwner;
+  if (!sessionOwner || (previous && previous !== sessionOwner)) analysisStore.clearCustom();
+}

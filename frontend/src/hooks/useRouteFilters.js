@@ -1,3 +1,4 @@
+import { useAuth } from "../context/useAuth";
 import { usePortfolio } from "../context/portfolioState";
 import { areaSubareas } from "../services/subareas";
 import { useEffect } from "react";
@@ -11,13 +12,34 @@ export function useInvestmentFilters(key, defaults) {
   const route = useRouteFilters(key, defaults);
   const { areas } = usePortfolio();
   const { params, setFilters } = route;
+  const { user, loading } = useAuth();
+  const { pathname, search } = useLocation();
   const area = params.get("area") ?? params.get("categoria");
   const subarea = params.get("subarea");
   useEffect(() => {
+    // Los enlaces recordados pueden pertenecer a una sesión que ya terminó.
+    if (!loading && !user && ["mapa-regional", "dashboard", "reportes"].includes(key)) {
+      const remove = {};
+      const custom = (id) => /^(zona-|guardado-)/.test(id);
+      const ids = params.get("analisis")?.split(",") ?? [];
+      if (ids.some(custom)) {
+        const official = ids.filter((id) => id.startsWith("oficial-"));
+        remove.analisis = official.join(",") || null;
+        if (official.length < 2) remove.compararSuperficies = null;
+      }
+      if (key === "mapa-regional") {
+        for (const field of ["zona", "foco"]) if (custom(params.get(field))) remove[field] = null;
+      }
+      if (Object.keys(remove).length) {
+        // Al salir, el router puede estar navegando ya al Dashboard.
+        if (window.location.pathname === pathname && window.location.search === search) setFilters(remove);
+        return;
+      }
+    }
     if (subarea && areas.length && !areaSubareas(areas, area).some((item) => item.id === subarea)) {
       setFilters({ subarea: null });
     }
-  }, [area, subarea, areas, setFilters]);
+  }, [area, subarea, areas, setFilters, params, key, loading, user, pathname, search]);
   return route;
 }
 

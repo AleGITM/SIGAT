@@ -27,8 +27,8 @@ function createApp({ config, pool, authPool, geoPool = pool, geoCancellationPool
   app.use("/api", healthRoutes(pool));
   app.use("/api/municipalidades", municipalitiesRoutes(pool));
   app.use("/api/zonas/distritos", districtsRoutes(pool));
-  app.use("/api", geospatialRoutes(geoPool, geoCancellationPool));
   const auth = createAuthService({ config, users });
+  app.use("/api", geospatialRoutes(geoPool, geoCancellationPool, auth));
   if (typeof pool?.query === "function") app.use("/api", investmentsRoutes(auth, createInvestmentsRepository(pool)));
   if (typeof pool?.query === "function") app.use("/api", polygonsRoutes(auth, createPolygonsRepository(pool)));
   app.use("/api", accountRequestsRoutes(auth, users));
