@@ -123,7 +123,7 @@ class Suite:
         """
         assert json.loads(self.execute(sql, role=None)) == {
             "comunas": 33, "provincias": [17,6,10], "limites": 33, "distritos": 13, "distritos_2024": 217, "comunas_2024": 33, "sedes": 30,
-            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 16, "tablas": 24,
+            "fotos": 9, "areas": [3,4,5,2,6,1,7,8], "subareas": 50, "tablas": 24,
             "operativas": 0,
         }
         count = self.execute("""
