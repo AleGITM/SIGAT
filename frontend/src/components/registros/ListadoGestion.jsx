@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { savedRoute } from "../../utils/routeFilters";
 import { Plus } from "lucide-react";
-import useRouteFilters from "../../hooks/useRouteFilters";
+import { useInvestmentFilters } from "../../hooks/useRouteFilters";
 import { communeName, municipalityName } from "../../data/territory";
 import { canAccessRecord, hasPermission, PERMISSIONS as P, ROLES } from "../../config/permissions";
 import { Badge, DataTable, Dialog, FilteredEmpty, ModuleHeader } from "../workspace/Workspace";
@@ -17,7 +17,7 @@ import { RecordFilters, RecordPagination } from "./RecordQueryControls";
 import { recordListing } from "./recordListing";
 
 export default function ListadoGestion({ kind, records, areas, zonas, user, message, loading, readError, onCreate, onModify, onFundingChange, editBlockReason, renderStatus, renderActions, originReview, children }) {
-  const { params, setFilter, setFilters, resetFilters } = useRouteFilters(`gestion-${kind}`);
+  const { params, setFilter, setFilters, resetFilters } = useInvestmentFilters(`gestion-${kind}`);
   const { key: locationKey } = useLocation();
   const [explicitModal, setModal] = useState(null);
   const [closedAt, setClosedAt] = useState(null);
@@ -41,7 +41,7 @@ export default function ListadoGestion({ kind, records, areas, zonas, user, mess
     { label: isResource ? "Recurso" : "Proyecto", render: (item) => <><strong>{item.nombre}</strong><small>#{item.id}</small></> },
     ...(!isResource ? [{ label: "Municipalidad", render: (item) => municipalityName(item.comunaId) }] : []),
     { label: "Comuna", render: (item) => communeName(item.comunaId) },
-    { label: "Área", render: (item) => <AreaLabel areas={areas} id={item.categoria_id} /> },
+    { label: "Área", render: (item) => <AreaLabel areas={areas} id={item.categoria_id} subareaId={item.subareaId} /> },
     ...(isResource ? [{ label: "Zona", render: (item) => localZoneLabel(item.zona_id, zonas) }] : []),
     { label: isResource ? "Monto" : "Presupuesto", render: (item) => <span className="ws-money">{money.format(isResource ? item.monto_asignado : item.presupuesto)}</span> },
     { label: "Año", render: (item) => item.anio },

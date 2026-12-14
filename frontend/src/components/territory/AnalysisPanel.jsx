@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { Trash2 } from "lucide-react";
-import { AreaLabel } from "../areas/AreaIdentity";
+import { subareaName } from "../../services/subareas";
+import { SpatialAreaLabel, InvestmentAreaFilters } from "../areas/AreaIdentity";
 import RecordHistoryLink from "../registros/RecordHistoryLink";
 import RecordDetails from "../registros/RecordDetails";
 import MapDashboardLink from "./MapDashboardLink";
@@ -12,7 +13,7 @@ import { communeName, getRecordPoint } from "../../data/territory";
 import { Dialog } from "../workspace/Workspace";
 import { periodLabel } from "../../services/periods";
 
-export default function AnalysisPanel({ user, data, zones, selection, missingZones, filters, onClearFilters, onResult, focusZone, onSelect, onChangeSelection, comparison, onComparison, onRemove, onSave, savedLoading, locked, onLocateRecord }) {
+export default function AnalysisPanel({ user, data, zones, selection, missingZones, filters, setFilters, onClearFilters, onResult, focusZone, onSelect, onChangeSelection, comparison, onComparison, onRemove, onSave, savedLoading, locked, onLocateRecord }) {
   const [detail, setDetail] = useState(null);
   const [loaded, setLoaded] = useState(null);
   const requestKey = JSON.stringify([selection, filters, missingZones]);
@@ -41,12 +42,16 @@ export default function AnalysisPanel({ user, data, zones, selection, missingZon
     filters.provincia && "Provincia " + filters.provincia,
     filters.comuna && communeName(filters.comuna),
     filters.area && data.areas.find((area) => String(area.id) === filters.area)?.nombre,
+    filters.subarea && subareaName(data.areas, filters.area, filters.subarea),
     filters.anio && periodLabel(filters),
     filters.zona && localZoneLabel(filters.zona, data.zonas),
     filters.tipo && (filters.tipo === "recursos" ? "Recursos" : "Proyectos"),
   ].filter(Boolean);
   return <section className="territorial-analysis" aria-label="Análisis de zonas temporales">
     {zones.length === 0 && !savedLoading && <p className="ws-empty" role="status">Todavía no hay superficies dibujadas.</p>}
+    {zones.length > 0 && <div className="municipality-record-filters">
+      <InvestmentAreaFilters areas={data.areas} filters={filters} setFilters={setFilters} />
+    </div>}
     {filterLabels.length > 0 && <p className="ws-note">Filtros del análisis: {filterLabels.join(" · ")}.{" "}
       <button type="button" className="ws-button ws-secondary" onClick={onClearFilters}>Limpiar filtros del análisis</button></p>}
     {zones.length > 0 && <fieldset className="geo-zones">
@@ -73,7 +78,7 @@ export default function AnalysisPanel({ user, data, zones, selection, missingZon
       <SpatialAnalysis zones={selection} filters={filters} comparison={comparison} onModeChange={onComparison} areas={data.areas} localZones={data.zonas} onResult={onResult}>{(result) => <>
         {result.cantidad > result.registros.length && <p className="ws-note">Se muestran hasta {result.registros.length} registros. Los totales incluyen todas las coincidencias.</p>}
         <ul className="municipality-record-list">{result.registros.map((row) => <li key={`${row.tipo}:${row.id}`}>
-          <div><small>{row.tipo === "recursos" ? "Recurso" : "Proyecto"} · {row.anio}</small><strong>{row.nombre}</strong><AreaLabel areas={data.areas} id={row.areaId} /></div>
+          <div><small>{row.tipo === "recursos" ? "Recurso" : "Proyecto"} · {row.anio}</small><strong>{row.nombre}</strong><SpatialAreaLabel data={data} row={row} /></div>
           <div className="ws-actions">
             <button type="button" className="ws-button ws-secondary" onClick={() => setDetail({ ...row, requestKey })} aria-haspopup="dialog">Detalle</button>
             <button type="button" className="ws-button ws-secondary" onClick={(event) => setDetail({ ...row, requestKey, locate: true, fromKeyboard: event.detail === 0 })} aria-haspopup="dialog">Ver en mapa</button>

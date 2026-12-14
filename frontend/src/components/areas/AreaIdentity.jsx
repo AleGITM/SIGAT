@@ -1,4 +1,5 @@
 import { Construction, GraduationCap, HandHeart, HeartPulse, Layers, Leaf, ShieldCheck, Trees, Trophy } from "lucide-react";
+import { areaSubareas, subareaName } from "../../services/subareas";
 import "./AreaIdentity.css";
 
 const iconProps = { size: 17, focusable: false };
@@ -19,9 +20,17 @@ export function AreaIcon({ area }) {
   </span>;
 }
 
-export function AreaLabel({ area, areas, id }) {
+export function AreaLabel({ area, areas, id, subareaId }) {
   const entry = area ?? areas?.find((item) => String(item.id) === String(id));
-  return <span className="area-label"><AreaIcon area={entry} />{entry?.nombre ?? "Sin área"}</span>;
+  return <span className="area-label"><AreaIcon area={entry} />{entry?.nombre ?? "Sin área"}
+    {entry && subareaId && <small> · {subareaName([entry], entry.id, subareaId)}</small>}
+  </span>;
+}
+
+// El resumen espacial anual anterior a los filtros de subárea solo devuelve tipo e ID.
+export function SpatialAreaLabel({ data, row }) {
+  const subareaId = row.subareaId ?? data[row.tipo]?.find((item) => item.id === row.id)?.subareaId;
+  return <AreaLabel areas={data.areas} id={row.areaId} subareaId={subareaId} />;
 }
 
 export function AreaFilter({ areas, value, onChange, name, label = "Área" }) {
@@ -33,6 +42,20 @@ export function AreaFilter({ areas, value, onChange, name, label = "Área" }) {
       {areas.map((area) => <option key={area.id} value={area.id}>{area.nombre}</option>)}
     </select>
   </span></label>;
+}
+
+export function InvestmentAreaFilters({ areas, filters, setFilters }) {
+  const options = areaSubareas(areas, filters.area);
+  return <>
+    <AreaFilter areas={areas} value={filters.area ?? ""} name="area"
+      onChange={(area) => setFilters({ area, categoria: null, subarea: null })} />
+    {options.length > 0 && <label>Subárea
+      <select name="subarea" value={filters.subarea ?? ""} onChange={(event) => setFilters({ subarea: event.target.value })}>
+        <option value="">Todas las subáreas</option>
+        {options.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
+      </select>
+    </label>}
+  </>;
 }
 
 export function AreaLegend({ areas }) {

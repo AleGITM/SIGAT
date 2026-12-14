@@ -2,7 +2,7 @@ import { ProjectFundingTable } from "../components/registros/ProjectFunding";
 import PeriodFilters, { MissingDates } from "../components/workspace/PeriodFilters";
 import { readAnalysisFilters } from "../services/analysisStore";
 import { periodLabel, isSubannual } from "../services/periods";
-import { AreaFilter, AreaLabel, AreaLegend } from "../components/areas/AreaIdentity";
+import { InvestmentAreaFilters, AreaLabel, AreaLegend } from "../components/areas/AreaIdentity";
 import ChartPanel from "../components/charts/ChartPanel";
 import InvestmentChart, { ChartTypeSelect } from "../components/charts/InvestmentChart";
 import { effectiveChart } from "../components/charts/investmentCharts";
@@ -12,7 +12,7 @@ import { usePortfolio } from "../context/portfolioState";
 import { useAuth } from "../context/useAuth";
 import { hasPermission, PERMISSIONS } from "../config/permissions";
 import SpatialWorkspace from "../components/territory/SpatialWorkspace";
-import useRouteFilters from "../hooks/useRouteFilters";
+import { useInvestmentFilters } from "../hooks/useRouteFilters";
 import { communeName } from "../data/territory";
 import { provinces } from "../services/territorialOptions";
 import { ProvinceCommuneFilters, InvestmentTypeFilter } from "../components/territory/InvestmentFilters";
@@ -28,7 +28,7 @@ const titles = { area: "Inversión por área", comuna: "Comparación entre comun
 const indicatorTitles = { monto: "Monto asignado a recursos", presupuesto: "Presupuesto de proyectos", registros: "Cantidad de registros" };
 
 export default function Dashboard() {
-  const route = useRouteFilters("dashboard");
+  const route = useInvestmentFilters("dashboard");
   const { user } = useAuth();
   const { state } = useLocation();
   const navigate = useNavigate();
@@ -72,7 +72,6 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
       : !counting ? { key: "count", label: "Cantidad de registros", unit: "count" } : null,
   };
   const { mode: graph } = effectiveChart(model, chart);
-  const changeArea = (value) => { const next = new URLSearchParams(params); next.delete("categoria"); if (value) next.set("area", value); else next.delete("area"); resetFilters(next); };
   const clear = () => resetFilters();
   const indicators = Object.entries(indicatorTitles).filter(([key]) => !filters.tipo || key === "registros"
     || key === (filters.tipo === "proyectos" ? "presupuesto" : "monto"));
@@ -85,7 +84,7 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
       <InvestmentTypeFilter value={filters.tipo} onChange={(tipo) => route.setFilters({
         tipo, indicador: filters.indicador === "registros" ? "registros" : null,
       })} />
-      <AreaFilter areas={data.areas} value={filters.area} onChange={changeArea} name="area" />
+      <InvestmentAreaFilters areas={data.areas} filters={filters} setFilters={route.setFilters} />
       <PeriodFilters filters={filters} years={years} setFilters={route.setFilters} allowAll />
       <label>Indicador<select value={analysis.indicator} onChange={(event) => setFilter("indicador", event.target.value)}>{indicators.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label>Agrupar por<select value={analysis.grouping} onChange={(event) => setFilter("vista", event.target.value)}><option value="area">Área</option><option value="comuna">Comuna</option><option value="anual">{isSubannual(filters) ? "Período" : "Evolución anual"}</option><option value="zona">Zona de referencia local</option></select></label>
@@ -119,7 +118,7 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
         { label: "Registro", render: (item) => <><strong>{item.nombre}</strong><small>{item.descripcion}</small></> },
         { label: "Tipo", render: (item) => item.kind === "recursos" ? "Recurso" : "Proyecto" },
         { label: "Comuna", render: (item) => communeName(item.comunaId) },
-        { label: "Área", render: (item) => <AreaLabel areas={data.areas} id={item.categoria_id} /> },
+        { label: "Área", render: (item) => <AreaLabel areas={data.areas} id={item.categoria_id} subareaId={item.subareaId} /> },
         { label: "Período", render: (item) => periodLabel(filters, item.anio) },
         { label: "Estado", render: (item) => <Badge value={item.estado} /> },
         { label: "Monto", render: (item) => item.monto > 0 ? money.format(item.monto) : null },

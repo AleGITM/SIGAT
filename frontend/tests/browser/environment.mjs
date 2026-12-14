@@ -183,13 +183,13 @@ export async function startBrowserEnvironment(t, { seedZones = true } = {}) {
   }
   async function seedVerifiedResources(resources) {
     await withBootstrap(dbName, async (client) => {
-      for (const { nombre, monto, zona, comunaId = "06301", coordinates = [-70.984, -34.582] } of resources) {
+      for (const { nombre, monto, zona, comunaId = "06301", subareaId = "espacios-plazas", coordinates = [-70.984, -34.582] } of resources) {
         await client.query(`INSERT INTO sigat.recursos(nombre,comuna_cut,area_id,subarea_slug,zona_id,anio,prioridad,monto_asignado,fecha_asignacion,
           ubicacion_geom,ubicacion_fuente_id,ubicacion_verificada_en,creado_por,actualizado_por)
-          SELECT $1,$2,2,'espacios-plazas',$3,2098,'Media',$4,DATE '2098-01-15',
+          SELECT $1,$2,2,$7,$3,2098,'Media',$4,DATE '2098-01-15',
             public.ST_SetSRID(public.ST_MakePoint($5,$6),4326),f.id,now(),u.id,u.id
           FROM sigat.fuentes f CROSS JOIN sigat.usuarios u
-          WHERE f.conjunto='fixture' AND u.email='admin@fixtures.invalid'`, [nombre, comunaId, zona, monto, ...coordinates]);
+          WHERE f.conjunto='fixture' AND u.email='admin@fixtures.invalid'`, [nombre, comunaId, zona, monto, ...coordinates, subareaId]);
       }
     });
   }

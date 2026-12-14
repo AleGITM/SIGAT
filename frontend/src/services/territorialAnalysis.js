@@ -19,12 +19,18 @@ export function summarizeRecords(records) {
   });
 }
 
-export function matchesTerritory(record, { comuna, provincia, area, zona, tipo }) {
+export function matchesClassification(record, { area, subarea }) {
+  return (!area || String(record.categoria_id) === String(area))
+    && (!subarea || record.subareaId === subarea);
+}
+
+export function matchesTerritory(record, filters) {
+  const { comuna, provincia, zona, tipo } = filters;
   const kind = record.kind ?? ("monto_asignado" in record ? "recursos" : "proyectos");
   return record.estado !== "Cancelado" && (!tipo || kind === tipo)
     && (!provincia || record.comunaId.startsWith(provincia))
     && (!comuna || record.comunaId === comuna)
-    && (!area || String(record.categoria_id) === String(area))
+    && matchesClassification(record, filters)
     && (!zona || localZoneKey(record.zona_id) === String(zona));
 }
 

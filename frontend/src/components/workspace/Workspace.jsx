@@ -21,11 +21,11 @@ export function Badge({ value }) {
 }
 
 function FilterFields({ fields, params, setFilter }) {
-  return fields.map(({ name, label, options, areas, territorial }) => areas
+  return fields.map(({ name, label, options, areas, territorial, disabled }) => areas
       ? <AreaFilter key={name} {...{ name, label, areas }} value={params.get(name) ?? ""} onChange={(value) => setFilter(name, value)} />
       : territorial ? <TerritorialSelect key={name} {...{ label, options, name }} value={params.get(name) ?? ""}
           emptyLabel="Todas las comunas" onChange={(value) => setFilter(name, value)} />
-      : <label key={name}>{label}<select value={params.get(name) ?? ""} onChange={(event) => setFilter(name, event.target.value)}><option value="">Todas las opciones</option>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>);
+      : <label key={name}>{label}<select name={name} disabled={disabled} value={params.get(name) ?? ""} onChange={(event) => setFilter(name, event.target.value)}><option value="">Todas las opciones</option>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>);
 }
 
 export function Filters({ params, setFilter, clearFilters, fields, searchLabel = "Buscar por nombre", children, advanced }) {

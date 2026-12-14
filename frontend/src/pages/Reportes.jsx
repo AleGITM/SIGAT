@@ -3,7 +3,7 @@ import PeriodFilters, { MissingDates } from "../components/workspace/PeriodFilte
 import { readAnalysisFilters } from "../services/analysisStore";
 import { periodLabel, isSubannual } from "../services/periods";
 import { useLocation } from "react-router-dom";
-import { AreaFilter, AreaLabel } from "../components/areas/AreaIdentity";
+import { InvestmentAreaFilters, AreaLabel } from "../components/areas/AreaIdentity";
 import SpatialWorkspace from "../components/territory/SpatialWorkspace";
 import ChartPanel from "../components/charts/ChartPanel";
 import InvestmentChart, { ChartTypeSelect } from "../components/charts/InvestmentChart";
@@ -14,7 +14,7 @@ import useDistricts from "../hooks/useDistricts";
 import { officialSurfaceId } from "../services/officialSurfaces";
 import { localZoneOptions, unassignedZoneScope } from "../services/localZones";
 import { usePortfolio } from "../context/portfolioState";
-import useRouteFilters from "../hooks/useRouteFilters";
+import { useInvestmentFilters } from "../hooks/useRouteFilters";
 import { districtOptions } from "../services/territorialOptions";
 import TerritorialSelect from "../components/territory/TerritorialSelect";
 import { buildReport, reportYears } from "../services/reporting";
@@ -46,7 +46,7 @@ function ReportTerritory({ route, districtData }) {
 }
 
 export default function Reportes() {
-  const route = useRouteFilters("reportes", defaults);
+  const route = useInvestmentFilters("reportes", defaults);
   const { params } = route;
   const { state } = useLocation();
   const spatial = params.has("analisis");
@@ -119,7 +119,7 @@ function ConventionalReports({ route, territory }) {
     {hasRecords && <form className="ws-filters" aria-label="Filtros de reportes" onSubmit={(event) => event.preventDefault()}>
       {territory}
       <InvestmentTypeFilter value={filters.tipo} onChange={(value) => setFilter("tipo", value)} />
-      <AreaFilter areas={data.areas} value={filters.area} onChange={(value) => route.setFilters({ area: value, categoria: null })} />
+      <InvestmentAreaFilters areas={data.areas} filters={filters} setFilters={route.setFilters} />
       <label>Zona local<select value={filters.zona} onChange={(event) => setFilter("zona", event.target.value)}><option value="">Todas las zonas</option>{localZoneOptions(data.zonas).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
       <PeriodFilters filters={filters} years={anios} allowAll
         setFilters={(changes) => route.setFilters({ ...changes, ...(changes.anio === "todos" && { comparar: null }) })} />

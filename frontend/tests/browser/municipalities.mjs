@@ -408,8 +408,10 @@ test("las solicitudes, el historial y la lectura se conservan entre sesiones del
   await staff.waitForText("Verificación del flujo.");
   await staff.waitForText("Fecha de resolución");
   await waitFor(() => staff.evaluate('Boolean(document.querySelector(\'[aria-label="Notificaciones no leídas: 0"]\'))'), "La lectura no se actualizó");
-  await navigate(staff, `/gestion/historial?detalle=${requestId}`);
+  await navigate(staff, `/gestion/historial?area=2&subarea=espacios-plazas&detalle=${requestId}`);
   await staff.waitForText("Valor aplicado");
+  await staff.waitForText("Plazas y parques");
+  assert.equal(await staff.evaluate('document.querySelector(".ws-filters select[name=subarea]").value'), "espacios-plazas");
   await staff.waitForText(revised);
   assert.ok(await staff.evaluate('document.querySelector(".ws-filters input[type=date]")?.checkVisibility()'));
   assert.ok(await staff.evaluate('document.querySelector(\'[aria-label="Notificaciones no leídas: 0"]\') !== null'));
@@ -456,11 +458,16 @@ test("Solicitudes conserva los filtros principales y despliega los avanzados en 
     assert.deepEqual(clipped, [], `Selectores con texto cortado a ${width}px`);
     assert.ok(await browser.evaluate('document.documentElement.scrollWidth <= innerWidth'));
   }
+  assert.ok(await browser.evaluate('document.querySelector(".ws-filters select[name=subarea]").disabled'));
   await setField(browser, `${advanced} select[name=area]`, "2");
   await waitFor(() => browser.evaluate('new URLSearchParams(location.search).get("area") === "2"'), "El filtro de área no se aplicó");
   const subarea = `${advanced} select:has(option[value="espacios-plazas"])`;
+  await waitFor(() => browser.evaluate(`document.querySelector(${JSON.stringify(subarea)})?.options.length === 7`),
+    "Faltan las seis subáreas del área seleccionada");
   await setField(browser, subarea, "espacios-plazas");
-  await waitFor(() => browser.evaluate('new URLSearchParams(location.search).get("subarea") === "espacios-plazas"'), "El filtro de subárea no se aplicó");
+  await waitFor(() => browser.evaluate(`new URLSearchParams(location.search).get("subarea") === "espacios-plazas"
+    && document.querySelector("${advanced} summary")?.textContent === "Filtros avanzados (3)"`),
+    "El filtro de subárea no se aplicó");
   await setField(browser, `${advanced} input[type=date]`, "2020-01-01");
   await waitFor(() => browser.evaluate('new URLSearchParams(location.search).get("desde") === "2020-01-01"'), "El filtro de fecha no se aplicó");
   await browser.waitForText(records.local);
@@ -2642,12 +2649,94 @@ async function downloadReport(t, browser, format) {
   }, "No se descargó el " + format);
 }
 
+test("la subárea filtra los cuatro períodos, la unión espacial y los archivos de Reportes", { timeout: 110000 }, async (t) => {
+  const site = await startBrowserEnvironment(t);
+  await seedSpatialFunding(site);
+  await site.seedVerifiedResources([{ nombre: "Bancas de prueba", monto: 12345, zona: null,
+    coordinates: [-70.991, -34.585], subareaId: "espacios-mobiliario" }]);
+  const surfaces = [westernFunding, easternFunding];
+  const selection = "anio=2098&area=2&subarea=espacios-mobiliario";
+  const query = async (path) => {
+    const response = await fetch(new URL("/api/" + path, site.origin));
+    assert.equal(response.status, 200);
+    return (await response.json()).data;
+  };
+  for (const period of ["anual", "mensual&mes=1", "trimestral&trimestre=1", "semestral&semestre=1"]) {
+    const scope = "?" + selection + "&periodicidad=" + period;
+    const dashboard = await query("dashboard" + scope);
+    assert.deepEqual(dashboard, await query("reportes" + scope));
+    assert.equal(dashboard.cantidad, 1);
+    assert.equal(dashboard.monto, "12345");
+    const result = await spatialPost(site, "/dashboard/analisis-territorial" + scope, surfaces);
+    assert.deepEqual(result.financiamiento, dashboard.financiamiento);
+    assert.deepEqual(result.registros.map((r) => r.subareaId), ["espacios-mobiliario"]);
+    const comparison = await spatialPost(site, "/dashboard/comparacion-territorial" + scope, surfaces);
+    for (const row of [...comparison.individuales, comparison.conjunto]) {
+      assert.deepEqual(row.financiamiento, dashboard.financiamiento);
+    }
+  }
+  const plazas = await query("reportes?anio=2098&area=2&subarea=espacios-plazas");
+  assert.equal(plazas.monto, "161");
+  assert.equal(plazas.financiamiento.presupuesto, "170");
+  assert.equal(plazas.financiamiento.asignado, "150");
+  assert.equal(plazas.financiamiento.pendiente, "20");
+  const browser = await openChrome(t);
+  const checkFiles = async () => {
+    const csv = (await downloadReport(t, browser, "CSV")).toString().trim().split("\r\n");
+    assert.equal(csv.length, 2);
+    assert.equal(csv[1].split(";")[8], "12345");
+    assert.equal(csv[1].split(";").at(-1), '"Mobiliario urbano"');
+    const pdf = await downloadReport(t, browser, "PDF");
+    const text = spawnSync("pdftotext", ["-", "-"], { input: pdf, encoding: "utf8" });
+    if (text.error?.code === "ENOENT") return t.diagnostic("PDF descargado sin pdftotext.");
+    assert.equal(text.status, 0, text.stderr);
+    assert.match(text.stdout, /Mobiliario\s+urbano/);
+    assert.match(text.stdout, /Bancas de prueba/);
+    assert.match(text.stdout, /\$12\.345/);
+    assert.doesNotMatch(text.stdout, /Vínculo de|Proyecto de poniente/);
+  };
+  await navigate(browser, "/reportes?" + selection, site.origin);
+  await browser.waitForText("$12.345");
+  await checkFiles();
+  const shapes = { nextId: 3, zones: surfaces.map((geometry, index) => ({
+    id: "zona-" + (index + 1), nombre: index ? "Oriente" : "Poniente", geometry,
+  })) };
+  await browser.evaluate(`sessionStorage.setItem("sigat.temporary-territories.v1", ${JSON.stringify(JSON.stringify(shapes))})`);
+  await navigate(browser, "/mapa?modo=analizar&analisis=zona-1,zona-2&anio=2098&area=2", site.origin);
+  await browser.waitForText("Vínculo de poniente");
+  await setField(browser, ".territorial-analysis select[name=subarea]", "espacios-mobiliario");
+  await waitFor(() => browser.evaluate('document.querySelector(".territorial-analysis .municipality-record-list")?.children.length === 1'),
+    "El mapa no filtró los registros");
+  await browser.waitForText("Bancas de prueba");
+  for (const link of ["Analizar en Dashboard", "Consultar en Reportes"]) {
+    await clickText(browser, "a", link);
+    await browser.waitForText("Quitar selección territorial");
+    await browser.waitForText("Bancas de prueba");
+    assert.equal(await browser.evaluate('new URLSearchParams(location.search).get("subarea")'), "espacios-mobiliario");
+  }
+  await checkFiles();
+  await clickText(browser, "button", "Quitar selección territorial");
+  await browser.waitForText("$12.345");
+  await waitFor(() => browser.evaluate('Boolean(document.querySelector(".report-indicators"))'), "Falta el reporte convencional");
+  assert.equal(await browser.evaluate('document.querySelector("select[name=subarea]").value'), "espacios-mobiliario");
+  await setField(browser, "select[name=area]", "4");
+  await waitFor(() => browser.evaluate('!new URLSearchParams(location.search).has("subarea") && document.querySelector("select[name=subarea]")?.value === ""'),
+    "Quedó una subárea de otra área");
+  await navigate(browser, "/?anio=2098&area=2&subarea=educacion-apoyo", site.origin);
+  await waitFor(() => browser.evaluate('!new URLSearchParams(location.search).has("subarea") && document.querySelector(".dash-summary")?.innerText.includes("$12.506")'),
+    "La restauración de un enlace incompatible debe conservar el área y el año");
+  await setField(browser, "select[name=subarea]", "espacios-mobiliario");
+  await waitFor(() => browser.evaluate('document.querySelector(".dash-summary")?.innerText.includes("$12.345")'),
+    "El Dashboard convencional no aplicó la subárea");
+  assert.deepEqual(browser.exceptions, []);
+});
+
 test("Reportes permite descargar información regional pública con los cuatro perfiles", { timeout: 110000 }, async (t) => {
   const site = await startBrowserEnvironment(t);
   await seedSpatialFunding(site);
   for (const account of [null, "funcionario", "consultor", "admin"]) {
     const browser = await openChrome(t);
-    const path = "/reportes?provincia=061&anio=2027&periodicidad=semestral&semestre=1&area=2&tipo=recursos";
+    const path = "/reportes?provincia=061&anio=2027&periodicidad=semestral&semestre=1&area=2&subarea=espacios-plazas&tipo=recursos";
     if (account) await logIn(browser, account, path, site);
     else await navigate(browser, path, site.origin);
     await browser.waitForText("S1 de 2027");
@@ -2664,6 +2753,7 @@ test("Reportes permite descargar información regional pública con los cuatro p
     await downloadReport(t, browser, "PDF");
     const csv = await downloadReport(t, browser, "CSV");
     assert.equal(csv.toString().split("\r\n").length, 3);
+    assert.match(csv.toString(), /"Plazas y parques"/);
     assert.match(csv.toString(), /"Rancagua";.*;2027;"2027-01-15";1000;;;;;/);
     await setField(browser, "select[name=semestre]", "2");
     await browser.waitForText("No hay inversiones para S2 de 2027");

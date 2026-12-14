@@ -1,3 +1,4 @@
+import { subareaName } from "./subareas.js";
 import { communes } from "../data/territory.js";
 import { financialDate, periodLabel } from "./periods.js";
 import { localZoneLabel } from "./localZones.js";
@@ -20,6 +21,7 @@ export function exportReport(data, filters, report, spatial) {
   const criteria = [
     filters.tipo === "proyectos" ? "Proyectos" : filters.tipo === "recursos" ? "Recursos" : "Recursos y proyectos",
     areas.get(filters.area) ?? "Todas las áreas",
+    ...(filters.subarea ? [subareaName(data.areas, filters.area, filters.subarea)] : []),
     filters.zona ? localZoneLabel(filters.zona, data.zonas) : "Todas las zonas",
   ].join(" / ");
   let resources = report?.resources;
@@ -50,6 +52,7 @@ export function exportReport(data, filters, report, spatial) {
   const row = (record, tipo) => ({
     id: record.id, nombre: record.nombre, tipo,
     provincia: communeById.get(record.comunaId)?.provincia, comuna: communeById.get(record.comunaId)?.nombre,
+    subarea: subareaName(data.areas, record.categoria_id, record.subareaId),
     area: areas.get(String(record.categoria_id)), anio: record.anio, fecha: financialDate(record) ?? "",
     estado: record.estado,
   });

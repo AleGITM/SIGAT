@@ -101,7 +101,7 @@ test("una zona ausente preserva las demás y los filtros en el retorno al mapa",
   const available = { id: "zona-2", geometry: polygon };
   const result = resolveSpatialZones([available], "zona-1,zona-2");
   assert.deepEqual(result, { selected: [available], missing: ["zona-1"] });
-  const filters = { comuna: "06301", area: "2", anio: "2026", zona: "3", tipo: "recursos" };
+  const filters = { comuna: "06301", area: "2", subarea: "espacios-plazas", anio: "2026", zona: "3", tipo: "recursos" };
   assert.deepEqual(readSpatialFilters(spatialMapParams("zona=zona-2", "zona-1,zona-2", filters), true), filters);
 });
 

@@ -23,11 +23,12 @@ const communeParams = { comunaId: r(isCut) };
 const districtEdition = { anio: o(oneOf("2017", "2024")) };
 const districtParams = { codigo: r((value) => /^\d{6,7}$/.test(value)) };
 const userParams = { id: r((value) => /^[a-zA-Z0-9_-]{1,80}$/.test(value)) };
-const subareaParams = { ...officialId, subareaId: r((value) => /^[a-z0-9-]{1,80}$/.test(value)) };
+const subarea = (value) => typeof value === "string" && /^[a-z0-9-]{1,80}$/.test(value);
+const subareaParams = { ...officialId, subareaId: r(subarea) };
 const commonQuery = { comuna: o(isCut), area: o(positive), anio: o(year) };
 const periodQuery = { ...commonQuery, zona: o(zoneFilter), periodicidad: o(oneOf("anual", "mensual", "trimestral", "semestral")),
   mes: o(numeric(integer(1, 12))), trimestre: o(numeric(integer(1, 4))), semestre: o(numeric(integer(1, 2))) };
-const analysisFilters = { ...periodQuery, provincia: o(oneOf("061", "062", "063")), tipo: o(oneOf("recursos", "proyectos")),
+const analysisFilters = { ...periodQuery, subarea: o(subarea), provincia: o(oneOf("061", "062", "063")), tipo: o(oneOf("recursos", "proyectos")),
   anio: o((value) => value === "todos" || year(value)) };
 const list = { ...commonQuery, buscar: o(text(160)), prioridad: o(priority) };
 const resourceQuery = { ...list, zona: o(zoneFilter), estado: o(oneOf("Activo", "Cancelado")) };
@@ -50,7 +51,7 @@ const record = {
   descripcion: o((value) => typeof value === "string" && value.length <= 10000),
   comunaId: r(isCut),
   categoria_id: r(integer(1)),
-  subareaId: r((value) => typeof value === "string" && /^[a-z0-9-]{1,80}$/.test(value)),
+  subareaId: r(subarea),
   anio: r(integer(2027, 2100)),
   prioridad: r(priority),
   ubicacion: o(location),

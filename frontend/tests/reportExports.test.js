@@ -34,6 +34,24 @@ test("el archivo usa el período y la provincia visibles y preserva la cobertura
   assert.throws(() => exportReport(data, empty, buildReport(data, empty)), /No hay inversiones/);
 });
 
+test("la subárea del proyecto limita el detalle y conserva aportes de otras subáreas", () => {
+  const portfolio = { ...data,
+    areas: [{ id: 2, nombre: "Áreas verdes y espacios públicos", subareas: [
+      { id: "espacios-plazas", nombre: "Plazas y parques" }, { id: "espacios-riego", nombre: "Sistemas de riego" },
+    ] }],
+    recursos: data.recursos.map((r) => ({ ...r, subareaId: "espacios-plazas" })),
+    proyectos: data.proyectos.map((p) => ({ ...p, subareaId: "espacios-riego" })),
+  };
+  const scope = { ...filters, area: "2", subarea: "espacios-riego" };
+  const selection = exportReport(portfolio, scope, buildReport(portfolio, scope));
+  assert.match(selection.criteria, /Sistemas de riego/);
+  assert.deepEqual(selection.rows.map((row) => row.subarea), ["Sistemas de riego"]);
+  assert.equal(selection.totals.monto, 0);
+  assert.equal(selection.totals.presupuesto, 100);
+  assert.equal(selection.totals.asignado, 120);
+  assert.equal(selection.rows[0].cobertura, "120 %");
+});
+
 test("el PDF pagina detalles extensos y rechaza un conjunto espacial incompleto", () => {
   const rows = Array.from({ length: 105 }, (_, id) => ({ ...model.rows[0], id }));
   const doc = reportPdf({ ...model, rows });
@@ -47,7 +65,7 @@ test("CSV compatible con Excel conserva acentos, columnas monetarias y cobertura
   const csv = reportCsv(model);
   assert.equal(csv[0], "\uFEFF");
   const [header, resource, project, end] = csv.split("\r\n");
-  assert.equal(header.split(";").length, 14);
+  assert.equal(header.split(";").length, 15);
   assert.ok(resource.includes('"Árboles; Ñandú";"Recurso";"Colchagua";"San Fernando";"Educación";2027;"2027-06-30";40;;;;;'));
   assert.ok(project.includes(';"2027-01-01";;100;120;0;120;'));
   assert.equal(end, "");

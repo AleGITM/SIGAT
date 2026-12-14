@@ -23,7 +23,7 @@ export function buildReport(data, filters = {}) {
   const compareYear = allYears || String(comparar) === String(anio) ? "" : comparar;
   const years = [...new Set([...resources, ...projects].map((record) => record.anio)
     .concat(Number(anio), Number(compareYear)).filter(Boolean))].sort((a, b) => a - b);
-  const sqlTotals = !isSubannual(filters) && !comuna && !filters.provincia && !filters.tipo && !area && !zona && data.totalesAnuales
+  const sqlTotals = !isSubannual(filters) && !comuna && !filters.provincia && !filters.tipo && !area && !filters.subarea && !zona && data.totalesAnuales
     ? new Map(data.totalesAnuales.map((row) => [Number(row.grupo), row])) : null;
   const annual = years.map((year) => {
     const totals = sqlTotals?.get(year);

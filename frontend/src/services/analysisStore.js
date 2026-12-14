@@ -17,12 +17,22 @@ export function resolveSpatialZones(zones, selection) {
   return { selected: available.filter(Boolean), missing: ids.filter((_, index) => !available[index]) };
 }
 
-const spatialFilters = ["comuna", "area", "anio", "zona", "tipo"];
+const spatialFilters = ["comuna", "area", "subarea", "anio", "zona", "tipo"];
+
+export function readClassification(params) {
+  const area = params.get("area") ?? params.get("categoria") ?? "";
+  const subarea = params.get("subarea");
+  return { area, ...(area && subarea && { subarea }) };
+}
 
 export function readSpatialFilters(params, map = false) {
-  const filters = Object.fromEntries(spatialFilters.map((key) => [
-    key, params.get(map && key === "zona" ? "zonaLocal" : key) ?? (key === "area" ? params.get("categoria") : null) ?? "",
-  ]));
+  const filters = {
+    comuna: params.get("comuna") ?? "",
+    ...readClassification(params),
+    anio: params.get("anio") ?? "",
+    zona: params.get(map ? "zonaLocal" : "zona") ?? "",
+    tipo: params.get("tipo") ?? "",
+  };
   const province = params.get(map ? "provinciaAnalisis" : "provincia");
   if (province) filters.provincia = province;
   return params.has("periodicidad") || filters.anio === "todos" ? { ...filters, ...readPeriod(params, true) } : filters;

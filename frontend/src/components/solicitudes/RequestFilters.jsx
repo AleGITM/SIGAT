@@ -1,3 +1,4 @@
+import { areaSubareas } from "../../services/subareas";
 import { ROLE_LABELS } from "../../config/permissions";
 import { communeOptions } from "../../services/territorialOptions";
 import { requestPriorities, requestStates, requestTypes } from "../../services/requestRules";
@@ -7,14 +8,14 @@ const options = (values) => values.map((value) => ({ value, label: value }));
 
 export default function RequestFilters({ params, setFilter, setFilters, clearFilters, requests, areas, history, admin }) {
   const selectedArea = params.get("area");
-  const subareas = areas.filter((area) => !selectedArea || String(area.id) === selectedArea).flatMap((area) => area.subareas);
+  const subareas = areaSubareas(areas, selectedArea);
   const requestUsers = requests.flatMap((request) => history && request.resolucion
     ? [request.solicitante, request.resolucion.administrador] : [request.solicitante]);
   const people = [...new Map(requestUsers.filter(Boolean).map((person) => [person.id, { value: person.id, label: person.nombre }])).values()];
   const commune = { name: "comuna", label: "Comuna", options: communeOptions, territorial: true };
   const advancedFields = [
     { name: "area", label: "Área", areas },
-    { name: "subarea", label: "Subárea", options: subareas.map((item) => ({ value: item.id, label: item.nombre })) },
+    { name: "subarea", label: "Subárea", disabled: !selectedArea, options: subareas.map((item) => ({ value: item.id, label: item.nombre })) },
     ...(admin ? [
       { name: "solicitante", label: history ? "Usuario" : "Solicitante", options: people },
       { name: "rol", label: "Rol del solicitante", options: Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label })) },

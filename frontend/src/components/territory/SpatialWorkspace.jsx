@@ -13,7 +13,7 @@ import useSavedPolygons from "../../hooks/useSavedPolygons";
 import { savedSelection } from "../../services/savedPolygons";
 import { communeName } from "../../data/territory";
 import { readAnalysisFilters, conventionalParams, resolveSpatialZones, spatialMapParams } from "../../services/analysisStore";
-import { AreaFilter, AreaLabel } from "../areas/AreaIdentity";
+import { InvestmentAreaFilters, SpatialAreaLabel } from "../areas/AreaIdentity";
 import ChartPanel from "../charts/ChartPanel";
 import InvestmentChart, { ChartTypeSelect } from "../charts/InvestmentChart";
 import "../charts/InvestmentCharts.css";
@@ -43,10 +43,9 @@ function SpatialChart({ title, dimension, metric, rows, colors, table }) {
 }
 
 export default function SpatialWorkspace({ title, route, showReports, mapOrigin, renderExports, district, territory }) {
-  const { params, setFilters } = route;
+  const { params, setFilters, setFilter } = route;
   const [slot, setSlot] = useState(null);
   const data = usePortfolio();
-  const setFilter = (key, value) => setFilters({ [key]: value, ...(key === "area" && { categoria: null }) });
   const { zones } = useAnalysisZones();
   const selection = district?.id ?? params.get("analisis");
   const comparison = params.get("compararSuperficies") === "1";
@@ -73,7 +72,7 @@ export default function SpatialWorkspace({ title, route, showReports, mapOrigin,
       <p className="ws-note">{selected.map((item) => item.nombre).join(" · ")}</p>
       <form className="ws-filters dashboard-filters" aria-label="Filtros de inversión espacial" onSubmit={(event) => event.preventDefault()}>
         {territory ?? <ProvinceCommuneFilters route={route} />}
-        <AreaFilter areas={data.areas} value={filters.area} onChange={(value) => setFilter("area", value)} name="area" />
+        <InvestmentAreaFilters areas={data.areas} filters={filters} setFilters={setFilters} />
         <PeriodFilters filters={filters} years={years} setFilters={setFilters} allowAll />
         <label>Zona local<select value={filters.zona} onChange={(event) => setFilter("zona", event.target.value)}>
           <option value="">Todas las zonas</option>{localZoneOptions(data.zonas).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
@@ -98,7 +97,7 @@ export default function SpatialWorkspace({ title, route, showReports, mapOrigin,
             { label: "Registro", render: (row) => row.nombre },
             { label: "Tipo", render: (row) => investmentTypes[row.tipo] },
             { label: "Comuna", render: (row) => communeName(row.comunaId) },
-            { label: "Área", render: (row) => <AreaLabel areas={data.areas} id={row.areaId} /> },
+            { label: "Área", render: (row) => <SpatialAreaLabel data={data} row={row} /> },
             { label: "Período", render: (row) => periodLabel(filters, row.anio) },
             { label: "Monto CLP", render: (row) => money.format(BigInt(row.clp)) },
           ]} />

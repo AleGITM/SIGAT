@@ -1,6 +1,6 @@
 const { HttpError } = require("../middleware/http");
 
-function periodParams({ periodicidad = "anual", anio = "2027", mes, trimestre, semestre, comuna, area, zona, tipo, comparar, provincia }) {
+function periodParams({ periodicidad = "anual", anio = "2027", mes, trimestre, semestre, comuna, area, subarea, zona, tipo, comparar, provincia }) {
   if ((periodicidad === "mensual") !== (mes !== undefined)
     || (periodicidad === "trimestral") !== (trimestre !== undefined)
     || (periodicidad === "semestral") !== (semestre !== undefined)) {
@@ -9,24 +9,27 @@ function periodParams({ periodicidad = "anual", anio = "2027", mes, trimestre, s
   if (anio === "todos" && (periodicidad !== "anual" || comparar)) {
     throw new HttpError(400, "VALIDATION_ERROR", "Selecciona un año para subdividir o comparar períodos.");
   }
+  if (subarea && !area) {
+    throw new HttpError(400, "VALIDATION_ERROR", "Selecciona el área de inversión de la subárea.");
+  }
   const width = semestre ? 6 : trimestre ? 3 : 1;
   const index = semestre ?? trimestre ?? mes;
   const first = index ? (Number(index) - 1) * width + 1 : null;
   return [anio === "todos" ? null : anio, comuna ?? null, area ?? null, zona === "sin-zona" ? 0 : zona ?? null,
-    tipo ?? null, first, first ? first + width - 1 : null, comparar ?? null, provincia ?? null];
+    tipo ?? null, first, first ? first + width - 1 : null, comparar ?? null, provincia ?? null, subarea ?? null];
 }
 
 // Un registro por inversión. La cobertura usa todos los vínculos activos del
 // proyecto, independientemente del período o la superficie del recurso.
 const scope = `
   WITH inversiones AS (
-    SELECT 'recursos' AS tipo,r.id,r.nombre,r."comunaId",r.categoria_id AS "areaId",r.anio,
+    SELECT 'recursos' AS tipo,r.id,r.nombre,r."comunaId",r.categoria_id AS "areaId",r."subareaId",r.anio,
       r.zona_id,r.monto_asignado::text AS clp,r."fechaAsignacion" AS fecha,
       r.ubicacion->'coordinates' AS coordenadas,v."proyectoId",NULL::text AS acumulado
     FROM sigat_api.recursos r LEFT JOIN sigat_api.proyecto_recursos v ON v."recursoId"=r.id
     WHERE r.estado='Activo'
     UNION ALL
-    SELECT 'proyectos',p.id,p.nombre,p."comunaId",p.categoria_id,p.anio,NULL,p.presupuesto::text,
+    SELECT 'proyectos',p.id,p.nombre,p."comunaId",p.categoria_id,p."subareaId",p.anio,NULL,p.presupuesto::text,
       p."fechaPresupuestaria",p.ubicacion->'coordinates',NULL,
       (SELECT coalesce(sum(r.monto_asignado),0)::text FROM sigat_api.proyecto_recursos v
        JOIN sigat_api.recursos r ON r.id=v."recursoId" AND r.estado='Activo' WHERE v."proyectoId"=p.id)
@@ -36,6 +39,7 @@ const scope = `
     FROM inversiones WHERE ($1::int IS NULL OR anio IN ($1::int,$8::int))
       AND ($9::text IS NULL OR left("comunaId",3)=$9)
       AND ($2::text IS NULL OR "comunaId"=$2) AND ($3::bigint IS NULL OR "areaId"=$3)
+      AND ($10::text IS NULL OR "subareaId"=$10)
       AND ($4::bigint IS NULL OR coalesce(zona_id,0)=$4) AND ($5::text IS NULL OR tipo=$5)
       AND ($6::int IS NULL OR fecha IS NULL OR extract(month FROM fecha) BETWEEN $6 AND $7::int)
   )`;
@@ -46,9 +50,9 @@ const periodSql = scope + `
 // V031 clasifica los identificadores filtrados con las geometrías originales
 // de PostGIS. Las coordenadas de la vista pública solo se usan en la salida.
 const spatialPeriodSql = scope + `,
-  territorio AS MATERIALIZED (SELECT sigat_api.medir_superficie($10::jsonb) AS datos),
+  territorio AS MATERIALIZED (SELECT sigat_api.medir_superficie($11::jsonb) AS datos),
   coincidencias AS (
-    SELECT * FROM sigat_api.pertenencia_espacial($10,$11,
+    SELECT * FROM sigat_api.pertenencia_espacial($11,$12,
       ARRAY(SELECT id FROM filtradas WHERE tipo='recursos' AND coordenadas IS NOT NULL),
       ARRAY(SELECT id FROM filtradas WHERE tipo='proyectos' AND coordenadas IS NOT NULL))
   )
@@ -58,7 +62,7 @@ const spatialPeriodSql = scope + `,
     'filas',coalesce((SELECT jsonb_agg(to_jsonb(f)||jsonb_build_object('indices',indices,
       'compatible',compatible) ORDER BY tipo,id)
       FROM filtradas f JOIN coincidencias USING (tipo,id)),'[]'),
-    'comparacion',CASE WHEN $11::boolean THEN sigat_api.comparar_poligonos($10,$2,$3,$1,$4,$5) END
+    'comparacion',CASE WHEN $12::boolean THEN sigat_api.comparar_poligonos($11,$2,$3,$1,$4,$5) END
   ) AS data FROM territorio`;
 
 function summarize(rows) {
@@ -116,7 +120,7 @@ function spatialPeriodReport({ filas, fuente, excluidos, comparacion }, complete
       individuales: comparacion.individuales.map((row, i) => replace(row, valid.filter((r) => r.indices.includes(i + 1)))) };
   }
   const registros = valid.filter((r) => !r.sinFecha).slice(0, complete ? valid.length : 100)
-    .map(({ tipo, id, nombre, comunaId, areaId, anio, clp, coordenadas }) => ({ tipo, id, nombre, comunaId, areaId, anio, clp, coordenadas }));
+    .map(({ tipo, id, nombre, comunaId, areaId, subareaId, anio, clp, coordenadas }) => ({ tipo, id, nombre, comunaId, areaId, subareaId, anio, clp, coordenadas }));
   return { ...summarize(valid), fuente, excluidos, registros,
     inconsistencias: filas.filter((r) => !r.compatible && !r.sinFecha).length };
 }

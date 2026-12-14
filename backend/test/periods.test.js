@@ -14,6 +14,9 @@ test("contrato temporal anual por defecto, meses y trimestres y semestres natura
   assert.equal((await request("/api/dashboard")).status, 200);
   assert.equal((await request("/api/reportes")).status, 200);
   for (const path of ["/api/dashboard", "/api/reportes"]) {
+    assert.equal((await request(path + "?subarea=espacios-riego")).status, 400);
+    assert.equal((await request(path + "?area=2&subarea=incorrecta!")).status, 400);
+    assert.equal((await request(path + "?area=2&subarea=espacios-riego")).status, 200);
     assert.equal((await request(path + "?anio=todos&provincia=063&tipo=proyectos")).status, 200);
     assert.equal((await request(path + "?anio=todos&periodicidad=mensual&mes=1")).status, 400);
   }

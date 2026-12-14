@@ -6,13 +6,13 @@ import { Building2, Layers2, Maximize2, ScanLine } from "lucide-react";
 import { communeName, getMunicipalBuildingPoint, getRecordPoint, regionBounds } from "../data/territory";
 import useDistricts from "../hooks/useDistricts";
 import useMunicipalities from "../hooks/useMunicipalities";
-import useRouteFilters from "../hooks/useRouteFilters";
-import { analysisStore, resolveAnalysisZone, resolveSpatialZones, readSpatialFilters } from "../services/analysisStore";
+import { useInvestmentFilters } from "../hooks/useRouteFilters";
+import { analysisStore, resolveAnalysisZone, resolveSpatialZones, readClassification, readSpatialFilters } from "../services/analysisStore";
 import useAnalysisZones from "../hooks/useAnalysisZones";
 import useSavedPolygons, { useLoadedPolygons } from "../hooks/useSavedPolygons";
 import { isSavedPolygon, savedPolygons, savedSelection } from "../services/savedPolygons";
 import SavedPolygonLibrary from "../components/territory/SavedPolygonLibrary";
-import { territorialRecords } from "../services/territorialAnalysis";
+import { matchesClassification, territorialRecords } from "../services/territorialAnalysis";
 import { useAuth } from "../context/useAuth";
 import { usePortfolio } from "../context/portfolioState";
 import { officialSurfaceId } from "../services/officialSurfaces";
@@ -30,7 +30,7 @@ const RegionalMap = lazy(() => import("../components/territory/RegionalMap"));
 const emptyCatalog = [];
 
 export default function MapaTerritorial() {
-  const { params, setFilter, setFilters, resetFilters } = useRouteFilters("mapa-regional");
+  const { params, setFilter, setFilters, resetFilters } = useInvestmentFilters("mapa-regional");
   const data = usePortfolio();
   const { user, sessionVersion, isSessionUsable } = useAuth();
   const location = useLocation();
@@ -100,6 +100,7 @@ export default function MapaTerritorial() {
     : resolveSpatialZones(zones, spatialIds);
   const comparing = !showTools && mode === "analizar" && comparison && spatialSelection.length > 1 && missingZones.length === 0;
   const spatialFilters = readSpatialFilters(params, true);
+  const classification = readClassification(params);
   const spatialKey = JSON.stringify([spatialSelection, spatialFilters, missingZones]);
   const markFinancialResult = useCallback((data) => {
     setFinancialResult(data ? { key: spatialKey, data } : null);
@@ -115,16 +116,18 @@ export default function MapaTerritorial() {
   }, [linked, linkedKind, scope]);
   const districtTarget = useMemo(() => showDistricts && selectedDistrict
     ? { scope, type: "polygon", geometry: selectedDistrict.geometry } : null, [scope, selectedDistrict, showDistricts]);
-  const activeTarget = target?.scope === scope ? target : districtTarget ?? linkedTarget;
+  const selectedTarget = target?.scope === scope ? target : districtTarget ?? linkedTarget;
+  const activeTarget = selectedTarget?.record && !matchesClassification(selectedTarget.record, classification)
+    ? null : selectedTarget;
   const records = territorialRecords(data, { includeCancelled: mode === "explorar" });
-  const locatedRecords = mode === "analizar" ? records.flatMap((record) => {
+  const locatedRecords = mode === "analizar" ? records.filter((record) => matchesClassification(record, classification)).flatMap((record) => {
     const point = getRecordPoint(record);
     return point ? [{ record, point }] : [];
   }) : activeTarget?.record ? [{ record: activeTarget.record, point: activeTarget.point }] : [];
   const markerAreas = new Set(locatedRecords.map(({ record }) => record.categoria_id));
   const areasOnMap = data.areas.filter((area) => markerAreas.has(area.id));
   const visible = municipalities.filter((item) => normalizeText(`${item.nombre} ${item.municipalidad} ${item.id} ${(item.aliases ?? []).join(" ")}`).includes(normalizeText(params.get("buscar"))) && (!params.get("provincia") || item.provincia === params.get("provincia")));
-  const municipalityFilters = { pestana: null, area: null, estado: null, anio: null, tipoRegistro: null, registro: null, distrito: null };
+  const municipalityFilters = { pestana: null, area: null, subarea: null, estado: null, anio: null, tipoRegistro: null, registro: null, distrito: null };
   const select = (id) => {
     if ((id || null) === selectedCut) return;
     setTarget(id ? { scope: mode === "analizar" ? scope : id, type: "municipality" } : null);
@@ -285,7 +288,7 @@ export default function MapaTerritorial() {
     }
     return record;
   }
-  const clearRecordFilters = () => setFilters({ area: null, estado: null, anio: null });
+  const clearRecordFilters = () => setFilters({ area: null, subarea: null, estado: null, anio: null });
   return <section className="sigat-workspace territorial-workspace">
     <ModuleHeader eyebrow="Región de O’Higgins" title="Mapa territorial" />
     <div className="map-toolbar" role="group" aria-label="Herramientas del mapa">
@@ -356,8 +359,8 @@ export default function MapaTerritorial() {
         {showTools ? null : mode === "analizar" ? <AnalysisPanel user={user} data={data} zones={zones} selection={spatialSelection} comparison={comparison}
           savedLoading={saved.layers.loading && saved.layers.rows.length === 0} locked={editingSaved}
           onSave={user ? (record) => setAction({ type: "save", record }) : undefined}
-          onComparison={(enabled) => setFilter("compararSuperficies", enabled ? "1" : null)} missingZones={missingZones} filters={spatialFilters} onResult={markFinancialResult} focusZone={selectedZone}
-          onClearFilters={() => setFilters({ comuna: null, area: null, categoria: null, anio: null, zonaLocal: null, tipo: null, periodicidad: null, mes: null, trimestre: null, semestre: null, provinciaAnalisis: null })}
+          onComparison={(enabled) => setFilter("compararSuperficies", enabled ? "1" : null)} missingZones={missingZones} filters={spatialFilters} setFilters={setFilters} onResult={markFinancialResult} focusZone={selectedZone}
+          onClearFilters={() => setFilters({ comuna: null, area: null, subarea: null, categoria: null, anio: null, zonaLocal: null, tipo: null, periodicidad: null, mes: null, trimestre: null, semestre: null, provinciaAnalisis: null })}
           onChangeSelection={(ids) => setFilter("analisis", ids.join(",") || "-")} onSelect={frameZone} onRemove={removeZone} onLocateRecord={(record, fromKeyboard) => locate(getRecordPoint(record), record, fromKeyboard)} /> : <>
           <div className="municipality-picker">
             <TerritorialSelect label="Municipalidad" name="municipio" inputRef={pickerRef}
@@ -371,7 +374,7 @@ export default function MapaTerritorial() {
             {detail.status === "loading" && <p className="ws-summary" role="status">Cargando ficha municipal…</p>}
             {detail.status === "error" && <p className="ws-error" role="alert">No se pudo cargar la ficha municipal. <button type="button" className="ws-button ws-secondary" onClick={retryDetail}>Reintentar ficha</button></p>}
             {detail.status === "ready" && (selected
-              ? <MunicipalityCard key={selected.id} municipality={selected} user={user} data={data} params={params} setFilter={setFilter} onClearFilters={clearRecordFilters} records={records} onLocateBuilding={(event) => locate(getMunicipalBuildingPoint(selected), null, event.detail === 0)} onLocateRecord={(record, fromKeyboard) => locate(getRecordPoint(record), record, fromKeyboard)} />
+              ? <MunicipalityCard key={selected.id} municipality={selected} user={user} data={data} params={params} setFilter={setFilter} setFilters={setFilters} onClearFilters={clearRecordFilters} records={records} onLocateBuilding={(event) => locate(getMunicipalBuildingPoint(selected), null, event.detail === 0)} onLocateRecord={(record, fromKeyboard) => locate(getRecordPoint(record), record, fromKeyboard)} />
               : <p className="ws-empty" role="status">No se encontró la municipalidad solicitada.</p>)}
           </> : <>
             <form className="municipality-search" onSubmit={(event) => event.preventDefault()}><label>Buscar comuna o código<input type="search" value={params.get("buscar") ?? ""} onChange={(event) => setFilter("buscar", event.target.value)} placeholder="Nombre o código CUT" /></label><label>Provincia<select value={params.get("provincia") ?? ""} onChange={(event) => setFilter("provincia", event.target.value)}><option value="">Todas las provincias</option>{[...new Set(municipalities.map((item) => item.provincia))].map((province) => <option key={province}>{province}</option>)}</select></label>{(params.get("buscar") || params.get("provincia")) && <button className="ws-button ws-secondary" type="button" onClick={() => setFilters({ buscar: null, provincia: null })}>Limpiar búsqueda</button>}</form>

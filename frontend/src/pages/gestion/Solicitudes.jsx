@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/useAuth";
 import { usePortfolio } from "../../context/portfolioState";
-import useRouteFilters from "../../hooks/useRouteFilters";
+import { useInvestmentFilters } from "../../hooks/useRouteFilters";
 import { filterRequests, isAppliedChange, isOwnRequest, recordKind, requestTypes } from "../../services/requestRules";
 import { DataTable, FilteredEmpty, ModuleHeader } from "../../components/workspace/Workspace";
 import RequestFilters from "../../components/solicitudes/RequestFilters";
@@ -17,7 +17,7 @@ export default function Solicitudes({ history = false }) {
   const { pathname, key: locationKey } = useLocation();
   const data = usePortfolio();
   const { requestsLoading, requestsError, refreshRequests, markRequestRead } = data;
-  const { params, setFilter, setFilters, resetFilters } = useRouteFilters(history ? "historial" : "solicitudes");
+  const { params, setFilter, setFilters, resetFilters } = useInvestmentFilters(history ? "historial" : "solicitudes");
   const kind = params.get("kind");
   const record = params.get("registro");
   const revision = !history && params.get("revision");

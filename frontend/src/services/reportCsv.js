@@ -1,7 +1,7 @@
 // Excel en español utiliza punto y coma como separador y coma decimal.
 const headers = ["ID", "Nombre", "Tipo de inversión", "Provincia", "Comuna", "Área de inversión",
   "Año", "Fecha financiera", "Monto asignado (CLP)", "Presupuesto (CLP)",
-  "Financiamiento asociado acumulado (CLP)", "Financiamiento pendiente (CLP)", "Cobertura (%)", "Estado"];
+  "Financiamiento asociado acumulado (CLP)", "Financiamiento pendiente (CLP)", "Cobertura (%)", "Estado", "Subárea"];
 
 function textCell(value) {
   const text = String(value ?? "").replace(/\p{Cc}/gu, " ");
@@ -20,7 +20,7 @@ export function reportCsv({ rows }) {
     textCell(r.area), integer(r.anio), textCell(r.fecha), integer(r.monto), integer(r.presupuesto),
     integer(r.asignado), integer(r.pendiente),
     r.cobertura && r.cobertura !== "No aplica" ? r.cobertura.replaceAll(".", "").replace(" %", "") : "",
-    textCell(r.estado),
+    textCell(r.estado), textCell(r.subarea),
   ].join(";"));
   return "\uFEFF" + [headers.join(";"), ...lines, ""].join("\r\n");
 }

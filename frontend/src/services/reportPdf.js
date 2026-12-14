@@ -119,8 +119,8 @@ export function reportPdf(report, charts = []) {
   table("Financiamiento acumulado por proyecto", ["Proyecto", "Presupuesto", "Asociado", "Pendiente", "Cobertura"],
     projects.map((r) => [r.nombre, clp(r.presupuesto), clp(r.asignado), clp(r.pendiente), r.cobertura]), [1, 2, 3, 4], { 0: 55 });
   for (const [type, label, amount] of [["Recurso", "Recursos", "Asignación"], ["Proyecto", "Proyectos", "Presupuesto"]]) {
-    table(label + " del período", ["ID", "Nombre", "Comuna y área", "Fecha financiera", amount],
-      rows.filter((r) => r.tipo === type).map((r) => [r.id, r.nombre, r.comuna + " / " + r.area, date(r.fecha), clp(r.monto ?? r.presupuesto)]),
+    table(label + " del período", ["ID", "Nombre", "Comuna, área y subárea", "Fecha financiera", amount],
+      rows.filter((r) => r.tipo === type).map((r) => [r.id, r.nombre, [r.comuna, r.area, r.subarea].join(" / "), date(r.fecha), clp(r.monto ?? r.presupuesto)]),
       [4], { 0: 16, 1: 54, 2: 43, 3: 28 });
   }
   const pages = doc.getNumberOfPages();

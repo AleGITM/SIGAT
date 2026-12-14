@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { localZoneLabel } from "../services/localZones";
 import { usePortfolio } from "../context/portfolioState";
-import useRouteFilters from "../hooks/useRouteFilters";
+import { useInvestmentFilters } from "../hooks/useRouteFilters";
 import { communeName } from "../data/territory";
 import { sumClp } from "../utils/clp";
 import { money, registeredDate } from "../utils/format";
@@ -18,7 +18,7 @@ import { recordListing } from "../components/registros/recordListing";
 export default function Recursos() {
   const data = usePortfolio();
   const { user } = useAuth();
-  const { params, setFilters, resetFilters } = useRouteFilters("consulta-recursos");
+  const { params, setFilters, resetFilters } = useInvestmentFilters("consulta-recursos");
   const [selection, setSelected] = useState(null);
 
   const availableKinds = ["recursos", "proyectos"].filter((type) => data[type].length > 0);
@@ -60,7 +60,7 @@ export default function Recursos() {
     )} columns={[
       { label: isResource ? "Recurso" : "Proyecto", render: (item) => <strong>{item.nombre}</strong> },
       { label: "Comuna", render: (item) => communeName(item.comunaId) },
-      { label: "Área", render: (item) => <AreaLabel areas={data.areas} id={item.categoria_id} /> },
+      { label: "Área", render: (item) => <AreaLabel areas={data.areas} id={item.categoria_id} subareaId={item.subareaId} /> },
       ...(isResource ? [{ label: "Zona", render: (item) => localZoneLabel(item.zona_id, data.zonas) }] : []),
       { label: "Año", render: (item) => item.anio },
       { label: "Fecha de registro", render: (item) => registeredDate(item.creadoEn) },

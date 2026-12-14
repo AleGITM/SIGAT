@@ -116,7 +116,7 @@ function geospatialRoutes(pool, cancellationPool) {
       const timeout = comparison ? 12000 : statementTimeoutMs;
       const complete = filters.detalle === "completo";
       const byDate = filters.periodicidad && filters.periodicidad !== "anual";
-      if (complete || byDate || filters.provincia) {
+      if (complete || byDate || filters.provincia || filters.subarea) {
         // El mapa permite consultar todos los años en una selección anual.
         if (!byDate && !filters.anio) params[0] = null;
         return answer(res, spatialPeriodSql, [...params, selection, comparison],
