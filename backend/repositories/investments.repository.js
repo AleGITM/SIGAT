@@ -1,6 +1,6 @@
 const { HttpError } = require("../middleware/http");
 
-const { periodSql } = require("../services/periods");
+const { periodSql, portfolioRevisionSql } = require("../services/periods");
 
 const errors = {
   "28000": [401, "SESSION_EXPIRED", "La sesión no está vigente"],
@@ -78,6 +78,7 @@ function createInvestmentsRepository(pool) {
       : "SELECT (SELECT to_jsonb(p) FROM sigat_api.proyectos p WHERE p.id=$1 AND p.estado<>'Cancelado') AS data", [id]),
     readPeriod: (args) => call(periodSql, args),
     readPortfolio: () => call(`SELECT jsonb_build_object(
+      'revisionCartera', ${portfolioRevisionSql},
       'recursos', coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY r.id) FROM sigat_api.recursos r),'[]'),
       'proyectos', coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY p.id) FROM sigat_api.proyectos p),'[]'),
       'vinculosFinanciamiento', coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY v."proyectoId",v."recursoId")

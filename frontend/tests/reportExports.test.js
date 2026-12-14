@@ -57,8 +57,25 @@ test("el PDF pagina detalles extensos y rechaza un conjunto espacial incompleto"
   const doc = reportPdf({ ...model, rows });
   assert.ok(doc.getNumberOfPages() > 2);
   assert.match(doc.output(), /^%PDF-/);
-  const result = { financiamiento: { recursos: 105, proyectos: 0, presupuesto: "0", independientes: "4200", asociadosEnSeleccion: "0" } };
-  assert.throws(() => exportReport(data, filters, null, { zones: [], result, detail: { registros: [] } }), /Actualiza/);
+  const result = { revisionCartera: "a", financiamiento: { recursos: 105, proyectos: 0, presupuesto: "0", independientes: "4200", asociadosEnSeleccion: "0" } };
+  assert.throws(() => exportReport({ ...data, revisionCartera: "a" }, filters, null,
+    { zones: [], result, detail: { revisionCartera: "a", registros: [] } }), /Actualiza/);
+});
+
+test("el detalle espacial y los gráficos deben compartir la revisión de la cartera aun con importes idénticos", () => {
+  const portfolio = { ...data, revisionCartera: "a" };
+  const result = { revisionCartera: "a", financiamiento: {
+    recursos: 1, proyectos: 0, presupuesto: "0", independientes: "0", asociadosEnSeleccion: "40",
+  } };
+  const detail = { ...result, registros: [{ tipo: "recursos", id: 1 }] };
+  const selection = { result, detail, zones: [] };
+  const download = (input, spatial) => exportReport(input, filters, null, spatial);
+  assert.equal(download(portfolio, selection).totals.monto, 40);
+  assert.throws(() => download(data, selection), /Actualiza/);
+  assert.throws(() => download({ ...portfolio, revisionCartera: "b" }, selection), /Actualiza/);
+  for (const key of ["result", "detail"]) {
+    assert.throws(() => download(portfolio, { ...selection, [key]: { ...selection[key], revisionCartera: "b" } }), /Actualiza/);
+  }
 });
 
 test("CSV compatible con Excel conserva acentos, columnas monetarias y cobertura numérica", () => {

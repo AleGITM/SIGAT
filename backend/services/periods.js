@@ -44,6 +44,16 @@ const scope = `
       AND ($6::int IS NULL OR fecha IS NULL OR extract(month FROM fecha) BETWEEN $6 AND $7::int)
   )`;
 
+// La cartera, el análisis y su detalle pueden leerse en momentos distintos.
+// La huella se calcula en la misma sentencia que los datos. V018 incrementa
+// la versión en cada edición. Los vínculos también pueden cambiar por separado.
+const portfolioRevisionSql = `encode(sha256(convert_to(concat(
+  'r', (SELECT string_agg(id || ':' || version, ',' ORDER BY id) FROM sigat_api.recursos),
+  '|p', (SELECT string_agg(id || ':' || version, ',' ORDER BY id) FROM sigat_api.proyectos),
+  '|v', (SELECT string_agg("proyectoId" || ':' || "recursoId", ',' ORDER BY "proyectoId","recursoId")
+         FROM sigat_api.proyecto_recursos)
+), 'UTF8')), 'hex')`;
+
 const periodSql = scope + `
   SELECT coalesce(jsonb_agg(f ORDER BY tipo,id),'[]') AS data FROM filtradas f`;
 
@@ -56,7 +66,7 @@ const spatialPeriodSql = scope + `,
       ARRAY(SELECT id FROM filtradas WHERE tipo='recursos' AND coordenadas IS NOT NULL),
       ARRAY(SELECT id FROM filtradas WHERE tipo='proyectos' AND coordenadas IS NOT NULL))
   )
-  SELECT jsonb_build_object('fuente',datos->'fuente',
+  SELECT jsonb_build_object('revisionCartera',${portfolioRevisionSql},'fuente',datos->'fuente',
     'excluidos',(SELECT count(*) FROM filtradas WHERE NOT "sinFecha" AND coordenadas IS NULL
       AND datos->'comunas' @> jsonb_build_array(jsonb_build_object('cut',"comunaId"))),
     'filas',coalesce((SELECT jsonb_agg(to_jsonb(f)||jsonb_build_object('indices',indices,
@@ -109,14 +119,14 @@ function periodReport(rows, { anio = "2027", comparar }) {
   return { ...year(anio), ...(comparar && comparar !== anio && { comparacion: year(comparar) }) };
 }
 
-function spatialPeriodReport({ filas, fuente, excluidos, comparacion }, complete = false, layerCount = 0) {
+function spatialPeriodReport({ revisionCartera, filas, fuente, excluidos, comparacion }, complete = false, layerCount = 0) {
   const valid = filas.filter((r) => r.compatible);
   if (comparacion) {
     function replace(row, records) {
       const { sinFecha, financiamiento, distribucion } = summarize(records);
       return { ...row, sinFecha, financiamiento, areas: distribucion.filter((item) => item.dimension === "area") };
     }
-    return { ...comparacion, conjunto: replace(comparacion.conjunto, valid.filter((r) => r.indices.includes(0))),
+    return { ...comparacion, revisionCartera, conjunto: replace(comparacion.conjunto, valid.filter((r) => r.indices.includes(0))),
       individuales: comparacion.individuales.map((row, i) => replace(row, valid.filter((r) => r.indices.includes(i + 1)))) };
   }
   // V031 distingue la unión (0) de cada superficie (1..n), incluso en
@@ -131,9 +141,9 @@ function spatialPeriodReport({ filas, fuente, excluidos, comparacion }, complete
   const union = layerCount ? valid.filter((row) => row.indices.includes(0)) : valid;
   const registros = union.filter((r) => !r.sinFecha).slice(0, complete ? union.length : 100)
     .map(({ tipo, id, nombre, comunaId, areaId, subareaId, anio, clp, coordenadas }) => ({ tipo, id, nombre, comunaId, areaId, subareaId, anio, clp, coordenadas }));
-  return { ...summarize(union), fuente, excluidos, registros,
+  return { ...summarize(union), revisionCartera, fuente, excluidos, registros,
     ...(layerCount && { areasPorPoligono: areas.map((ids) => [...ids]) }),
     inconsistencias: filas.filter((r) => !r.compatible && !r.sinFecha && (!layerCount || r.indices.includes(0))).length };
 }
 
-module.exports = { periodParams, periodSql, periodReport, spatialPeriodSql, spatialPeriodReport };
+module.exports = { portfolioRevisionSql, periodParams, periodSql, periodReport, spatialPeriodSql, spatialPeriodReport };

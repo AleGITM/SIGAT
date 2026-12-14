@@ -30,6 +30,9 @@ export function exportReport(data, filters, report, spatial) {
   let comparison = [];
   if (spatial) {
     const { result, comparing, detail, zones } = spatial;
+    // Igual cantidad e importe no garantizan las mismas inversiones.
+    if (!data.revisionCartera || result.revisionCartera !== data.revisionCartera
+      || detail.revisionCartera !== data.revisionCartera) throw new Error(changed);
     const ids = new Set(detail.registros.map((r) => r.tipo + ":" + r.id));
     resources = data.recursos.filter((r) => r.estado === "Activo" && ids.has("recursos:" + r.id));
     projects = data.proyectos.filter((p) => p.estado !== "Cancelado" && ids.has("proyectos:" + p.id));

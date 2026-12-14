@@ -1,6 +1,6 @@
 const express = require("express");
 const { HttpError, send } = require("../middleware/http");
-const { periodParams, spatialPeriodSql, spatialPeriodReport } = require("../services/periods");
+const { periodParams, portfolioRevisionSql, spatialPeriodSql, spatialPeriodReport } = require("../services/periods");
 const { spatialFilters, spatialPeriodQuery } = require("../validators/contracts");
 const { optional, required, validate } = require("../validators/request");
 const { point, polygonsOf, polygonShape } = require("../validators/polygons");
@@ -124,7 +124,8 @@ function geospatialRoutes(pool, cancellationPool) {
           (data) => spatialPeriodReport(data, complete, layerCount), complete ? 12000 : timeout);
       }
       const operation = comparison ? "comparar_poligonos" : "analizar_inversiones_espaciales";
-      await answer(res, `SELECT sigat_api.${operation}($1,$2,$3,$4,$5,$6) AS data`,
+      await answer(res, `SELECT sigat_api.${operation}($1,$2,$3,$4,$5,$6)
+        || jsonb_build_object('revisionCartera', ${portfolioRevisionSql}) AS data`,
         [selection, ...filterParams({ ...filters, anio: filters.anio === "todos" ? null : filters.anio })], undefined, timeout);
     };
   }

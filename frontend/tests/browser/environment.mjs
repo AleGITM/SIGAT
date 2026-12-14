@@ -193,6 +193,14 @@ export async function startBrowserEnvironment(t, { seedZones = true } = {}) {
       }
     });
   }
+  async function swapResourceLocations(first, second) {
+    await withBootstrap(dbName, async (client) => {
+      const { rowCount } = await client.query(`UPDATE sigat.recursos r SET ubicacion_geom=otro.ubicacion_geom
+        FROM sigat.recursos otro WHERE r.nombre IN ($1,$2) AND otro.nombre IN ($1,$2)
+        AND r.nombre<>otro.nombre AND r.anio=2098 AND otro.anio=2098`, [first, second]);
+      assert.equal(rowCount, 2);
+    });
+  }
   async function setZoneActive(id, active) {
     await withBootstrap(dbName, (client) =>
       client.query("UPDATE sigat.zonas_referencia SET activa=$2 WHERE id=$1", [id, active]));
@@ -227,5 +235,5 @@ export async function startBrowserEnvironment(t, { seedZones = true } = {}) {
       return bounds;
     });
   }
-  return { origin, password, shortenSession, seedVerifiedResources, seedSpatialProjects, setZoneActive, destinationZoneId, officialBounds };
+  return { origin, password, shortenSession, seedVerifiedResources, seedSpatialProjects, swapResourceLocations, setZoneActive, destinationZoneId, officialBounds };
 }

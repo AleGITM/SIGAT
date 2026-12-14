@@ -2989,6 +2989,43 @@ test("Reportes carga solo metadatos del selector distrital y analiza por código
   assert.deepEqual(browser.exceptions, []);
 });
 
+test("Reportes detiene PDF y CSV si cambia una inversión de igual importe durante la descarga", { timeout: 75000 }, async (t) => {
+  const site = await startBrowserEnvironment(t);
+  await seedSpatialFunding(site);
+  await site.seedVerifiedResources([{ nombre: "Reemplazo", monto: 11, zona: null, coordinates: [-70.9789995, -34.585] }]);
+  const browser = await openChrome(t);
+  const directory = await mkdtemp(join(tmpdir(), "sigat-cambio-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  await browser.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: directory });
+  await navigate(browser, "/reportes?anio=2098", site.origin);
+  await browser.waitForText("$170");
+  const shapes = { nextId: 3, zones: [westernFunding, easternFunding].map((geometry, index) => ({
+    id: "zona-" + (index + 1), nombre: index ? "Oriente" : "Poniente", geometry,
+  })) };
+  await browser.evaluate(`sessionStorage.setItem("sigat.temporary-territories.v1", ${JSON.stringify(JSON.stringify(shapes))})`);
+  const path = "/reportes?anio=2098&analisis=zona-1,zona-2&compararSuperficies=1";
+  const endpoint = "/api/dashboard/analisis-territorial";
+  for (const format of ["PDF", "CSV"]) {
+    await navigate(browser, path, site.origin);
+    await browser.waitForText("88,2 %");
+    await waitFor(() => browser.evaluate('Boolean(document.querySelector(".report-exports button:enabled"))'), "Falta exportación");
+    await browser.intercept(new URL(endpoint, site.origin).href + "*");
+    await clickText(browser, ".report-exports button", format);
+    const { requestId } = await browser.take(endpoint);
+    await site.swapResourceLocations("Recurso independiente común", "Reemplazo");
+    await browser.send("Fetch.continueRequest", { requestId });
+    await browser.send("Fetch.disable");
+    await browser.waitForText("Actualiza el reporte antes de descargar");
+    assert.deepEqual(await readdir(directory), []);
+  }
+  await navigate(browser, path, site.origin);
+  await browser.waitForText("88,2 %");
+  const csv = (await downloadReport(t, browser, "CSV")).toString();
+  assert.match(csv, /Recurso independiente común/);
+  assert.doesNotMatch(csv, /Reemplazo/);
+  assert.deepEqual(browser.exceptions, []);
+});
+
 test("Reportes descarga el distrito oficial y la unión de polígonos del semestre", { timeout: 75000 }, async (t) => {
   const site = await startBrowserEnvironment(t);
   await seedSpatialFunding(site);
