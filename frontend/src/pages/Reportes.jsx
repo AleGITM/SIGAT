@@ -50,7 +50,9 @@ export default function Reportes() {
   const { params } = route;
   const { state } = useLocation();
   const spatial = params.has("analisis");
-  const districtData = useDistricts(spatial ? null : params.get("comuna"), "2024", true);
+  // El análisis resuelve la geometría oficial por código en PostGIS.
+  const commune = params.get("comuna");
+  const districtData = useDistricts(commune, "2024", false, { enabled: !spatial && Boolean(commune) });
   const territory = <ReportTerritory route={route} districtData={districtData} />;
   const code = params.get("distrito");
   if (!spatial && !code) return <ConventionalReports route={route} territory={territory} />;

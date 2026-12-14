@@ -2600,6 +2600,45 @@ test("Reportes permite descargar información regional pública con los cuatro p
   }
 });
 
+test("Reportes carga solo metadatos del selector distrital y analiza por código oficial", { timeout: 60000 }, async (t) => {
+  const path = "/api/zonas/distritos?anio=2024&comuna=06301";
+  const read = async (suffix) => {
+    const response = await fetch(new URL(path + suffix, origin));
+    assert.equal(response.status, 200);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    return { size: bytes.length, rows: JSON.parse(bytes.toString()).data };
+  };
+  const metadata = await read("");
+  const full = await read("&geometria=true");
+  assert.deepEqual(metadata.rows, full.rows.map((row) => {
+    const { geometry, ...fields } = row;
+    assert.ok(geometry.coordinates.length);
+    return fields;
+  }));
+  assert.ok(metadata.size < full.size / 10);
+  t.diagnostic(`San Fernando, ${metadata.rows.length} distritos: ${full.size} → ${metadata.size} bytes`);
+
+  const browser = await openChrome(t);
+  const requests = () => browser.evaluate(`performance.getEntriesByType("resource")
+    .map(({ name }) => new URL(name)).filter(url => url.pathname.startsWith("/api/zonas/distritos"))
+    .map(url => url.pathname + url.search)`);
+  await navigate(browser, "/reportes?anio=2027");
+  await browser.waitForText("Detalle anual");
+  assert.deepEqual(await requests(), []);
+  await chooseTerritory(browser, '.territorial-select:has(input[name="comuna"])', "06301");
+  const selector = '.territorial-select:has(input[name="distrito"])';
+  await chooseTerritory(browser, selector, "630113");
+  await waitFor(() => browser.evaluate(`location.search.includes("distrito=630113")
+    && performance.getEntriesByType("resource").some(r => r.name.includes("/api/dashboard/analisis-territorial"))`),
+  "No se consultó el distrito seleccionado en PostGIS");
+  assert.deepEqual(await requests(), [path]);
+  await clickText(browser, ".ws-filters button", "Limpiar filtros");
+  await browser.waitForText("Detalle anual");
+  assert.equal(await browser.evaluate('location.search.includes("distrito=")'), false);
+  assert.deepEqual(await requests(), [path]);
+  assert.deepEqual(browser.exceptions, []);
+});
+
 test("Reportes descarga el distrito oficial y la unión de polígonos del semestre", { timeout: 75000 }, async (t) => {
   const site = await startBrowserEnvironment(t);
   await seedSpatialFunding(site);
