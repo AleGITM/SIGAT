@@ -101,7 +101,7 @@ export default function MapaTerritorial() {
   const comparing = !showTools && mode === "analizar" && comparison && spatialSelection.length > 1 && missingZones.length === 0;
   const spatialFilters = readSpatialFilters(params, true);
   const classification = readClassification(params);
-  const spatialKey = JSON.stringify([spatialSelection, spatialFilters, missingZones]);
+  const spatialKey = JSON.stringify([spatialSelection, spatialFilters, missingZones, comparing]);
   const markFinancialResult = useCallback((data) => {
     setFinancialResult(data ? { key: spatialKey, data } : null);
   }, [spatialKey]);
@@ -308,7 +308,7 @@ export default function MapaTerritorial() {
         <div className={["regional-map-frame", ...Object.keys(layers).filter((name) => !layers[name]).map((name) => `map-hide-${name}`)].join(" ")} ref={mapRef} tabIndex={-1} role="region" aria-label="Mapa interactivo de las comunas de O’Higgins">
           <Suspense fallback={<div className="regional-map-loading" role="status">Cargando el mapa territorial…</div>}><RegionalMap municipalities={municipalities} selectedId={selectedCut} scope={scope} target={activeTarget} onSelect={select} districts={districts} selectedDistrictId={districtId} onSelectDistrict={selectDistrict} layers={layers} snapOfficial={snapOfficial} onOfficialSnapChange={setSnapOfficial} mode={mode} locatedRecords={locatedRecords} areas={data.areas} zones={zones} selectedZoneId={selectedZone?.id} polygonToolsActive={!showTools} comparisonColors={comparing} onSelectZone={selectZone}
             polygonSession={user?.id} onUpdateSaved={updateSavedGeometry}
-            onSavedEditChange={(editing, dirty, saving) => { setEditingSaved(editing); setDirtySaved(dirty); setSavingSaved(saving); }} toolOverlay={activeOverlay} financialResult={mode === "analizar" && financialResult?.key === spatialKey ? financialResult.data : null}
+            onSavedEditChange={(editing, dirty, saving) => { setEditingSaved(editing); setDirtySaved(dirty); setSavingSaved(saving); }} toolOverlay={activeOverlay} analysisZones={spatialSelection} financialResult={mode === "analizar" && financialResult?.key === spatialKey ? financialResult.data : null}
             onPick={activePick && ((point) => { setMapPick(null); activePick.callback(point); })} /></Suspense>
         </div>
         {layers.investments && <AreaLegend areas={areasOnMap} />}

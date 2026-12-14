@@ -42,7 +42,7 @@ function SavedDraftGuard() {
   return null;
 }
 
-export default function TemporaryZones({ zones, selectedId, controls, active, snapOfficial, onOfficialSnapChange, comparisonColors, onSelect, onUpdateSaved, onSavedEditChange }) {
+export default function TemporaryZones({ zones, coloredZones, selectedId, controls, active, snapOfficial, onOfficialSnapChange, comparisonColors, onSelect, onUpdateSaved, onSavedEditChange }) {
   const map = useMap();
   const registry = useRef(null);
   const selectZone = useEffectEvent((id) => { if (active) onSelect(id); });
@@ -346,12 +346,12 @@ export default function TemporaryZones({ zones, selectedId, controls, active, sn
       }
       const style = zone.id === selectedId ? selectedStyle : zoneStyle;
       const savedStyle = isSavedPolygon(zone.id) ? { color: zone.color, fillColor: zone.color,
-        fillOpacity: 1 - zone.transparencia / 100, dashArray: "6 4" } : { dashArray: null };
+        fillOpacity: 1 - zone.transparencia / 100, dashArray: "6 4" } : { dashArray: null, fillOpacity: coloredZones.has(zone.id) ? 0 : style.fillOpacity };
       const color = zone.color ?? spatialColor(zone.id);
       entry.layer.setStyle(comparisonColors ? { ...style, ...savedStyle, color, fillColor: color } : { ...style, ...savedStyle });
       if (zone.id === selectedId) entry.layer.bringToFront();
     }
-  }, [zones, selectedId, comparisonColors]);
+  }, [zones, selectedId, comparisonColors, coloredZones]);
 
   useEffect(() => {
     registry.current.layers.forEach(({ layer }) => { layer.options.snapIgnore = !snap; });
@@ -382,7 +382,7 @@ export default function TemporaryZones({ zones, selectedId, controls, active, sn
   const drawing = tool.mode === "dibujo";
   const editing = tool.mode === "edicion";
   const drawingPolygon = drawing && tool.shape === "Polygon";
-  return createPortal(<div className="polygon-controls" aria-label="Dibujo y edición de polígonos">
+  return createPortal(<div className="polygon-controls" data-editing={editing || undefined} aria-label="Dibujo y edición de polígonos">
     <div className="polygon-state" role="status">
       {drawingPolygon ? `Dibujo · ${tool.count} ${tool.count === 1 ? "vértice" : "vértices"}`
         : drawing ? `${drawLabels[tool.shape]} · ${drawInstructions[tool.shape]}` : editing ? "Edición de vértices" : "Polígonos temporales"}

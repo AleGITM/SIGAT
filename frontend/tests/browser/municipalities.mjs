@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { access, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { access, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { before } from "node:test";
@@ -2108,6 +2108,175 @@ function polygonApi(site) {
   }
   return { call, login };
 }
+
+async function captureMap(browser, name) {
+  if (!process.env.SIGAT_MAP_CAPTURES) return;
+  await waitFor(() => browser.evaluate('!document.querySelector(".leaflet-pan-anim, .leaflet-zoom-anim")'), "El mapa no se estabilizó");
+  const clip = await browser.evaluate(`(() => {
+    const map = document.querySelector(".regional-leaflet-map");
+    const { x, y, width, height } = map.getBoundingClientRect();
+    return { x: x + scrollX, y: y + scrollY, width, height, scale: 1 };
+  })()`);
+  const { data } = await browser.send("Page.captureScreenshot", { format: "png", clip, captureBeyondViewport: true });
+  await writeFile(join(process.env.SIGAT_MAP_CAPTURES, name + ".png"), Buffer.from(data, "base64"));
+}
+
+test("Chrome distingue las áreas de cada polígono sin alterar las superficies ni repetir consultas", { timeout: 120000 }, async (t) => {
+  const site = await startBrowserEnvironment(t);
+  const { call, login } = polygonApi(site);
+  const areas = (await call("/areas")).body.data;
+  await site.seedVerifiedResources(areas.map((area, index) => ({
+    nombre: "Inversión " + index, zona: null, monto: 10, areaId: area.id, subareaId: area.subareas[0].id,
+    coordinates: index < 3 ? [-71.001, -34.584] : index === 3 ? [-70.991, -34.585] : [-70.984, -34.581],
+  })));
+  const browser = await openChrome(t);
+  const resize = (mobile) => browser.send("Emulation.setDeviceMetricsOverride",
+    { width: mobile ? 390 : 1440, height: mobile ? 844 : 1000, deviceScaleFactor: 1, mobile });
+  await resize(false);
+  await navigate(browser, "/mapa?modo=analizar", site.origin);
+  await browser.waitForText("Dibujar polígono");
+  const wide = { type: "Polygon", coordinates: [[[-71.15,-34.65],[-71.05,-34.71],[-70.89,-34.67],
+    [-70.83,-34.56],[-70.96,-34.47],[-71.10,-34.50],[-71.15,-34.65]]] };
+  const show = async (geometries, extra = "") => {
+    const zones = geometries.map((geometry, i) => ({ id: "zona-" + (i + 1), nombre: "Zona " + (i + 1), geometry }));
+    const stored = JSON.stringify({ zones, nextId: zones.length + 1 });
+    await browser.evaluate(`sessionStorage.setItem("sigat.temporary-territories.v1", ${JSON.stringify(stored)})`);
+    await navigate(browser, "/mapa?modo=analizar&anio=2098&analisis=" + zones.map((z) => z.id).join(",") + extra, site.origin);
+    await browser.waitForText("Encuadrar");
+    await waitFor(() => browser.evaluate('Boolean(document.querySelector(".territorial-commune"))'), "Límites comunales");
+    await clickText(browser, ".analysis-zone-list button", "Encuadrar");
+    await waitFor(() => browser.evaluate('document.querySelector(".territorial-drawn-area")?.getBoundingClientRect().width > 100'),
+      "No se encuadró la superficie");
+  };
+  const check = async (count) => {
+    await waitFor(() => browser.evaluate(`document.querySelectorAll(".polygon-area-symbol").length === ${count}`),
+      "Cantidad incorrecta de iconos: " + count);
+    const badges = await browser.evaluate(`[...document.querySelectorAll(".polygon-area-symbol")].map((el) => {
+      const { left, right, top, bottom, width } = el.getBoundingClientRect();
+      const shape = document.querySelector('.polygon-area-fills [data-area="' + el.dataset.area + '"] use');
+      return { id: +el.dataset.area, left, right, top, bottom, width,
+        color: el.firstChild.style.getPropertyValue("--area-color"), fill: shape.getAttribute("fill"),
+        icon: el.querySelector("svg").getAttribute("class"), events: getComputedStyle(el).pointerEvents };
+    })`);
+    for (const [i, item] of badges.entries()) {
+      const area = areas.find((a) => a.id === item.id);
+      assert.equal(item.fill, area.color);
+      assert.equal(item.color, area.color);
+      assert.ok(item.icon.includes("lucide-" + area.icono.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase()));
+      assert.equal(item.events, "none");
+      assert.ok(item.width >= 18);
+      for (const other of badges.slice(0, i)) assert.ok(item.right <= other.left || item.left >= other.right
+        || item.bottom <= other.top || item.top >= other.bottom);
+    }
+    return badges.map((item) => item.id);
+  };
+  const requests = () => browser.evaluate('performance.getEntriesByType("resource").filter(r => r.name.includes("/dashboard/analisis-territorial")).length');
+  const measure = () => spatialPost(site, "/territorio/superficie", [wide]);
+  const before = await measure();
+  await show([wide]);
+  assert.deepEqual(await check(8), areas.map((area) => area.id));
+  await captureMap(browser, "ocho-areas");
+  const initial = await requests();
+  const path = () => browser.evaluate('document.querySelector(".polygon-area-fills path").getAttribute("d")');
+  const original = await path();
+  await browser.evaluate('document.querySelector(".leaflet-control-zoom-in").click()');
+  await waitFor(async () => (await path()) !== original, "Faltó reproyectar los iconos");
+  const zoomed = await path();
+  const { x, y } = await browser.evaluate(`(() => {
+    const map = document.querySelector(".regional-leaflet-map");
+    map.scrollIntoView({ block: "center", behavior: "instant" });
+    const r = map.getBoundingClientRect();
+    return { x: r.x + r.width * .4, y: r.y + r.height * .6 };
+  })()`);
+  const drag = (type, dx, buttons) => browser.send("Input.dispatchMouseEvent",
+    { type, x: x + dx, y, button: "left", buttons, clickCount: 1 });
+  await drag("mouseMoved", 0, 0);
+  await drag("mousePressed", 0, 1);
+  for (const dx of [10, 24, 48, 65]) {
+    await drag("mouseMoved", dx, 1);
+    await pause(35);
+  }
+  await drag("mouseReleased", 65, 0);
+  await waitFor(async () => (await path()) !== zoomed, "No se desplazó el mapa");
+  await browser.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 0, y: 0 });
+  await waitFor(() => browser.evaluate('!document.querySelector(".leaflet-pan-anim")'), "No terminó el arrastre");
+  await check(8);
+  for (const index of [4, 5]) {
+    const toggle = () => browser.evaluate(`document.querySelectorAll(".map-layer-options input")[${index}].click()`);
+    await toggle();
+    await check(0);
+    await toggle();
+    await check(8);
+  }
+  assert.equal(initial, 1);
+  assert.equal(await requests(), initial);
+  await clickText(browser, ".analysis-zone-list button", "Encuadrar");
+  await waitFor(async () => (await path()) === original, "No se recuperó el encuadre inicial");
+  const field = (name, value) => setField(browser, ".territorial-analysis select[name=" + name + "]", value);
+  await field("area", "3");
+  assert.deepEqual(await check(1), [3]);
+  await captureMap(browser, "una-area");
+  await field("subarea", "salud-mental");
+  await browser.waitForText("No hay inversiones con ubicación verificada");
+  await check(0);
+  assert.equal(await browser.evaluate('document.querySelector(".territorial-drawn-area").getAttribute("fill-opacity")'), "0.33");
+  await captureMap(browser, "sin-inversiones");
+  await field("subarea", "salud-atencion");
+  await check(1);
+  await field("area", "");
+  await check(8);
+  assert.equal(await browser.evaluate('new URLSearchParams(location.search).has("subarea")'), false);
+  const after = await measure();
+  assert.deepEqual([before.seleccionM2, before.perimetroMetros], [after.seleccionM2, after.perimetroMetros]);
+  await show([westernFunding, easternFunding]);
+  await check(9);
+  await browser.evaluate('document.querySelector(".leaflet-control-zoom-out").click()');
+  await waitFor(() => browser.evaluate('document.querySelector(".territorial-drawn-area").getBoundingClientRect().width < 300'), "Faltó alejar el mapa");
+  await check(9);
+  await captureMap(browser, "superpuestos");
+  await clickText(browser, ".spatial-analysis-modes button", "Comparar polígonos");
+  await browser.waitForText("Porcentaje de la unión que comparten");
+  await check(9);
+  await show([wide, wide]);
+  await check(8);
+  assert.equal(await browser.evaluate('document.querySelectorAll(".territorial-drawn-area").length'), 2);
+  await captureMap(browser, "coincidentes");
+  await resize(true);
+  await waitFor(() => browser.evaluate('document.querySelector(".polygon-area-fills")?.width.baseVal.value < 390'), "Vista móvil");
+  await clickText(browser, ".analysis-zone-list button", "Encuadrar");
+  await waitFor(() => browser.evaluate('document.querySelector(".territorial-drawn-area").getBoundingClientRect().width < 350'),
+    "No se ajustó la vista móvil");
+  await check(8);
+  await captureMap(browser, "movil");
+  await resize(false);
+  await show([wide]);
+  await check(8);
+  await clickText(browser, ".polygon-controls button", "Editar polígono enfocado");
+  await waitFor(() => browser.evaluate('getComputedStyle(document.querySelector(".polygon-area-overlay")).visibility === "hidden"'),
+    "El borrador conserva un resultado obsoleto");
+  await clickText(browser, ".polygon-controls button", "Cancelar edición");
+  await browser.evaluate('document.querySelector(\'[aria-label="Eliminar Zona 1"]\').click()');
+  await check(0);
+  const token = await login("consultor");
+  const input = { id: randomUUID(), nombre: "Área guardada", descripcion: "Prueba", color: "#557799", transparencia: 65, geometry: wide };
+  assert.equal((await call(polygonsPath, { method: "POST", token, body: input })).status, 201);
+  await logIn(browser, "consultor", "/mapa?modo=analizar&anio=2098&analisis=guardado-" + input.id, site);
+  await browser.waitForText("Encuadrar");
+  await clickText(browser, ".analysis-zone-list button", "Encuadrar");
+  await check(8);
+  assert.equal(await browser.evaluate('document.querySelector(".territorial-drawn-area").getAttribute("fill")'), input.color);
+  await captureMap(browser, "guardado");
+  await navigate(browser, "/mapa?municipio=06301&anio=2098", site.origin);
+  await browser.waitForText("Analizar límite comunal");
+  await clickText(browser, ".map-official-action", "Analizar límite comunal");
+  await browser.waitForText("Encuadrar");
+  await clickText(browser, ".analysis-zone-list button", "Encuadrar");
+  await waitFor(() => browser.evaluate('document.querySelector(".territorial-official-surface")?.getBoundingClientRect().width > 150'),
+    "Falta el límite comunal");
+  await check(8);
+  await captureMap(browser, "comuna");
+  assert.deepEqual(browser.exceptions, []);
+});
 
 test("la API de polígonos aplica propiedad, versión y validación PostGIS", { timeout: 50000 }, async (t) => {
   const site = await startBrowserEnvironment(t);

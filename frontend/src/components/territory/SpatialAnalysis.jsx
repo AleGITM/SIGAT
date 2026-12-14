@@ -24,9 +24,9 @@ function SpatialQuery({ request, zones, comparing, areas, localZones, renderChar
 
   const current = query?.attempt === attempt ? query : null;
   useEffect(() => {
-    if (!comparing && !cancelled && current?.data) onResult?.(current.data);
+    if (!cancelled && current?.data) onResult?.(current.data);
     return () => onResult?.(null);
-  }, [current, cancelled, comparing, onResult]);
+  }, [current, cancelled, onResult]);
   if (cancelled || current?.error) return <div>
     <p role={current?.error ? "alert" : "status"}>{current?.error || "Consulta cancelada."}</p>
     <button type="button" className="ws-button ws-secondary" onClick={() => {
@@ -47,8 +47,10 @@ function SpatialQuery({ request, zones, comparing, areas, localZones, renderChar
 
 export default function SpatialAnalysis({ zones, filters = {}, comparison, onModeChange, areas, localZones, renderChart, onResult, renderActions, children }) {
   if (!zones.length) return <p className="ws-empty" role="status">La selección ya no está disponible en esta pestaña. Vuelve al mapa para seleccionar superficies temporales.</p>;
-  const request = JSON.stringify({ geometries: zones.map(spatialSurface), filters });
   const comparing = Boolean(comparison && zones.length > 1);
+  const needsLayers = onResult && !comparing && zones.length > 1;
+  const request = JSON.stringify({ geometries: zones.map(spatialSurface),
+    filters: needsLayers ? { ...filters, capas: "areas" } : filters });
   return <>
     {zones.length > 1 && <div className="ws-actions spatial-analysis-modes" role="group" aria-label="Modo de análisis espacial">
       <button type="button" className="ws-button ws-secondary" aria-pressed={!comparing} onClick={() => onModeChange(false)}>Análisis conjunto</button>

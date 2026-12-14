@@ -1,0 +1,26 @@
+.polygon-area-overlay {
+  position: absolute;
+  z-index: 410;
+  pointer-events: none;
+  user-select: none;
+}
+.polygon-area-overlay .polygon-area-fills {
+  position: absolute;
+  z-index: 0;
+  overflow: visible;
+}
+.polygon-area-symbol {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px #17324d40;
+}
+.polygon-area-symbol .area-icon { border-width: 2px; }
+.regional-map-frame:has(.polygon-controls[data-editing]) .polygon-area-overlay {
+  visibility: hidden;
+}

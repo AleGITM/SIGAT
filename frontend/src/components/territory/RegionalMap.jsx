@@ -8,6 +8,8 @@ import { loadBoundaries } from "./territoryBoundaries";
 import useOfficialDistrictShapes from "../../hooks/useOfficialDistrictShapes";
 import RegionalDistricts from "./RegionalDistricts";
 import MapViewport from "./MapViewport";
+import { areaIds } from "./polygonAreas";
+import PolygonAreaLayers from "./PolygonAreaLayers";
 import TemporaryZones from "./TemporaryZones";
 import "leaflet/dist/leaflet.css";
 
@@ -111,7 +113,7 @@ function MapPointPicker({ onPick }) {
   return null;
 }
 
-export default function RegionalMap({ municipalities, selectedId, scope, target, onSelect, districts, selectedDistrictId, onSelectDistrict, layers, snapOfficial, onOfficialSnapChange, mode, locatedRecords, areas, zones, selectedZoneId, polygonToolsActive, comparisonColors, onSelectZone, polygonSession, onUpdateSaved, onSavedEditChange, onPick, toolOverlay, financialResult }) {
+export default function RegionalMap({ municipalities, selectedId, scope, target, onSelect, districts, selectedDistrictId, onSelectDistrict, layers, snapOfficial, onOfficialSnapChange, mode, locatedRecords, areas, zones, selectedZoneId, polygonToolsActive, comparisonColors, onSelectZone, polygonSession, onUpdateSaved, onSavedEditChange, onPick, toolOverlay, analysisZones, financialResult }) {
   const [boundaries, setBoundaries] = useState(null);
   const [polygonControls, setPolygonControls] = useState(null);
   const [error, setError] = useState(false);
@@ -132,6 +134,10 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
     : target, [officialGeometry, target]);
   const [focusedRecord] = locatedRecords;
   const areaById = new Map(areas.map((area) => [area.id, area]));
+  const showAreas = layers.investments && layers.surfaces && financialResult;
+  const coloredZones = new Set(showAreas ? analysisZones
+    .filter((_, i) => areaIds(financialResult, i).some((id) => areaById.has(id)))
+    .map((zone) => zone.id) : []);
   return <>
     {mode === "analizar" && <div ref={setPolygonControls} />}
     {/* Leaflet puede finalizar un zoom animado después de eliminar el mapa. */}
@@ -151,18 +157,21 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
       {layers.investments && mode === "explorar" && focusedRecord && <CircleMarker pmIgnore snapIgnore center={[focusedRecord.point[1], focusedRecord.point[0]]} radius={9} pathOptions={{ color: "#17324d", fillColor: areaById.get(focusedRecord.record.categoria_id)?.color ?? "#176b69", fillOpacity: 1 }}><Tooltip permanent>Ubicación del registro: {focusedRecord.record.nombre} · <AreaLabel area={areaById.get(focusedRecord.record.categoria_id)} /></Tooltip></CircleMarker>}
       {layers.investments && mode === "analizar" && locatedRecords.map(({ record, point }) => {
         const area = areaById.get(record.categoria_id);
-        return <CircleMarker key={record.key} pmIgnore snapIgnore center={[point[1], point[0]]} radius={5} pathOptions={{ color: "#536774", fillColor: area?.color ?? "#176b69", fillOpacity: 0.45 }}><Tooltip>{record.nombre} · <AreaLabel area={area} /></Tooltip></CircleMarker>;
+        return <CircleMarker key={record.key} pmIgnore snapIgnore center={[point[1], point[0]]} radius={5} pathOptions={{ color: "#536774", fillColor: area?.color ?? "#176b69", fillOpacity: 0.45 }}><Tooltip>{record.nombre}</Tooltip></CircleMarker>;
       })}
       {mode === "analizar" && zones.filter(({ official }) => official).map((zone) => {
         const geometry = geometryFor(zone.official);
         if (!geometry) return null;
         const color = zone.id === selectedZoneId ? "#614278" : "#8c78a2";
         return <GeoJSON key={zone.id} data={geometry} pmIgnore snapIgnore
-          style={{ className: "territorial-official-surface", color, fillColor: color, fillOpacity: 0.2, weight: 3, dashArray: "5 4" }}
+          style={{ className: "territorial-official-surface", color, fillColor: color, fillOpacity: coloredZones.has(zone.id) ? 0 : 0.2, weight: 3, dashArray: "5 4" }}
           interactive={false} />;
       })}
-      {mode === "analizar" && <TemporaryZones key={polygonSession ?? "publico"} zones={zones.filter(({ official }) => !official)} snapOfficial={snapOfficial} onOfficialSnapChange={onOfficialSnapChange} onUpdateSaved={onUpdateSaved} onSavedEditChange={onSavedEditChange} selectedId={selectedZoneId} onSelect={onSelectZone} controls={polygonControls} active={polygonToolsActive} comparisonColors={comparisonColors} />}
-      {layers.investments && financialResult?.registros.map((record) => <CircleMarker key={`espacial:${record.tipo}:${record.id}`}
+      {mode === "analizar" && <TemporaryZones coloredZones={coloredZones} key={polygonSession ?? "publico"} zones={zones.filter(({ official }) => !official)} snapOfficial={snapOfficial} onOfficialSnapChange={onOfficialSnapChange} onUpdateSaved={onUpdateSaved} onSavedEditChange={onSavedEditChange} selectedId={selectedZoneId} onSelect={onSelectZone} controls={polygonControls} active={polygonToolsActive} comparisonColors={comparisonColors} />}
+      {showAreas && <PolygonAreaLayers
+        geometries={analysisZones.map((zone) => zone.official ? geometryFor(zone.official) : zone.geometry)}
+        result={financialResult} areas={areas} />}
+      {layers.investments && financialResult?.registros?.map((record) => <CircleMarker key={`espacial:${record.tipo}:${record.id}`}
         center={[record.coordenadas[1], record.coordenadas[0]]} radius={8} pmIgnore snapIgnore
         pathOptions={{ color: "#125d53", weight: 3, fillColor: "#f2fcf8", fillOpacity: 1 }}>
         <Tooltip>Coincidencia del análisis · {record.nombre}</Tooltip>

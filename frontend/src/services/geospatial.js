@@ -3,7 +3,7 @@ import { api } from "./api.js";
 
 function filteredPath(path, filters) {
   const params = new URLSearchParams();
-  for (const key of ["comuna", "area", "subarea", "anio", "zona", "tipo", "provincia", "detalle", ...periodKeys]) {
+  for (const key of ["comuna", "area", "subarea", "anio", "zona", "tipo", "provincia", "detalle", "capas", ...periodKeys]) {
     if (filters[key]) params.set(key, filters[key]);
   }
   return params.size ? `${path}?${params}` : path;
@@ -53,6 +53,9 @@ export const geospatial = {
   async analyze({ geometries, filters }, signal) {
     const data = await api(filteredPath("/dashboard/analisis-territorial", filters), { method: "POST", body: { geometries }, signal });
     return requireSpatialResult(data, (value) => isSource(value?.fuente) && hasFunding(value.financiamiento)
+      && (filters?.capas !== "areas" || (Array.isArray(value.areasPorPoligono)
+        && value.areasPorPoligono.length === geometries.length
+        && value.areasPorPoligono.every((ids) => Array.isArray(ids) && ids.every(Number.isInteger))))
       && Array.isArray(value.distribucion) && value.distribucion.every(hasDistribution)
       && Array.isArray(value.registros) && value.registros.every((record) => hasAmounts(record, ["clp"])
         && Array.isArray(record.coordenadas) && record.coordenadas.length === 2 && record.coordenadas.every(Number.isFinite)),
