@@ -1,4 +1,6 @@
 .app-shell {
+  --sidebar-width: 240px;
+  --brand-height: 116px;
   min-height: 100vh;
 }
 
@@ -7,32 +9,25 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 20px 32px;
+  padding: 0 32px 0 0;
   background: #17324d;
   color: white;
   flex-wrap: wrap;
 }
 
 .brand {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.brand strong {
-  font-size: 24px;
-  letter-spacing: .04em;
-}
-
-.brand span {
-  font-size: 13px;
-  opacity: 0.8;
+  display: block;
+  width: var(--sidebar-width);
+  max-width: 100%;
+  height: var(--brand-height);
+  object-fit: contain;
+  background: white;
 }
 
 .site-body {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  min-height: calc(100vh - 89px);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  min-height: calc(100vh - var(--brand-height));
 }
 
 .site-sidebar {
@@ -180,6 +175,14 @@
 }
 
 @media (max-width: 850px) {
+  .site-header {
+    padding: 12px 16px;
+    row-gap: 12px;
+  }
+  .brand {
+    width: 176px;
+    height: auto;
+  }
   .site-body {
     display: block;
   }
@@ -199,18 +202,6 @@
   }
   .nav-link {
     min-height: 42px;
-  }
-}
-
-@media (max-width: 480px) {
-  .site-header {
-    padding: 16px;
-  }
-  .brand strong {
-    font-size: 20px;
-  }
-  .brand span {
-    font-size: 11px;
   }
 }
 
