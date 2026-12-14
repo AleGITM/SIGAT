@@ -1,3 +1,4 @@
+import { availableSubareas, subareaName } from "../../services/subareas";
 import { AreaIcon } from "../areas/AreaIdentity";
 import { firstInvestmentYear, investmentYears } from "../../config/investmentYears";
 import { cloneElement, lazy, Suspense, useEffect, useId, useRef, useState } from "react";
@@ -63,8 +64,7 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
 
   const { busy, error, submit, unconfirmed } = useSubmission();
   const area = areas.find((entry) => entry.id === Number(draft.categoria_id));
-  const subareas = (area?.subareas ?? []).filter((entry) => entry.activa
-    || (area.id === item?.categoria_id && entry.id === item?.subareaId));
+  const subareas = availableSubareas(areas, draft.categoria_id, item);
   const availableZones = zonas.filter((zone) => (zone.activa || zone.id === item?.zona_id)
     && (!zone.comunaId || zone.comunaId === draft.comunaId));
   const zoneUnavailable = resource && Boolean(draft.zona_id) && !availableZones.some((zone) => zone.id === Number(draft.zona_id));
@@ -84,7 +84,8 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
       ...current, [name]: value,
       ...(name === "cambiarUbicacion" && value && { retirarUbicacion: false }),
       ...(name === "retirarUbicacion" && value && { cambiarUbicacion: false }),
-      ...(name === "categoria_id" && { subareaId: "" }),
+      ...(name === "categoria_id" && !availableSubareas(areas, value, item).some((sub) => sub.id === current.subareaId)
+        && { subareaId: "" }),
       ...(["comunaId", "categoria_id", "anio"].includes(name) && value !== current[name]
         && { financiamiento: { ...current.financiamiento, existentes: [] } }),
     }));
@@ -158,7 +159,9 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
           <summary>Acerca del área seleccionada</summary>
           <p>{area.descripcion}</p>
         </details>}
-        {field("subareaId", "Subárea", <select disabled={!area}><option value="">{area ? "Selecciona una subárea" : "Selecciona un área primero"}</option>{subareas.map((entry) => <option key={entry.id} value={entry.id}>{entry.nombre}{!entry.activa && " (inactiva)"}</option>)}</select>, { required: true })}
+        {field("subareaId", "Subárea", <select disabled={!area}><option value="">{area ? "Selecciona una subárea" : "Selecciona un área primero"}</option>{subareas.map((entry) => <option key={entry.id} value={entry.id}>{entry.nombre}{!entry.activa && " (inactiva)"}</option>)}</select>, {
+          required: true, hint: "Selecciona la finalidad específica de la inversión.",
+        })}
         {area && !subareas.length && <p className="ws-note ws-full">Esta área no tiene subáreas disponibles.</p>}
         {resource && field("zona_id", "Zona de referencia (opcional)", <select>
           {zoneUnavailable && <option value={draft.zona_id} disabled>{localZoneLabel(draft.zona_id, zonas)}</option>}
@@ -229,7 +232,7 @@ export default function RecordEditor({ kind, item, areas, zonas, user, onSave, o
       {item && field("justificacion", "Justificación de la modificación", <textarea maxLength={4000} disabled={busy || unconfirmed} />, { required: true, wide: true })}
       {Object.keys(errors).length > 0 && <p className="ws-error ws-full" role="alert">Revisa los campos indicados.</p>}
       {error && <p className="ws-error ws-full" role="alert">{error}</p>}
-      {confirmation && <p className="ws-note ws-full" role="status">Confirma el alta de «{draft.nombre.trim()}»{draft.financiamiento.existentes.length + draft.financiamiento.nuevos.length > 0
+      {confirmation && <p className="ws-note ws-full" role="status">Confirma el alta de «{draft.nombre.trim()}» en {area?.nombre} / {subareaName(areas, draft.categoria_id, draft.subareaId)}{draft.financiamiento.existentes.length + draft.financiamiento.nuevos.length > 0
         ? " y sus vínculos de financiamiento." : "."}</p>}
       <div className="ws-form-footer ws-full">
         <button type="button" className="ws-button ws-secondary" onClick={confirmation ? () => setConfirmation(false) : dismiss} disabled={busy}>{confirmation ? "Seguir editando" : "Volver"}</button>

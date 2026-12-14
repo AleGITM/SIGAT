@@ -1342,6 +1342,76 @@ test("los distritos 2024 de las 33 comunas alimentan el catálogo y el explorado
   await browser.waitForText("Archivo INE · Censo 2017");
 });
 
+test("las altas y modificaciones conservan una subárea válida del catálogo en ambos formularios", { timeout: 100000 }, async (t) => {
+  const site = await startBrowserEnvironment(t);
+  const browser = await openChrome(t);
+  await logIn(browser, "funcionario", "/gestion/recursos", site);
+  await browser.waitForText("Gestión de recursos");
+  const { login, call } = polygonApi(site);
+  const token = await login("admin");
+  const areas = (await call("/areas")).body.data;
+  const catalog = areas.flatMap((area) => area.subareas);
+  assert.deepEqual(areas.map((area) => area.subareas.length), [6, 6, 6, 6, 5, 7, 7, 7]);
+  assert.equal(new Set(catalog.map((entry) => entry.id)).size, 50);
+  const field = (name, value) => setField(browser, "dialog [name=" + name + "]", value);
+  const selection = () => browser.evaluate('document.querySelector("dialog [name=subareaId]").value');
+  const post = (path, body) => browser.evaluate(`(async () => {
+    const r = await fetch("/api/" + ${JSON.stringify(path)}, { method: "POST",
+      headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify(${JSON.stringify(body)}) });
+    return [r.status, (await r.json()).details?.[0]?.field];
+  })()`, true);
+  for (const [kind, label, subarea, final, extra] of [
+    ["recursos", "recurso", "espacios-mobiliario", "educacion-apoyo", { monto_asignado: 120, fechaAsignacion: "2027-03-01" }],
+    ["proyectos", "proyecto", "espacios-riego", "educacion-tecnologia", { presupuesto: 350, fechaPresupuestaria: "2027-03-02", estado: "En formulación" }],
+  ]) {
+    const nombre = "Clasificación de " + label;
+    const invalid = { nombre, ...extra, comunaId: "06301", anio: 2027, prioridad: "Media", categoria_id: 2, subareaId: final };
+    assert.deepEqual(await post(kind, invalid), [422, "subareaId"]);
+    if (kind === "proyectos") assert.deepEqual(await post("proyectos/con-financiamiento", {
+      proyecto: invalid, existentes: [], nuevos: [{ nombre: "Aporte", monto_asignado: 5, fechaAsignacion: "2027-01-01" }],
+    }), [422, "subareaId"]);
+    await navigate(browser, "/gestion/" + kind, site.origin);
+    await waitFor(() => browser.evaluate(`[...document.querySelectorAll("button:enabled")].some(b => b.textContent === "Registrar ${label}")`), "Alta disponible");
+    await clickText(browser, "button", "Registrar " + label);
+    await field("nombre", nombre);
+    await field("categoria_id", "6");
+    await field("subareaId", "deportes-talleres");
+    await field("categoria_id", "2");
+    assert.equal(await selection(), "");
+    assert.deepEqual(await browser.evaluate('[...document.querySelectorAll("dialog [name=subareaId] option")].slice(1).map(o=>o.value)'),
+      areas.find((area) => area.id === 2).subareas.map((entry) => entry.id));
+    await field("subareaId", subarea);
+    for (const [key, value] of Object.entries(extra)) await field(key, String(value));
+    await clickText(browser, "dialog button", "Guardar registro");
+    await clickText(browser, "dialog button", "Confirmar alta");
+    await browser.waitForText("Registro guardado.");
+    const record = async () => (await call("/inversiones")).body.data[kind].find((row) => row.nombre === nombre);
+    const stored = await record();
+    assert.equal(stored.subareaId, subarea);
+    assert.deepEqual(await post("solicitudes", { kind, registroId: stored.id, version: stored.version,
+      tipo: "modificacion", justificacion: "Clasificación incompatible", campos: invalid }), [422, "subareaId"]);
+    await browser.evaluate(`document.querySelector('[aria-label="Detalle de ${nombre}"]').click()`);
+    await browser.waitForText(catalog.find((entry) => entry.id === subarea).nombre);
+    await clickText(browser, "dialog button", "Solicitar modificación");
+    await browser.waitForText("Solicitar modificación de " + label);
+    assert.equal(await selection(), subarea);
+    await field("categoria_id", "4");
+    assert.equal(await selection(), "");
+    await field("subareaId", final);
+    await field("justificacion", "Ajuste de la finalidad educativa");
+    await clickText(browser, "dialog button", "Enviar solicitud");
+    await browser.waitForText("Solicitud enviada a revisión administrativa");
+    const request = (await call("/solicitudes", { token })).body.data.find((row) => row.kind === kind && row.registroId === stored.id);
+    assert.equal(request.original.subareaId, subarea);
+    assert.equal(request.propuesto.subareaId, final);
+    assert.equal((await call("/solicitudes/" + request.id + "/resolucion", { token, method: "PATCH",
+      body: { aprobada: true, resolucion: "Clasificación verificada" } })).status, 200);
+    assert.equal((await record()).subareaId, final);
+  }
+  assert.deepEqual(browser.exceptions, []);
+});
+
 test("alta integrada y cobertura por proyecto usan solo recursos efectivamente asociados", { timeout: 100_000 }, async (t) => {
   const site = await startBrowserEnvironment(t, { seedZones: false });
   const browser = await openChrome(t);
@@ -1367,7 +1437,7 @@ test("alta integrada y cobertura por proyecto usan solo recursos efectivamente a
   await clickText(browser, "button", "Registrar proyecto");
   await setField(browser, 'dialog [name="nombre"]', "Proyecto financiado");
   await setField(browser, 'dialog [name="categoria_id"]', "2");
-  await setField(browser, 'dialog [name="subareaId"]', "espacios-plazas");
+  await setField(browser, 'dialog [name="subareaId"]', "espacios-mobiliario");
   await setField(browser, 'dialog [name="anio"]', "2099");
   await setField(browser, 'dialog [name="fechaPresupuestaria"]', "2099-03-31");
   await setField(browser, 'dialog [name="presupuesto"]', "100");
@@ -1387,6 +1457,8 @@ test("alta integrada y cobertura por proyecto usan solo recursos efectivamente a
   assert.ok(project);
   const linked = data.recursos.filter(({ id }) => data.vinculosFinanciamiento.some((link) => link.proyectoId === project.id && link.recursoId === id));
   assert.equal(project.fechaPresupuestaria, "2099-03-31");
+  assert.equal(project.subareaId, "espacios-mobiliario");
+  assert.deepEqual(linked.map((entry) => entry.subareaId), ["espacios-plazas", "espacios-mobiliario"]);
   assert.deepEqual(linked.map((item) => item.fechaAsignacion), ["2099-01-01", "2099-05-15"]);
   assert.deepEqual(linked.map(({ nombre, monto_asignado, comunaId, categoria_id, anio }) =>
     [nombre, monto_asignado, comunaId, categoria_id, anio]), [

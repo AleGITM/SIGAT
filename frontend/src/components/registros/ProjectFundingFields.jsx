@@ -1,3 +1,4 @@
+import { subareaName } from "../../services/subareas";
 import { financialDateRange } from "./recordForm";
 import { usePortfolio } from "../../context/portfolioState";
 import { eligibleFundingResources } from "../../services/projectFunding";
@@ -12,8 +13,8 @@ export function ExistingFundingResources({ project, selected, onChange }) {
         if (event.target.value) onChange([...selected, Number(event.target.value)]);
       }}>
         <option value="">{eligible.length ? "Selecciona un recurso" : "Sin recursos disponibles para la comuna, área y año"}</option>
-        {eligible.filter(({ id }) => !selected.includes(id)).map(({ id, nombre, monto_asignado }) =>
-          <option value={id} key={id}>#{id} · {nombre} · {money.format(monto_asignado)}</option>)}
+        {eligible.filter(({ id }) => !selected.includes(id)).map(({ id, nombre, monto_asignado, subareaId }) =>
+          <option value={id} key={id}>#{id} · {nombre} · {subareaName(data.areas, project.categoria_id, subareaId)} · {money.format(monto_asignado)}</option>)}
       </select>
     </label>
     {selected.length > 0 && <ul className="ws-funding-list ws-full">{selected.map((id) => {

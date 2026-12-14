@@ -77,6 +77,15 @@ function investmentsRoutes(auth, repo) {
   const admin = authorize({ roles:[ROLES.ADMIN] });
   const privateResponse = (_req,res,next) => { res.set("Cache-Control","no-store"); next(); };
 
+  // La disponibilidad al editar depende del registro original y se vuelve
+  // a validar en PostgreSQL bajo bloqueo, también durante la aprobación.
+  async function validateClassification({ categoria_id, subareaId }) {
+    if (!await repo.hasSubarea(categoria_id, subareaId)) {
+      const issue = "La subárea seleccionada no pertenece al área de inversión.";
+      throw new HttpError(422, "INVALID_RECORD_FIELD", issue, [{ field: "subareaId", issue }]);
+    }
+  }
+
   router.get("/areas", validate({ query: contracts.areasQuery }), async (req, res) => {
     const { buscar, estado } = req.input.query;
     const active = estado === undefined ? null : estado === "true";
@@ -105,6 +114,7 @@ function investmentsRoutes(auth, repo) {
       throw new HttpError(403, "FORBIDDEN", "Tu perfil solo puede enviar solicitudes de revisión");
     }
     validateProposal(req.input.body);
+    if (req.input.body.tipo === "modificacion") await validateClassification(req.input.body.campos);
     send(res,{id:Number(await repo.createRequest(req.sessionId,idempotencyKey(req),req.input.body))},201);
   });
   router.patch("/solicitudes/:id/resolucion",identify,reviewer,privateResponse,validate({params:contracts.officialId,body:contracts.review}),async (req,res) => {
@@ -133,6 +143,7 @@ function investmentsRoutes(auth, repo) {
         fields(item, newFundingResource, `Datos del recurso asociado ${index + 1}`);
         validateFinancialYear(item, "recursos", proyecto.anio, `recurso-fecha-${index}`);
       });
+      await validateClassification(proyecto);
       send(res, await repo.saveFunding(req.sessionId, idempotencyKey(req), null, { proyecto, nuevos }, existentes, []), 201);
     });
   router.post("/proyectos/:id/financiamiento", identify,
@@ -151,6 +162,7 @@ function investmentsRoutes(auth, repo) {
       async (req,res) => {
         validateFinancialYear(req.input.body, kind);
         validateDateOrder(req.input.body);
+        await validateClassification(req.input.body);
         send(res,await repo.create(req.sessionId, idempotencyKey(req), kind, req.input.body),201);
       });
   }

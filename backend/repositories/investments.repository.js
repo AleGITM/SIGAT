@@ -70,6 +70,8 @@ function createInvestmentsRepository(pool) {
   };
   const call = async (sql, args) => (await query(sql, args))[0].data;
   return {
+    hasSubarea: (area, subarea) => call(
+      "SELECT EXISTS (SELECT FROM sigat_api.subareas WHERE area_id=$1 AND id=$2) AS data", [area, subarea]),
     readAreas: (active) => call(`SELECT (${areaCatalog} WHERE $1::boolean IS NULL OR a.activa=$1) AS data`, [active]),
     readPublicInvestment: (kind, id) => call(kind === "recursos"
       ? "SELECT (SELECT to_jsonb(r) FROM sigat_api.recursos r WHERE r.id=$1 AND r.estado='Activo') AS data"
