@@ -24,12 +24,34 @@ async function expect(request, path, options, status, code) {
   return body;
 }
 
+const pool = {
+  async query(sql) {
+    if (sql.includes("sigat_api.subareas")) return { rows: [{ data: true }] };
+    if (sql.includes("sigat_api.alta_inversion")) return { rows: [{ data: { ...record, id: 1 } }] };
+    if (sql.includes("FROM filtradas")) return { rows: [{ data: [] }] };
+    if (sql.includes("leer_solicitudes_inversion") || sql.includes("listar_usuarios")) return { rows: [] };
+    throw new Error("Consulta inesperada");
+  },
+};
+
+test("las rutas retiradas devuelven 404 y no ocultan operaciones de negocio", async (t) => {
+  const request = await serve(t, createApp({ config, pool }));
+  for (const path of ["/municipalidades/06301/registros", "/usuarios/1", "/areas/1/subareas",
+    "/recursos", "/proyectos", "/recursos/1", "/proyectos/1", "/zonas/referencia", "/cancelaciones"]) {
+    await expect(request, "/api" + path, {}, 404, "NOT_FOUND");
+  }
+  for (const [method, path] of [["PUT", "/recursos/1"], ["PUT", "/proyectos/1"],
+    ["PATCH", "/areas/1/subareas/infra-equipamiento"], ["POST", "/recursos/1/cancelaciones"], ["PATCH", "/cancelaciones/1"]]) {
+    await expect(request, "/api" + path, json(method, {}), 404, "NOT_FOUND");
+  }
+});
+
 test("contratos públicos validan CUT, filtros y GeoJSON", async (t) => {
   const request = await serve(t, createApp({ config }));
-  await expect(request, "/api/municipalidades/06301/registros", {}, 501, "NOT_IMPLEMENTED");
+  const business = await serve(t, createApp({ config, pool }));
   await expect(request, "/api/municipalidades/6301", {}, 400, "VALIDATION_ERROR");
-  await expect(request, "/api/recursos/abc", {}, 400, "VALIDATION_ERROR");
-  await expect(request, "/api/recursos?comuna=06301&comuna=06101", {}, 400, "VALIDATION_ERROR");
+  await expect(business, "/api/inversiones/recursos/abc", {}, 400, "VALIDATION_ERROR");
+  await expect(business, "/api/dashboard?comuna=06301&comuna=06101", {}, 400, "VALIDATION_ERROR");
   const path = "/api/dashboard/analisis-territorial";
   await expect(request, path, json("POST", { geometry: { type: "Polygon", coordinates: [[null, null, null, null]] } }), 400, "VALIDATION_ERROR");
   const geometry = { type: "Polygon", coordinates: [[[-71, -34], [-71.1, -34], [-71.1, -34.1], [-71, -34]]] };
@@ -51,11 +73,7 @@ test("bcrypt, identidad JWT, rol vigente y alcance municipal", async (t) => {
     async findByEmail(email) { return email === user.email ? user : null; },
     async findById(id) { return id === "7" ? user : null; },
   };
-  const records = { async findScope(kind, id) {
-    assert.equal(kind, "recursos");
-    return { comunaId: id === "1" ? "06301" : "06101" };
-  } };
-  const request = await serve(t, createApp({ config, users, records }));
+  const request = await serve(t, createApp({ config, users, pool }));
   const login = { email: " U@EXAMPLE.ORG ", password };
   await expect(request, "/api/auth/login", json("POST", { ...login, role: "administrador" }), 400, "VALIDATION_ERROR");
   await expect(request, "/api/auth/login", json("POST", { ...login, password: "incorrecta" }), 401, "INVALID_CREDENTIALS");
@@ -71,29 +89,27 @@ test("bcrypt, identidad JWT, rol vigente y alcance municipal", async (t) => {
   assert.equal(jwt.decode(token).role, undefined);
   const bearer = { headers: { Authorization: `Bearer ${token}` } };
 
-  await expect(request, "/api/reportes", {}, 501);
-  await expect(request, "/api/cancelaciones", {}, 401, "AUTH_REQUIRED");
-  await expect(request, "/api/cancelaciones", { headers: { Authorization: "Bearer a.b.c" } }, 401, "INVALID_TOKEN");
+  await expect(request, "/api/reportes", {}, 200);
+  await expect(request, "/api/solicitudes", {}, 401, "AUTH_REQUIRED");
+  await expect(request, "/api/solicitudes", { headers: { Authorization: "Bearer a.b.c" } }, 401, "INVALID_TOKEN");
   const expired = jwt.sign({}, config.jwtSecret, { issuer: "sigat-api", audience: "sigat", subject: "7", expiresIn: -1 });
-  await expect(request, "/api/cancelaciones", { headers: { Authorization: `Bearer ${expired}` } }, 401, "INVALID_TOKEN");
-  await expect(request, "/api/reportes", bearer, 501);
+  await expect(request, "/api/solicitudes", { headers: { Authorization: `Bearer ${expired}` } }, 401, "INVALID_TOKEN");
+  await expect(request, "/api/reportes", bearer, 200);
   await expect(request, "/api/usuarios", bearer, 403);
-  await expect(request, "/api/cancelaciones", bearer, 501);
-  await expect(request, "/api/cancelaciones?comuna=06101", bearer, 403);
+  await expect(request, "/api/solicitudes", bearer, 200);
   await expect(request, "/api/recursos", json("POST", { ...record, monto_asignado: 1.25 }, token), 400);
   await expect(request, "/api/recursos", json("POST", { ...record, ubicacion: { verificada: true } }, token), 400);
-  await expect(request, "/api/recursos", json("POST", record, token), 501);
+  const create = json("POST", record, token);
+  await expect(request, "/api/recursos", create, 400, "INVALID_OPERATION_KEY");
+  create.headers["Idempotency-Key"] = "40000000-0000-4000-8000-000000000001";
+  await expect(request, "/api/recursos", create, 201);
   await expect(request, "/api/recursos", json("POST", { ...record, comunaId: "06101" }, token), 403);
-  await expect(request, "/api/recursos/1", json("PUT", { ...record, comunaId: "06101" }, token), 403);
-  await expect(request, "/api/recursos/2", json("PUT", record, token), 403);
-  await expect(request, "/api/recursos/1", json("PUT", record, token), 501);
-  await expect(request, "/api/recursos/2/cancelaciones", json("POST", { justificacion: "Duplicado" }, token), 403);
   const review = json("PATCH", { aprobada: true, resolucion: "Duplicado confirmado" }, token);
-  await expect(request, "/api/cancelaciones/1", review, 403);
+  await expect(request, "/api/solicitudes/1/resolucion", review, 403);
   user = { ...user, role: "consultor" };
   await expect(request, "/api/recursos", json("POST", record, token), 403);
   user = { ...user, role: "administrador" };
-  await expect(request, "/api/cancelaciones/1", review, 501);
+  await expect(request, "/api/usuarios", bearer, 200);
   user = { ...user, estado: "Inactiva" };
   await expect(request, "/api/auth/session", bearer, 401);
 });

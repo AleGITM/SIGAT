@@ -1,7 +1,7 @@
 const express = require("express");
 const { HttpError, send } = require("../middleware/http");
 const { validate } = require("../validators/request");
-const { communeParams, municipalityQuery, municipalityRecordsQuery } = require("../validators/contracts");
+const { communeParams, municipalityQuery } = require("../validators/contracts");
 const { createMunicipalitiesRepository } = require("../repositories/municipalities.repository");
 
 const connectionErrors = new Set([
@@ -33,10 +33,6 @@ function municipalitiesRoutes(pool) {
     const municipality = await read(() => municipalities.findByCut(req.input.params.comunaId));
     if (!municipality) throw new HttpError(404, "MUNICIPALITY_NOT_FOUND", "Municipalidad no encontrada");
     send(res, municipality);
-  });
-
-  router.get("/:comunaId/registros", validate({ params: communeParams, query: municipalityRecordsQuery }), () => {
-    throw new HttpError(501, "NOT_IMPLEMENTED", "Operación de municipalidades pendiente de implementación");
   });
 
   return router;

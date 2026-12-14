@@ -11,11 +11,10 @@ const { createInvestmentsRepository } = require("./repositories/investments.repo
 const { investmentsRoutes } = require("./routes/investments.routes");
 const { polygonsRoutes } = require("./routes/polygons.routes");
 const { createPolygonsRepository } = require("./repositories/polygons.repository");
-const defaultRecords = require("./repositories/records.repository");
 const healthRoutes = require("./routes/health.routes");
 const { HttpError, notFound, handleError } = require("./middleware/http");
 
-function createApp({ config, pool, authPool, geoPool = pool, geoCancellationPool, users = createUsersRepository(pool, authPool), records = defaultRecords }) {
+function createApp({ config, pool, authPool, geoPool = pool, geoCancellationPool, users = createUsersRepository(pool, authPool) }) {
   const app = express();
   app.disable("x-powered-by");
   app.use(cors({
@@ -33,7 +32,7 @@ function createApp({ config, pool, authPool, geoPool = pool, geoCancellationPool
   if (typeof pool?.query === "function") app.use("/api", investmentsRoutes(auth, createInvestmentsRepository(pool)));
   if (typeof pool?.query === "function") app.use("/api", polygonsRoutes(auth, createPolygonsRepository(pool)));
   app.use("/api", accountRequestsRoutes(auth, users));
-  app.use("/api", businessRoutes({ auth, records }));
+  app.use("/api", businessRoutes({ auth }));
   app.use(notFound);
   app.use(handleError);
   return app;
