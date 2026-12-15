@@ -47,7 +47,7 @@ La suite inicia sus propias instancias temporales de PostgreSQL, Express y Vite,
 
 ## Carga por página
 
-React carga de forma diferida el panel de indicadores, los mapas, los recursos, las zonas, los reportes y las páginas de gestión. Los permisos se comprueban antes de cargar una página protegida. Chart.js se distribuye con las páginas de indicadores y reportes. Leaflet y las herramientas de dibujo se descargan con los mapas que las requieren. El inicio de sesión temporal está disponible desde la carga inicial.
+React carga de forma diferida el panel de indicadores, los mapas, los recursos, las zonas, los reportes y las páginas de gestión. Los permisos se comprueban antes de cargar una página protegida. Chart.js se distribuye con las páginas de indicadores y reportes. Leaflet y las herramientas de dibujo se descargan con los mapas que las requieren. El formulario de inicio de sesión está disponible desde la carga inicial.
 
 La navegación permanece disponible mientras se carga una página. Un fallo de descarga permite recargar la página o abrir otra sección. El catálogo y la ficha municipal muestran sus propios estados de carga y error. El catálogo puede reintentarse desde una ficha abierta. Las peticiones anteriores de ficha se cancelan al cambiar de municipalidad.
 
