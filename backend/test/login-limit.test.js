@@ -58,3 +58,21 @@ test("la API responde 429 antes de consultar la identidad cuando agota el cupo",
   }
   assert.equal(identityReads, 10);
 });
+
+test("los inicios de sesión exitosos no consumen el cupo y los fallidos sí", () => {
+  const limit = createLoginLimit({ byAccount: 2, byAddress: 3 });
+  function finished(email, ip, statusCode) {
+    let finish;
+    let error;
+    const res = { statusCode, set() {}, once: (event, listener) => { if (event === "finish") finish = listener; } };
+    limit({ ip, input: { body: { email } } }, res, (result) => { error = result; });
+    if (!error) finish();
+    return error;
+  }
+  for (let i = 0; i < 10; i++) assert.equal(finished("cuenta@example.test", "a", 200), undefined);
+  assert.equal(finished("cuenta@example.test", "a", 401), undefined);
+  assert.equal(finished("cuenta@example.test", "a", 401), undefined);
+  assert.equal(finished("cuenta@example.test", "a", 401).code, "LOGIN_LIMIT");
+  assert.equal(finished("otra@example.test", "a", 401), undefined);
+  assert.equal(finished("tercera@example.test", "a", 200).code, "LOGIN_LIMIT");
+});

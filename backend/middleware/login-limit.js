@@ -30,6 +30,13 @@ function createLoginLimit({ now = Date.now, windowMs = 15 * 60 * 1000, byAccount
       return next(new HttpError(429, code, message));
     }
     for (const { key, entry } of counters) attempts.set(key, { ...entry, count: entry.count + 1 });
+    res.once?.("finish", () => {
+      if (res.statusCode >= 400) return;
+      for (const { key, entry } of counters) {
+        const current = attempts.get(key);
+        if (current?.until === entry.until && current.count > 0) attempts.set(key, { ...current, count: current.count - 1 });
+      }
+    });
     next();
   };
 }
