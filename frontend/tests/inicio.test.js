@@ -4,7 +4,7 @@ import test from "node:test";
 import photos from "../src/data/inicio.json" with { type: "json" };
 
 test("Inicio alterna las tres provincias, incluso al reiniciar, con archivos locales y créditos", async () => {
-  assert.ok(photos.length <= 12 && photos.some(({ place }) => place === "Sewell"));
+  assert.ok(photos.length >= 18 && photos.some(({ place }) => place === "Sewell"));
   assert.equal(new Set(photos.map(({ src }) => src)).size, photos.length);
   for (const name of ["Cachapoal", "Colchagua", "Cardenal Caro"]) {
     assert.equal(photos.filter(({ province }) => province === name).length, photos.length / 3);

@@ -33,6 +33,39 @@
     "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
   },
   {
+    "place": "Azudas de Larmahue",
+    "province": "Cachapoal",
+    "src": "/inicio/larmahue.webp",
+    "alt": "Ruedas de madera sobre un canal de riego entre árboles de Pichidegua",
+    "position": 54,
+    "author": "Jonathan JimenezRifo",
+    "source": "https://commons.wikimedia.org/wiki/File:Azudas_de_Larmahue_8.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "place": "Caleta de Bucalemu",
+    "province": "Cardenal Caro",
+    "src": "/inicio/bucalemu.webp",
+    "alt": "Botes de pesca en la arena frente a las casas de la caleta",
+    "position": 34,
+    "author": "alexander morales",
+    "source": "https://commons.wikimedia.org/wiki/File:Bucalemu,_Paredones,_VI_Regi%C3%B3n,_Chile_-_panoramio.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "place": "Río Las Damas",
+    "province": "Colchagua",
+    "src": "/inicio/rio-las-damas.webp",
+    "alt": "Cauce del río entre laderas rocosas y cumbres nevadas de la cordillera",
+    "position": 31,
+    "author": "Roberto Araya Barckhahn",
+    "source": "https://commons.wikimedia.org/wiki/File:R%C3%ADo_Las_Damas_(Tinguiririca).JPG",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
     "place": "Rancagua",
     "province": "Cachapoal",
     "src": "/inicio/rancagua.webp",
@@ -95,6 +128,39 @@
     "position": 53,
     "author": "RL GNZLZ from Chile",
     "source": "https://commons.wikimedia.org/wiki/File:Lolol_casona_(41327289434).jpg",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  {
+    "place": "Parque La Puntilla",
+    "province": "Cachapoal",
+    "src": "/inicio/la-puntilla.webp",
+    "alt": "Sendero entre árboles junto al agua en San Vicente de Tagua Tagua",
+    "position": 48,
+    "author": "Benjaminpvera",
+    "source": "https://commons.wikimedia.org/wiki/File:Parque_comunal_La_Puntilla_(San_Vicente_de_Tagua_Tagua)_11.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "place": "Parque Agustín Ross",
+    "province": "Cardenal Caro",
+    "src": "/inicio/parque-ross.webp",
+    "alt": "Palmeras a ambos lados de la entrada al parque en Pichilemu",
+    "position": 62,
+    "author": "Tommy Boy",
+    "source": "https://commons.wikimedia.org/wiki/File:Parque_Pichilemu.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "place": "Pumanque",
+    "province": "Colchagua",
+    "src": "/inicio/pumanque.webp",
+    "alt": "Siluetas de árboles y cerros bajo un cielo dorado",
+    "position": 67,
+    "author": "Gabriel Urrutia Galaz",
+    "source": "https://commons.wikimedia.org/wiki/File:Pumanque_(8041957755).jpg",
     "license": "CC BY-SA 2.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/"
   },

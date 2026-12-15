@@ -235,7 +235,7 @@ test("Atrás y Adelante conservan el encuadre ajustado después de elegir comuna
   await assertMapPosition(browser, position);
 });
 
-test("Inicio precarga sus vecinas, mantiene la foto durante la espera y respeta la pausa", { timeout: 35000 }, async (t) => {
+test("Inicio solo avanza manualmente, precarga sus vecinas y conserva la foto durante la espera", { timeout: 35000 }, async (t) => {
   const browser = await openChrome(t);
   const read = browser.evaluate;
   const photo = () => read('document.querySelector(".home-current img")?.getAttribute("src")');
@@ -245,7 +245,7 @@ test("Inicio precarga sus vecinas, mantiene la foto durante la espera y respeta 
   await navigate(browser, "/");
   await browser.waitForText("Bienvenido a SIGAT");
   const { requestId } = await browser.take(pending);
-  await read('document.querySelector(".home-pause").click()');
+  assert.equal(await read('document.querySelectorAll(".home-panorama button").length'), 2);
   assert.equal(await read('document.querySelectorAll(".home-slide img").length'), 3);
   const height = await read('document.querySelector(".home-panorama").offsetHeight');
   await next();
@@ -260,13 +260,27 @@ test("Inicio precarga sus vecinas, mantiene la foto durante la espera y respeta 
   await read('document.querySelector(".home-previous").click()');
   await waitFor(async () => await photo() === "/inicio/san-fernando.webp", "No se conservó el destino circular");
   assert.equal(await read('document.querySelector(".home-panorama").offsetHeight'), height);
-  assert.equal(await read('document.querySelector(".home-pause").ariaLabel'), "Reproducir fotografías");
+  await pause(5100);
+  assert.equal(await photo(), "/inicio/san-fernando.webp", "No debe avanzar automáticamente");
+  assert.equal(await read('document.querySelector(".home-panorama").getAnimations({ subtree: true }).length'), 0);
   await browser.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-  await next();
+  await read('document.querySelector(".home-next").focus()');
+  await browser.send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight" });
+  await browser.send("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight" });
   await waitFor(async () => await photo() === "/inicio/sewell.webp", "No se pudo avanzar con movimiento reducido");
   assert.ok(await read('document.documentElement.scrollWidth <= innerWidth'));
   assert.equal(await read('document.querySelector(".home-panorama").getAnimations({ subtree: true }).length'), 0);
+  await read('document.querySelector(".home-photo-info").focus()');
+  await browser.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", text: "\r", windowsVirtualKeyCode: 13 });
+  await browser.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await waitFor(() => read('Boolean(document.querySelector("dialog[open] .home-credits"))'), "Faltan las atribuciones");
+  assert.equal(await read('document.querySelectorAll(".home-credits li").length'), 18);
+  assert.equal(await read('document.querySelectorAll(".home-credits li a").length'), 36);
+  await browser.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await browser.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await waitFor(() => read('document.activeElement.matches(".home-photo-info")'), "No se recuperó el foco");
+  assert.equal(await photo(), "/inicio/sewell.webp");
   assert.deepEqual(browser.exceptions, []);
 });
 

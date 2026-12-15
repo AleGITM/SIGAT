@@ -79,8 +79,13 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
       const menu = await render("/", user);
       assert.ok(menu.indexOf(">Inicio</span>") >= 0 && menu.indexOf(">Inicio</span>") < menu.indexOf(">Dashboard</span>"));
       assert.ok(menu.includes('href="/dashboard"'));
-      assert.ok(menu.includes("Sistema de Gestión y Análisis Territorial de la Región de O’Higgins."));
-      assert.ok(menu.includes('aria-label="Accesos directos"'));
+      assert.ok(menu.includes("Bienvenido a SIGAT"));
+      assert.ok(menu.includes("Herramienta de gestión y análisis territorial de la Región de O’Higgins."));
+      assert.ok(menu.includes("Consulta, visualiza y analiza recursos y proyectos de inversión municipal."));
+      assert.ok(!menu.includes('aria-label="Accesos directos"'));
+      assert.doesNotMatch(menu, /home-numbers|home-about|Créditos fotográficos|Inversión pública en la región|Cobertura territorial/);
+      assert.ok(menu.includes('aria-label="Autoría y licencias de las fotografías"'));
+      assert.ok(!menu.includes("home-pause"));
       assert.ok(menu.includes('src="/inicio/sewell.webp"'));
       assert.equal(menu.includes('href="/gestion/usuarios"'), role === ROLES.ADMIN);
       assert.ok(!menu.includes('href="/gestion/recursos"'));
