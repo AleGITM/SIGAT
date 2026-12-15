@@ -1,6 +1,6 @@
 # Base de datos de SIGAT
 
-PostgreSQL 18 y PostGIS 3.7 sustentan el modelo relacional y espacial de las 33 comunas de la Región de O'Higgins. El esquema `sigat` contiene 20 tablas operativas de territorio, fuentes, identidad, inversiones y auditoría. El esquema `sigat_api` expone vistas y funciones con privilegios explícitos. El historial de migraciones se conserva en `sigat_migraciones.historial`.
+PostgreSQL 18 y PostGIS 3.7 sustentan el modelo relacional y espacial de las 33 comunas de la Región de O'Higgins. El esquema `sigat` contiene 26 tablas operativas de territorio, fuentes, identidad, inversiones, solicitudes, polígonos personalizados y auditoría. El esquema `sigat_api` expone vistas y funciones con privilegios explícitos. El historial de migraciones se conserva en `sigat_migraciones.historial`.
 
 - [Modelo entidad-relación](docs/modelo-entidad-relacion.md), cardinalidades y códigos CUT.
 - [Diccionario de datos](docs/diccionario-de-datos.md), tipos, relaciones y restricciones.
