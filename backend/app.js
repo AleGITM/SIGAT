@@ -18,11 +18,22 @@ function createApp({ config, pool, authPool, geoPool = pool, geoCancellationPool
   const app = express();
   app.disable("x-powered-by");
   app.use(cors({
+    credentials: true,
     origin(origin, done) {
       if (!origin || config.origins.includes(origin)) return done(null, Boolean(origin));
       return done(new HttpError(403, "ORIGIN_NOT_ALLOWED", "Origen CORS no permitido"));
     },
   }));
+  // CORS omite las solicitudes sin Origin. Las escrituras con sesión web sí lo necesitan.
+  if (config.requireCookieOrigin) {
+    app.use("/api", (req, res, next) => {
+      const usesCookie = req.get("X-SIGAT-Session") === "cookie" || /(?:^|;\s*)sigat_session=/.test(req.get("Cookie") ?? "");
+      if (usesCookie && !["GET", "HEAD", "OPTIONS"].includes(req.method) && !req.get("Origin")) {
+        return next(new HttpError(403, "ORIGIN_NOT_ALLOWED", "Se requiere el origen de la aplicación"));
+      }
+      next();
+    });
+  }
   app.use(express.json({ limit: "256kb" }));
   app.use("/api", healthRoutes(pool));
   app.use("/api/municipalidades", municipalitiesRoutes(pool));
