@@ -7,6 +7,7 @@ import { InvestmentAreaFilters, AreaLabel } from "../components/areas/AreaIdenti
 import SpatialWorkspace from "../components/territory/SpatialWorkspace";
 import ChartPanel from "../components/charts/ChartPanel";
 import InvestmentChart, { ChartTypeSelect } from "../components/charts/InvestmentChart";
+import { annualReportChart, areaReportChart } from "../components/charts/reportCharts";
 import "../components/charts/InvestmentCharts.css";
 import ReportExports from "../components/workspace/ReportExports";
 import { ProvinceCommuneFilters, InvestmentTypeFilter } from "../components/territory/InvestmentFilters";
@@ -25,11 +26,6 @@ import "./Reportes.css";
 
 const defaults = { anio: String(firstInvestmentYear) };
 const percent = new Intl.NumberFormat("es-CL", { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
-const countSeries = [{ key: "recursos", label: "Recursos" }, { key: "proyectos", label: "Proyectos" }];
-const amountSeries = [
-  { key: "monto", label: "Asignación de recursos", sizeKey: "recursos" },
-  { key: "presupuesto", label: "Presupuesto de proyectos", sizeKey: "proyectos" },
-];
 const positiveMoney = (value) => value > 0 ? money.format(value) : null;
 
 function ReportTerritory({ route, districtData }) {
@@ -101,15 +97,8 @@ function ConventionalReports({ route, territory }) {
     areaSeries.push({ key: "anterior", label: `Asignación ${comparison}` });
   }
   const countAnnual = !hasAmounts || params.get("indicadorAnual") === "registros";
-  const annualModel = {
-    rows: annual.map((row) => ({ ...row, label: periodLabel(filters, row.anio) })),
-    series: countAnnual ? countSeries : amountSeries, breakdown: countAnnual ? countSeries : [],
-    unit: countAnnual ? "count" : "clp", temporal: true, x: { key: "anio", label: "Año", unit: "year" },
-  };
-  const areaModel = {
-    rows: byArea.map((row) => ({ ...row, label: row.nombre })),
-    series: areaSeries, unit: "clp",
-  };
+  const annualModel = annualReportChart(annual, filters, countAnnual);
+  const areaModel = areaReportChart(byArea, areaSeries, report.resources);
   const annualChart = params.get("graficoAnual") ?? "barras";
   const areaChart = params.get("graficoArea") ?? "barras";
   return <section className="sigat-workspace sigat-reports">
