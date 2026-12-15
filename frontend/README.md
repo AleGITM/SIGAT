@@ -65,8 +65,12 @@ Se informan las medianas de siete aperturas por ruta y compilación en Chrome si
 
 ## Alcance funcional
 
-- **Consulta integrada.** El catálogo y las fichas consultan la API REST. La búsqueda y el filtro de provincia se aplican a las 33 entradas cargadas. Los límites comunales y las fotografías se sirven desde archivos versionados. Sus fuentes y licencias se documentan en la [referencia territorial](src/data/territory/README.md).
-- **Sesión.** El navegador consulta la [API de autenticación](../backend/README.md#contratos-rest) en el mismo origen. El acceso rápido con cuentas locales es exclusivo del servidor de desarrollo.
+Todas las páginas consultan la API REST en el mismo origen. Las rutas y permisos se describen en los [contratos REST](../backend/README.md#contratos-rest).
+
+- **Consulta pública.** Inicio con el catálogo y las fichas de las 33 municipalidades, panel de indicadores, cartera de recursos y proyectos, distritos censales, mapa territorial y reportes con exportación a PDF y CSV. Los límites comunales y las fotografías se sirven desde archivos versionados. Sus fuentes y licencias se documentan en la [referencia territorial](src/data/territory/README.md).
+- **Análisis territorial.** El mapa permite dibujar polígonos con Leaflet-Geoman, analizarlos y compararlos, medir distancias y superficies y consultar inversiones próximas. Los usuarios con sesión pueden guardar sus polígonos.
+- **Gestión.** Según el perfil, registro y edición de recursos y proyectos con financiamiento, verificación de ubicaciones, bandeja de solicitudes, áreas de inversión, usuarios y solicitudes de cuenta y catálogo de distritos.
+- **Sesión.** El navegador usa la [API de autenticación](../backend/README.md#contratos-rest) con cookie `HttpOnly`. El acceso rápido con cuentas locales es exclusivo del servidor de desarrollo.
 
 ## Despliegue
 
