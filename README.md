@@ -73,8 +73,14 @@ Para producción, consultar la configuración de [Render y Supabase](backend/REA
 
 ## Estado funcional
 
-- **Integrado.** Listado y fichas de las 33 municipalidades en solo lectura. La API consulta PostgreSQL para el catálogo, los contactos, las sedes y los metadatos de las fotografías.
-- **Autenticación.** El frontend utiliza la API de sesión de Express y PostgreSQL. El acceso rápido a cuentas locales queda restringido al desarrollo. Consultar los [contratos REST](backend/README.md#contratos-rest).
+La versión pública se sirve en [sigat-4vr.pages.dev](https://sigat-4vr.pages.dev). El frontend se publica en Cloudflare Pages, la API en Render y la base de datos en Supabase.
+
+- **Consulta pública.** Listado y fichas de las 33 municipalidades, cartera de recursos y proyectos, panel de indicadores, reportes con exportación a PDF y CSV, distritos censales y mapa territorial.
+- **Análisis territorial.** Identificación de puntos, medición de superficies y distancias, inversiones próximas, análisis y comparación de polígonos con PostGIS.
+- **Gestión.** Altas de recursos y proyectos con financiamiento, verificación de ubicaciones, solicitudes de modificación, cancelación y revisión, catálogo de áreas, usuarios, solicitudes de cuenta y polígonos personalizados guardados por usuario.
+- **Autenticación.** Sesión con cookie `HttpOnly` emitida por Express y PostgreSQL, con perfiles administrador, funcionario municipal y consultor. El acceso rápido a cuentas locales queda restringido al desarrollo.
+
+Todas las operaciones consultan la API REST. El detalle de rutas y permisos se encuentra en los [contratos REST](backend/README.md#contratos-rest).
 
 ## Flujo de trabajo
 
