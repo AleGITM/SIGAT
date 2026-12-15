@@ -30,8 +30,6 @@ function createLoginLimit({ now = Date.now, windowMs = 15 * 60 * 1000, byAccount
       return next(new HttpError(429, code, message));
     }
     for (const { key, entry } of counters) attempts.set(key, { ...entry, count: entry.count + 1 });
-    // Solo los intentos fallidos consumen el cupo. Se cuentan al llegar para
-    // frenar intentos simultáneos, y un inicio de sesión exitoso devuelve el suyo.
     res.once?.("finish", () => {
       if (res.statusCode >= 400) return;
       for (const { key, entry } of counters) {
