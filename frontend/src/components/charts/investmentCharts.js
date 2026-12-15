@@ -45,7 +45,15 @@ export function effectiveChart(model, selected) {
   return { choices, mode: choices.some(({ id }) => id === selected) ? selected : choices[0]?.id };
 }
 
-const tick = (unit) => (value) => (unit === "clp" ? compactMoney : unit === "year" ? year : compactNumber).format(value);
+const millions = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 1, useGrouping: "always" });
+const clpTick = (value) => Math.abs(value) >= 1e6 ? `$${millions.format(value / 1e6)} M` : compactMoney.format(value);
+const wrapLabel = (text, width = 16) => String(text).split(" ").reduce((lines, word) => {
+  const last = lines.at(-1);
+  if (last && `${last} ${word}`.length <= width) lines[lines.length - 1] = `${last} ${word}`;
+  else lines.push(word);
+  return lines;
+}, []);
+const tick = (unit) => (value) => unit === "clp" ? clpTick(value) : (unit === "year" ? year : compactNumber).format(value);
 
 export function buildInvestmentChart(model, mode, reduced = false) {
   const { rows, series, breakdown = [], unit, x } = model;
@@ -87,10 +95,12 @@ export function buildInvestmentChart(model, mode, reduced = false) {
   });
   const valueScale = { beginAtZero: true, ticks: { precision: unit === "count" ? 0 : undefined, callback: tick(unit) }, grid: { color: grid } };
   const categoryScale = { grid: { display: false }, stacked };
+  const wrappedCategories = labels.length <= 10 ? { ...categoryScale, ticks: { maxRotation: 0, autoSkip: false,
+    callback(value) { return wrapLabel(this.getLabelForValue(value)); } } } : categoryScale;
   const scales = doughnut ? undefined : radar ? { r: valueScale } : points ? {
     x: { type: "linear", ticks: { callback: tick(x.unit), precision: x.unit === "clp" ? undefined : 0 }, title: { display: true, text: x.label } },
     y: { ...valueScale, title: { display: true, text: displayed.length === 1 ? displayed[0].label : unit === "clp" ? "Monto (CLP)" : "Cantidad de registros" } },
-  } : horizontal ? { x: valueScale, y: categoryScale } : { x: categoryScale, y: { ...valueScale, stacked } };
+  } : horizontal ? { x: valueScale, y: categoryScale } : { x: wrappedCategories, y: { ...valueScale, stacked } };
   return {
     type: definitions[mode][1],
     data: { labels, datasets },
