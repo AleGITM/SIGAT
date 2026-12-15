@@ -21,7 +21,7 @@ SIGAT_TMP=$(mktemp -d /tmp/sigat.XXXXXX)
 export PGHOST="$SIGAT_TMP/socket" PGPORT=55441
 mkdir "$PGHOST"
 initdb -D "$SIGAT_TMP/pgdata" --auth-local=peer --auth-host=scram-sha-256 --no-locale -E UTF8
-printf '%s\n' 'local sigat_integration sigat_app scram-sha-256' 'local all all peer' > "$SIGAT_TMP/pgdata/pg_hba.conf"
+printf '%s\n' 'local sigat_integration sigat_app scram-sha-256' 'local sigat_integration sigat_login scram-sha-256' 'local all all peer' > "$SIGAT_TMP/pgdata/pg_hba.conf"
 pg_ctl -D "$SIGAT_TMP/pgdata" -l "$SIGAT_TMP/postgresql.log" -o "-k $PGHOST -p $PGPORT -h ''" -w start
 
 createdb --template=template0 sigat_integration
@@ -31,9 +31,12 @@ psql -X -w -v ON_ERROR_STOP=1 -d sigat_integration -f database/scripts/bootstrap
 python3 database/scripts/migrar.py sigat_integration
 python3 database/scripts/migrar.py sigat_integration
 psql -X -d sigat_integration -c '\password sigat_app'
+psql -X -w -v ON_ERROR_STOP=1 -d sigat_integration -c \
+  'CREATE ROLE sigat_login LOGIN; GRANT sigat_auth TO sigat_login WITH INHERIT TRUE, SET FALSE;'
+psql -X -d sigat_integration -c '\password sigat_login'
 ```
 
-La consulta de identidad debe devolver `sigat_integration`, el puerto `55441`, el directorio indicado por `PGHOST` y `t` para la conexión por socket. La orden `\password` establece de forma interactiva la contraseña de `sigat_app`. El directorio del socket y la contraseña se utilizan en la [configuración de Express](../backend/README.md#configuración-y-ejecución). Conservar el valor de `SIGAT_TMP` para administrar el clúster desde otra terminal.
+La consulta de identidad debe devolver `sigat_integration`, el puerto `55441`, el directorio indicado por `PGHOST` y `t` para la conexión por socket. Las órdenes `\password` establecen de forma interactiva las contraseñas de `sigat_app` y de `sigat_login`, la cuenta separada de inicio de sesión que hereda `sigat_auth`. El directorio del socket y las contraseñas se utilizan en la [configuración de Express](../backend/README.md#configuración-y-ejecución). Conservar el valor de `SIGAT_TMP` para administrar el clúster desde otra terminal.
 
 ### Pruebas SQL en una base separada
 
@@ -63,6 +66,7 @@ La inicialización (`bootstrap.sql`) requiere un administrador de PostgreSQL y u
 | `sigat_migrator` | Rol sin inicio de sesión que permite asumir explícitamente `sigat_owner`, sin herencia automática. |
 | `sigat_app` | Rol de aplicación autenticado mediante SCRAM. Recibe `USAGE` en `sigat_api`, lectura de vistas autorizadas y ejecución de funciones concedidas expresamente. |
 | `sigat_auth` | Rol sin inicio de sesión reservado para las funciones de consulta de identidad y emisión de sesiones. |
+| Cuenta de inicio de sesión | Rol con inicio de sesión, `sigat_login` en el clúster local, miembro de `sigat_auth` con `INHERIT TRUE, SET FALSE`. Express la usa mediante `DB_AUTH_USER` y `DB_AUTH_PASSWORD`. |
 
 Para habilitar un operador existente, ejecutar como administrador el siguiente comando sobre la base aislada, con la conexión al clúster configurada:
 
@@ -72,7 +76,7 @@ psql -X -w -d sigat_integration -v operador=nombre_del_operador -f database/scri
 
 La habilitación concede `CONNECT` explícito sobre la base elegida y permite al operador asumir `sigat_owner` a través de `sigat_migrator`. El operador ejecuta las migraciones mediante su propia conexión libpq.
 
-La aplicación utiliza consultas parametrizadas. La contraseña de `sigat_app` y el secreto de Express se almacenan en `backend/.env`, excluido de Git. La contraseña del rol debe coincidir con `DB_PASSWORD` y se gestiona por un canal privado. Los cambios de configuración requieren reiniciar el proceso de Express que los haya cargado. La rotación de `JWT_SECRET` invalida los tokens emitidos con el secreto anterior.
+La aplicación utiliza consultas parametrizadas. Las contraseñas de `sigat_app` y de la cuenta de inicio de sesión y el secreto de Express se almacenan en `backend/.env`, excluido de Git. Las contraseñas deben coincidir con `DB_PASSWORD` y `DB_AUTH_PASSWORD` y se gestionan por un canal privado. Los cambios de configuración requieren reiniciar el proceso de Express que los haya cargado. La rotación de `JWT_SECRET` invalida los tokens emitidos con el secreto anterior.
 
 ### Migraciones, respaldo y recuperación
 
