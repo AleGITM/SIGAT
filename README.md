@@ -65,15 +65,16 @@ cd SIGAT
 
 ## Ejecución y verificación
 
-1. Preparar PostgreSQL y aplicar las migraciones V001–V009 según el [procedimiento de base de datos](database/README.md#instalar-y-verificar).
+1. Preparar PostgreSQL y aplicar las migraciones V001–V033 según el [procedimiento de base de datos](database/README.md#instalar-y-verificar).
 2. Configurar la conexión, iniciar Express y consultar las rutas de salud según la [guía del backend](backend/README.md#configuración-y-ejecución).
 3. Iniciar Vite y ejecutar las pruebas, el análisis estático y la compilación según la [guía del frontend](frontend/README.md#ejecutar-y-verificar). Las pruebas SQL se ejecutan en una base separada.
+
+Para producción, consultar la configuración de [Render y Supabase](backend/README.md#render-y-supabase) y del [proxy en Cloudflare Pages](frontend/README.md#despliegue).
 
 ## Estado funcional
 
 - **Integrado.** Listado y fichas de las 33 municipalidades en solo lectura. La API consulta PostgreSQL para el catálogo, los contactos, las sedes y los metadatos de las fotografías.
-- **Demostración.** El inicio de sesión y los permisos de interfaz son simulados. El panel de indicadores, los reportes, la gestión y los registros asociados a las fichas municipales utilizan datos de demostración. Los mapas regional y distrital utilizan cartografía versionada.
-- **Pendiente.** Autenticación y sesión persistentes, registros municipales y conexión de las operaciones de negocio restantes. El estado de cada ruta se indica en los [contratos REST](backend/README.md#contratos-rest).
+- **Autenticación.** El frontend utiliza la API de sesión de Express y PostgreSQL. El acceso rápido a cuentas locales queda restringido al desarrollo. Consultar los [contratos REST](backend/README.md#contratos-rest).
 
 ## Flujo de trabajo
 

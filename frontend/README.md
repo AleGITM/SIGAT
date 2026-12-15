@@ -64,9 +64,14 @@ Se informan las medianas de siete aperturas por ruta y compilación en Chrome si
 ## Alcance funcional
 
 - **Consulta integrada.** El catálogo y las fichas consultan la API REST. La búsqueda y el filtro de provincia se aplican a las 33 entradas cargadas. Los límites comunales y las fotografías se sirven desde archivos versionados. Sus fuentes y licencias se documentan en la [referencia territorial](src/data/territory/README.md).
-- **Demostración.** El inicio de sesión utiliza cuentas ficticias y permite comprobar los permisos de interfaz. Los recursos y proyectos de las fichas municipales, el panel de indicadores, los reportes y la gestión operan con datos de demostración. La ficha identifica estos registros de forma explícita.
-- **Pendiente.** La autenticación persistente y los demás servicios de negocio figuran en los [contratos REST](../backend/README.md#contratos-rest).
+- **Sesión.** El navegador consulta la [API de autenticación](../backend/README.md#contratos-rest) en el mismo origen. El acceso rápido con cuentas locales es exclusivo del servidor de desarrollo.
 
 ## Despliegue
+
+En [Cloudflare Pages](https://developers.cloudflare.com/pages/functions/get-started/), conectar el repositorio con raíz `frontend`, Node 24, comando `npm run build` y salida `dist`. Pages procesa `functions/api/[[path]].js` desde la raíz del proyecto. Subir únicamente los archivos estáticos de `dist` dejaría la aplicación sin proxy.
+
+Configurar [la variable de ejecución](https://developers.cloudflare.com/pages/functions/bindings/) `BACKEND_URL` con el origen HTTPS de [Render](../backend/README.md#render-y-supabase), por ejemplo `https://sigat-api.example.com`, sin ruta `/api`, parámetros ni credenciales. Configurar por separado cada entorno autorizado. Evitar el prefijo `VITE_` y mantener los secretos de la API y `SIGAT_LOCAL_ACCOUNTS_FILE` fuera de Pages. El proxy local de Vite sigue apuntando a `127.0.0.1:3000`.
+
+Verificar desde el dominio público que `/api/health` y `/api/health/db` responden con JSON y estado `OK`. Comprobar el inicio de sesión, la recuperación tras recargar y el cierre. La cookie debe pertenecer al dominio público y el token debe quedar fuera del JSON de inicio de sesión del navegador.
 
 La compilación se genera en `dist/` y se puede comprobar con la vista previa de Vite. En un despliegue estático, el servidor debe reenviar `/api` a Express y servir `index.html` para las rutas de React sin archivo asociado. El archivo `zonas-preview.html` conserva la compatibilidad con los enlaces anteriores a las fichas distritales.

@@ -8,11 +8,11 @@ API REST de SIGAT implementada en Node.js y Express. Expone las consultas de sal
 - `app.js` configura Express, CORS, el procesamiento de JSON y el tratamiento centralizado de errores. La aplicación puede recibir repositorios de prueba.
 - `routes/` declara las rutas y los controles de acceso. `controllers/` adapta las respuestas de autenticación y salud a HTTP.
 - `services/` contiene la lógica de autenticación. `middleware/` y `validators/` comprueban identidad, permisos, alcance municipal y formato de las solicitudes.
-- `repositories/` concentra el acceso a datos. Salud ejecuta una consulta de disponibilidad y el catálogo consulta la vista `sigat_api.municipalidades`. Los repositorios de usuarios y alcance de inversiones aún están pendientes de conexión.
+- `repositories/` concentra el acceso a datos. Salud ejecuta una consulta de disponibilidad y el catálogo consulta la vista `sigat_api.municipalidades`. La autenticación utiliza una conexión de identidad separada de las consultas de la aplicación.
 
 ## Configuración y ejecución
 
-Se requieren Node.js 24 LTS y npm. Preparar PostgreSQL según la [guía de base de datos](../database/README.md#clúster-de-integración-desde-cero), aplicar V001–V009 en `sigat_integration` y establecer la contraseña de `sigat_app`.
+Se requieren Node.js 24 LTS y npm. Preparar PostgreSQL según la [guía de base de datos](../database/README.md#clúster-de-integración-desde-cero), aplicar V001–V033 en `sigat_integration` y establecer la contraseña de `sigat_app`.
 
 Ejecutar desde `backend/`. Crear `.env` con el segundo comando únicamente si el archivo aún no existe. Editar el archivo actual en caso contrario.
 
@@ -29,6 +29,9 @@ Completar o ajustar `.env` según la siguiente configuración. Las variables ya 
 | `CORS_ORIGINS` | Lista separada por comas de orígenes HTTP(S) exactos. El ejemplo incluye los orígenes locales del frontend en el puerto 5173. |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` | Para el clúster aislado, indicar la ruta absoluta del directorio del socket en `DB_HOST` y conservar `55441`, `sigat_integration` y `sigat_app`. |
 | `DB_PASSWORD` | Contraseña privada del rol `sigat_app` establecida en PostgreSQL. |
+| `DB_AUTH_USER`, `DB_AUTH_PASSWORD` | Cuenta de conexión separada que hereda `sigat_auth`. Ambas variables son necesarias para iniciar sesión. |
+| `DB_SSL` | `true` activa TLS con verificación de certificado y nombre en todas las conexiones de PostgreSQL. `false` permite el socket local. Si se omite, se activa en producción y se desactiva en desarrollo. |
+| `DB_SSL_CA` | Opcional con TLS activo. Certificado de la autoridad en PEM, con saltos reales o escritos como `\n`. Si se omite se usan las autoridades de confianza de Node. |
 | `DB_CONNECT_TIMEOUT_MS`, `DB_QUERY_TIMEOUT_MS` | Límites de espera de conexión y consulta. El ejemplo establece 3000 y 5000 ms. |
 | `JWT_SECRET`, `JWT_TTL_SECONDS` | Secreto de al menos 32 bytes y vigencia del token entre 60 y 86400 segundos. El ejemplo establece 3600 segundos. El secreto se puede generar con `openssl rand -hex 32`. |
 
@@ -38,6 +41,16 @@ El archivo `.env` se mantiene fuera del control de versiones. Para iniciar el se
 curl --fail http://127.0.0.1:3000/api/health/db
 curl --fail http://127.0.0.1:3000/api/municipalidades
 ```
+
+## Render y Supabase
+
+1. En un proyecto dedicado de Supabase, verificar los roles de SIGAT, las 33 migraciones y PostGIS en el esquema `public`. Revisar los privilegios antes de ejecutar [bootstrap.sql](../database/scripts/bootstrap.sql), que revoca permisos en la base y el esquema público. El arranque de Express no instala la base ni ejecuta migraciones.
+2. Crear un [servicio web en Render](https://render.com/docs/web-services) con raíz `backend`, Node 24, compilación `npm ci`, inicio `npm start` y comprobación de salud `/api/health`. Definir `HOST=0.0.0.0`, `NODE_ENV=production` y dejar que Render asigne `PORT`.
+3. Usar los datos de [conexión de Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres) para `DB_HOST` (nombre DNS), `DB_PORT` y `DB_NAME`. Preferir conexión directa o el pooler en modo sesión si se requiere IPv4. Usar el formato de usuario del endpoint elegido para los dos roles. El análisis territorial y su cancelación requieren conservar la sesión de PostgreSQL.
+4. Establecer `DB_SSL=true`. Si la cadena de confianza lo requiere, copiar el [certificado CA de Supabase](https://supabase.com/docs/guides/platform/ssl-enforcement) en `DB_SSL_CA`. Ante fallos, verificar el host y la CA. Mantener activa la [verificación TLS de pg](https://node-postgres.com/features/ssl).
+5. Configurar las dos cuentas, sus contraseñas y un `JWT_SECRET` exclusivo de producción en Render. Usar `CORS_ORIGINS=https://sigat.example.com` sustituyendo el ejemplo por el origen público de [Pages](../frontend/README.md#despliegue). Para varios dominios autorizados, separarlos por comas, sin rutas, barras finales ni comodines.
+
+En producción se exige un origen HTTPS autorizado para las escrituras con `sigat_session` o `X-SIGAT-Session: cookie`. Las lecturas pueden llegar sin `Origin`. La cookie se emite y se elimina con `HttpOnly`, `Secure`, `SameSite=Strict` y `Path=/api`, sin atributo `Domain`. El límite de inicio de sesión por IP usa la dirección que recibe Express. Verificar en Render si varios clientes comparten el mismo límite antes de habilitar tráfico público.
 
 ## Pruebas
 
@@ -56,7 +69,7 @@ Todas las rutas tienen el prefijo `/api`. Los éxitos de negocio contienen `stat
 | Módulo | Método y ruta | Acceso, datos y estado |
 |---|---|---|
 | Salud | `GET /health`, `GET /health/db` | Rutas públicas operativas. La comprobación de base de datos ejecuta `SELECT 1` y devuelve `503` si falla. |
-| Autenticación | `POST /auth/login`, `GET /auth/session`, `POST /auth/logout` | El inicio de sesión recibe `email` y `password` y devuelve `token`, `tokenType`, `expiresIn` y `user` con el repositorio de prueba. La sesión devuelve `id`, `name`, `email`, `role`, `comunaId` y `comunaNombre`. La sesión y el cierre requieren un token Bearer. La persistencia de usuarios y la revocación siguen pendientes. Eliminar un token del cliente no lo revoca. |
+| Autenticación | `POST /auth/login`, `GET /auth/session`, `POST /auth/logout` | El inicio recibe `email` y `password`. Con `X-SIGAT-Session: cookie` el token se entrega solo en la cookie. La API también admite Bearer. El cierre revoca la sesión y elimina la cookie. |
 | Usuarios | `GET /usuarios` | Listado para administración con filtros `buscar` y `rol`. |
 | Municipalidades | `GET /municipalidades`, `GET /municipalidades/:comunaId` | Catálogo y ficha públicos. Las inversiones por comuna se obtienen de la cartera pública. |
 | Cartera | `GET /inversiones`, `GET /inversiones/:kind/:id` | Cartera y detalle vigente de `recursos` o `proyectos`. La cartera incluye vínculos, áreas y zonas de referencia. |
@@ -87,7 +100,7 @@ En las consultas territoriales, omitir `zona` incluye todas las inversiones. Un 
 
 Express limita los cuerpos JSON a 256 kB, deshabilita la cabecera `X-Powered-By` y controla el acceso entre orígenes mediante la lista CORS. El repositorio municipal utiliza consultas parametrizadas. El acceso a PostgreSQL se realiza con el rol de aplicación. [Roles y privilegios de base de datos](../database/README.md#roles-y-privilegios)
 
-El servicio de autenticación valida la contraseña con bcrypt y el JWT HS256 mediante firma, emisor, audiencia y expiración. Los JWT actuales identifican al usuario mediante el campo `sub`. El middleware consulta la identidad vigente y aplica permisos y alcance municipal en las rutas protegidas. La identidad indicada por el cliente no concede permisos. Esta lógica se verifica con un repositorio de prueba. Para habilitarla con PostgreSQL se debe conectar el repositorio de identidad y adaptar el servicio al contrato de sesiones de la base, incluida la revocación individual.
+El servicio de autenticación valida la contraseña con bcrypt y el JWT HS256 mediante firma, emisor, audiencia y expiración. Los JWT actuales identifican al usuario mediante el campo `sub`. El middleware consulta la identidad vigente y aplica permisos y alcance municipal en las rutas protegidas. La identidad indicada por el cliente no concede permisos. El repositorio de identidad crea la sesión con la cuenta de autenticación. La consulta de identidad vigente y la revocación individual utilizan la cuenta de aplicación.
 
 La conexión de las operaciones de negocio debe validar la existencia de la comuna y de la zona y la pertenencia de la subárea. Las ocho áreas conservan sus nombres y colores y las asignaciones históricas a catálogos inactivos se preservan. Las escrituras deben comprobar el ámbito municipal en la transacción.
 
