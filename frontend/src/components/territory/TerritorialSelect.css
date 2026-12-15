@@ -36,7 +36,7 @@
   }
   .territorial-select-popover li { min-height: 44px; }
 }
-.ws-filters > .territorial-select, .ws-advanced-fields > .territorial-select { flex: 1 1 145px; }
+.ws-filters > .territorial-select, .ws-advanced-fields > .territorial-select { flex: 1 1 180px; }
 .dashboard-filters > .territorial-select { flex-basis: 190px; }
 .zt-search-panel > .territorial-select { flex: 1 1 160px; }
 .territorial-select input[type="hidden"] { display: none; }
