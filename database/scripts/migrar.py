@@ -2,6 +2,7 @@
 """Aplica migraciones SQL con psql, bloqueo por base y comprobación de integridad."""
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -101,7 +102,9 @@ def main():
     script = build_script(load_migrations())
     return subprocess.run(
         ["psql", "-X", "-w", "--dbname", args.base, "--file", "-"],
-        cwd=DATABASE, input=script, text=True, check=False,
+        # La entrada binaria evita la codificación y traducción de saltos de línea del sistema.
+        cwd=DATABASE, input=script.encode("utf-8"), check=False,
+        env={**os.environ, "PGCLIENTENCODING": "UTF8"},
     ).returncode
 
 
