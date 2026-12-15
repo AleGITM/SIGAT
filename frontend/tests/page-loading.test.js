@@ -9,6 +9,14 @@ test("el build inicial difiere los módulos de páginas, cartografía y gráfico
   const chunks = new Map(output.filter((item) => item.type === "chunk").map((item) => [item.fileName, item]));
   const modules = (chunk) => Object.keys(chunk.modules).map((id) => id.replaceAll("\\", "/"));
 
+  for (const chunk of chunks.values()) {
+    for (const [id, info] of Object.entries(chunk.modules)) {
+      if (/(localAccounts\.mjs|LocalDevelopmentAccounts\.jsx)$/.test(id)) assert.equal(info.renderedLength, 0);
+    }
+    assert.ok(!/SIGAT_LOCAL_ACCOUNTS_FILE|X-SIGAT-Local-Login|__sigat\/cuentas-locales/i.test(chunk.code),
+      "el build de producción debe excluir el acceso rápido de desarrollo");
+  }
+
   function staticModules(entry) {
     const visited = new Set();
     const result = [];
