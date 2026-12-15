@@ -82,6 +82,8 @@ La aplicación utiliza consultas parametrizadas. Las contraseñas de `sigat_app`
 
 El ejecutor de migraciones asume `sigat_owner`, aplica una transacción por versión y verifica el orden y las huellas SHA-256 bajo un bloqueo por base. Una segunda ejecución reconoce las versiones aplicadas. Los cambios posteriores se agregan como nuevas versiones consecutivas.
 
+Las migraciones no se aplican al desplegar Express. Para actualizar la base de producción en Supabase, un operador habilitado con `habilitar_migrador.sql` define la conexión con las variables de libpq (`PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` o `~/.pgpass` y `PGSSLMODE=verify-full` con el certificado CA de Supabase en `PGSSLROOTCERT`) y ejecuta `python3 database/scripts/migrar.py postgres` desde la raíz, sustituyendo `postgres` por el nombre de la base. El ejecutor aplica solo las versiones pendientes, como V034.
+
 Antes de modificar una base existente, inspeccionar sus objetos, generar un respaldo privado con `pg_dump -Fc`, consultar el inventario con `pg_restore --list` y comprobar su restauración en una base separada.
 
 Para actualizar desde V006, volver a ejecutar `bootstrap.sql` como administrador a fin de provisionar `sigat_auth` y ejecutar después las migraciones. V007 verifica nuevamente la integridad y el manifiesto histórico y conserva las seis versiones previas. Si se detectan inconsistencias, corregir los datos a partir de evidencia validada antes de reintentar.
