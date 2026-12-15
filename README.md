@@ -19,6 +19,9 @@ SIGAT/
 ├── frontend/
 │   ├── src/
 │   ├── public/
+│   ├── functions/
+│   ├── dev/
+│   ├── scripts/
 │   ├── tests/
 │   └── docs/
 ├── backend/
@@ -32,7 +35,9 @@ SIGAT/
 │   ├── repositories/
 │   ├── middleware/
 │   ├── validators/
-│   └── test/
+│   ├── test/
+│   ├── test-support/
+│   └── docs/
 ├── database/
 │   ├── migrations/
 │   ├── scripts/
