@@ -1,7 +1,7 @@
 
 import { createPath, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useRef, useState } from "react";
-import logoSigat from "../assets/logo-sigat-transparente.png";
+import logoSigat from "../assets/logo-sigat.webp";
 import { savedRoute } from "../utils/routeFilters";
 import usePageFocus from "../hooks/usePageFocus";
 import RequestInbox from "./solicitudes/RequestInbox";
@@ -78,7 +78,7 @@ export default function SiteLayout() {
   return (
     <div className="app-shell">
       <header className="site-header">
-        <img className="brand" src={logoSigat} width="1999" height="787"
+        <img className="brand" src={logoSigat} width="600" height="236"
           alt="SIGAT — Sistema de Gestión y Análisis Territorial" />
         <div className="site-auth">
           {loading ? <span role="status">Comprobando sesión…</span> : user ? <>
