@@ -72,13 +72,17 @@ Todas las rutas tienen el prefijo `/api`. Los éxitos de negocio contienen `stat
 | Salud | `GET /health`, `GET /health/db` | Rutas públicas operativas. La comprobación de base de datos ejecuta `SELECT 1` y devuelve `503` si falla. |
 | Autenticación | `POST /auth/login`, `GET /auth/session`, `POST /auth/logout` | El inicio recibe `email` y `password`. Con `X-SIGAT-Session: cookie` el token se entrega solo en la cookie. La API también admite Bearer. El cierre revoca la sesión y elimina la cookie. |
 | Usuarios | `GET /usuarios` | Listado para administración con filtros `buscar` y `rol`. |
+| Solicitudes de cuenta | `POST /solicitudes-cuenta`, `GET /solicitudes-cuenta`, `PATCH /solicitudes-cuenta/:id` | El envío es público, con límite de intentos, y responde `202`. El listado y la aprobación o rechazo, con rol y comuna, requieren el permiso de gestión de usuarios. |
 | Municipalidades | `GET /municipalidades`, `GET /municipalidades/:comunaId` | Catálogo y ficha públicos. Las inversiones por comuna se obtienen de la cartera pública. |
-| Cartera | `GET /inversiones`, `GET /inversiones/:kind/:id` | Cartera y detalle vigente de `recursos` o `proyectos`. La cartera incluye vínculos, áreas y zonas de referencia. |
-| Altas | `POST /recursos`, `POST /proyectos`, `POST /proyectos/con-financiamiento` | Requieren sesión, autorización municipal cuando corresponde y `Idempotency-Key`. |
+| Cartera | `GET /inversiones`, `GET /inversiones/:kind/:id` | Cartera y detalle vigente de `recursos` o `proyectos`. La cartera incluye vínculos, áreas y zonas de referencia, admite `geometria=false` y se comprime con gzip cuando el cliente lo acepta. |
+| Ubicación | `GET /inversiones/:kind/:id/ubicacion`, `PATCH /inversiones/:kind/:id/ubicacion` | Consulta de la ubicación propuesta y su verificación por administración. |
+| Altas y financiamiento | `POST /recursos`, `POST /proyectos`, `POST /proyectos/con-financiamiento`, `POST /proyectos/:id/financiamiento` | Requieren sesión, autorización municipal cuando corresponde y `Idempotency-Key`. El financiamiento agrega o retira recursos de un proyecto. |
 | Áreas y subáreas | `GET /areas`, `PATCH /areas/:id` | Catálogo público con subáreas. El cambio de estado del área requiere administración. |
 | Zonas | `GET /zonas/distritos`, `GET /zonas/distritos/:codigo` | Consultas públicas. El listado admite `geometria=false`. |
-| Solicitudes | `GET /solicitudes`, `POST /solicitudes`, `PATCH /solicitudes/:id/resolucion` | Modificación, cancelación y revisión con control de sesión, perfil y ámbito municipal. |
-| Panel y reportes | `GET /dashboard`, `GET /reportes`, `POST /dashboard/analisis-territorial`, `POST /dashboard/comparacion-territorial` | Consultas públicas por período y territorio. El cliente genera los archivos PDF y CSV. |
+| Solicitudes | `GET /solicitudes`, `POST /solicitudes`, `PATCH /solicitudes/:id/resolucion`, `PATCH /solicitudes/:id/prioridad`, `PATCH /solicitudes/:id/lectura` | Modificación, cancelación y revisión con control de sesión, perfil y ámbito municipal. El perfil consultor solo envía solicitudes de revisión. La resolución y la prioridad requieren el permiso de revisión. |
+| Panel y reportes | `GET /dashboard`, `GET /reportes`, `POST /dashboard/analisis-territorial`, `POST /dashboard/comparacion-territorial` | Consultas públicas por período y territorio. El análisis de un polígono dibujado requiere sesión; las referencias oficiales se consultan sin ella. El cliente genera los archivos PDF y CSV. |
+| Territorio | `GET /territorio/punto`, `POST /territorio/superficie`, `POST /territorio/proximidad`, `POST /territorio/distancia` | Identificación de la comuna y las zonas de un punto, medición de superficies, inversiones dentro de un radio y distancia entre dos puntos. |
+| Polígonos personalizados | `GET /poligonos-personalizados`, `GET /poligonos-personalizados/:id`, `POST /poligonos-personalizados`, `PATCH /poligonos-personalizados/:id`, `DELETE /poligonos-personalizados/:id` | Polígonos guardados por cada usuario. Requieren sesión. La edición y la eliminación exigen la `version` vigente. |
 
 ### Validación y estados HTTP
 
