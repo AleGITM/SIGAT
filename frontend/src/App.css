@@ -219,10 +219,29 @@
     background-image: radial-gradient(ellipse 390px 134px at 52px 0, #a7d4f1, #9ac9ea 70%, #17324d);
     background-size: auto;
   }
+  .brand {
+    width: 210px;
+    margin-left: -28px;
+  }
+  .site-header {
+    row-gap: 4px;
+    padding-bottom: 12px;
+  }
   .site-auth {
     width: 100%;
-    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 10px;
   }
+  .site-auth-identity {
+    flex: 1;
+    min-width: 0;
+  }
+  .site-auth-identity :is(strong, span) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .site-auth .site-logout { padding-inline: 11px; }
   .auth-status-panel {
     padding: 20px;
   }
