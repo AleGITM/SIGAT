@@ -1,6 +1,6 @@
 # Frontend de SIGAT
 
-Aplicación React para la consulta territorial de las 33 comunas de la Región de O'Higgins y la gestión de demostración. Vite resuelve los módulos, proporciona el servidor de desarrollo y genera la compilación de producción. La interfaz utiliza JavaScript, JSX y CSS, con React Router para la navegación, Leaflet y React-Leaflet para los mapas, Leaflet-Geoman para el dibujo de zonas temporales, Chart.js y react-chartjs-2 para los gráficos y Lucide React para los iconos.
+Aplicación React para la consulta territorial de las 33 comunas de la Región de O'Higgins y la gestión de inversiones públicas. Vite resuelve los módulos, proporciona el servidor de desarrollo y genera la compilación de producción. La interfaz utiliza JavaScript, JSX y CSS, con React Router para la navegación, Leaflet y React-Leaflet para los mapas, Leaflet-Geoman para el dibujo de zonas temporales, Chart.js y react-chartjs-2 para los gráficos y Lucide React para los iconos.
 
 ## Organización
 
@@ -8,9 +8,11 @@ Aplicación React para la consulta territorial de las 33 comunas de la Región d
 |---|---|
 | `src/App.jsx` y `src/pages/` | Definición de rutas y páginas públicas o de gestión. |
 | `src/components/` | Elementos de navegación, fichas, mapas, formularios y gráficos reutilizables. |
-| `src/context/` y `src/config/` | Contexto de sesión temporal y permisos de interfaz. |
-| `src/hooks/` y `src/services/` | Consulta municipal, estado de interfaz, filtros y servicios de demostración. |
-| `src/data/` y `public/territory/` | Catálogos, datos de demostración, cartografía y fotografías versionadas. |
+| `src/context/` y `src/config/` | Contextos de sesión y de cartera, permisos de interfaz y años de inversión admitidos. |
+| `src/hooks/` y `src/services/` | Consultas a la API, estado de interfaz y filtros, análisis territorial, solicitudes y exportación de reportes en PDF y CSV. |
+| `src/data/` y `public/territory/` | Catálogos, cartografía y fotografías versionadas. |
+| `functions/` | Proxy de Cloudflare Pages hacia la API. |
+| `dev/` y `scripts/` | Cuentas locales del servidor de desarrollo y scripts de importación territorial y búsqueda de fotografías municipales. |
 | `tests/` y `docs/` | Pruebas y documentación técnica. |
 
 ## Ejecutar y verificar
