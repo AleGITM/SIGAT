@@ -12,12 +12,12 @@ export const ProjectFundingTable = memo(function ProjectFundingTable({ projects,
   return <section className="ws-section">
     <h2>Financiamiento por proyecto</h2>
     <p className="ws-note">La cobertura acumulada considera todos los recursos vigentes vinculados al proyecto, incluso los asignados fuera del período o de la selección.</p>
-    <DataTable rows={projectFundingRows(projects, data)} caption="Presupuesto y financiamiento asociado por proyecto" columns={[
+    <DataTable rows={projectFundingRows(projects, data)} pageSize={15} caption="Presupuesto y financiamiento asociado por proyecto" columns={[
       { label: "Proyecto", render: (row) => <><strong>{row.nombre}</strong><small>#{row.id} · {communeName(row.comunaId)}</small></> },
-      { label: "Presupuesto", render: (row) => money.format(row.presupuesto) },
-      { label: "Financiamiento acumulado", render: (row) => money.format(row.asignado) },
-      { label: "Financiamiento pendiente", render: (row) => money.format(row.pendiente) },
-      { label: "Cobertura", render: fundingCoverage },
+      { label: "Presupuesto", numeric: true, render: (row) => money.format(row.presupuesto) },
+      { label: "Financiamiento acumulado", numeric: true, render: (row) => money.format(row.asignado) },
+      { label: "Financiamiento pendiente", numeric: true, render: (row) => money.format(row.pendiente) },
+      { label: "Cobertura", numeric: true, render: fundingCoverage },
     ]} />
   </section>;
 }, (a, b) => a.data.recursos === b.data.recursos && a.data.vinculosFinanciamiento === b.data.vinculosFinanciamiento

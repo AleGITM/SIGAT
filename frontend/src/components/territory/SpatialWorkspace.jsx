@@ -105,7 +105,7 @@ export default function SpatialWorkspace({ title, route, showReports, mapOrigin,
             { label: "Comuna", render: (row) => communeName(row.comunaId) },
             { label: "Área", render: (row) => <SpatialAreaLabel data={data} row={row} /> },
             { label: "Período", render: (row) => periodLabel(filters, row.anio) },
-            { label: "Monto CLP", render: (row) => money.format(BigInt(row.clp)) },
+            { label: "Monto CLP", numeric: true, render: (row) => money.format(BigInt(row.clp)) },
           ]} />
       </>}
     </SpatialAnalysis>}

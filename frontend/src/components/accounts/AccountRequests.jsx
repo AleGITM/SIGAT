@@ -80,7 +80,7 @@ export default function AccountRequests({ onResolved }) {
       empty={<p className="ws-note">No hay solicitudes pendientes.</p>} columns={[
         { label: "Solicitante", render: (request) => <><strong>{request.nombre}</strong><small>{request.email}</small></> },
         { label: "Recibida", render: (request) => date.format(new Date(request.creadaEn)) },
-        { label: "Acciones", render: (request) => <div className="ws-actions">
+        { label: "Acciones", sticky: true, render: (request) => <div className="ws-actions">
           <button className="ws-button ws-secondary" type="button" onClick={() => setSelection({ request, approved: true })}
             aria-label={`Aprobar cuenta de ${request.nombre}`}>Aprobar</button>
           <button className="ws-button ws-danger" type="button" onClick={() => setSelection({ request, approved: false })}

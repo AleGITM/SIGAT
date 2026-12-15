@@ -40,16 +40,16 @@ export default function ListadoGestion({ kind, records, areas, zonas, user, mess
   const permission = isResource ? P.EDIT_RESOURCE : P.EDIT_PROJECT;
   const columns = [
     { label: isResource ? "Recurso" : "Proyecto", render: (item) => <><strong>{item.nombre}</strong><small>#{item.id}</small></> },
-    ...(!isResource ? [{ label: "Municipalidad", render: (item) => municipalityName(item.comunaId) }] : []),
-    { label: "Comuna", render: (item) => communeName(item.comunaId) },
+    { label: isResource ? "Comuna" : "Comuna y municipalidad", render: (item) => isResource ? communeName(item.comunaId)
+      : <>{communeName(item.comunaId)}<small>{municipalityName(item.comunaId)}</small></> },
     { label: "Área", render: (item) => <AreaLabel areas={areas} id={item.categoria_id} subareaId={item.subareaId} /> },
     ...(isResource ? [{ label: "Zona", render: (item) => localZoneLabel(item.zona_id, zonas) }] : []),
-    { label: isResource ? "Monto" : "Presupuesto", render: (item) => <span className="ws-money">{money.format(isResource ? item.monto_asignado : item.presupuesto)}</span> },
+    { label: isResource ? "Monto" : "Presupuesto", numeric: true, render: (item) => <span className="ws-money">{money.format(isResource ? item.monto_asignado : item.presupuesto)}</span> },
     { label: "Año", render: (item) => item.anio },
     { label: "Fecha de registro", render: (item) => registeredDate(item.creadoEn) },
     { label: "Prioridad", render: (item) => <Badge value={item.prioridad} /> },
     { label: "Estado", render: (item) => <><Badge value={item.estado} />{renderStatus?.(item)}</> },
-    { label: "Acciones", render: (item) => {
+    { label: "Acciones", sticky: true, render: (item) => {
       const blockReason = editBlockReason?.(item);
       return <div className="ws-actions">
         <button type="button" className="ws-button ws-secondary" onClick={() => setModal({ mode: "detail", item })} aria-haspopup="dialog" aria-label={`Detalle de ${item.nombre}`}>Detalle</button>

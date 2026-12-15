@@ -64,10 +64,10 @@ export default function Recursos() {
       ...(isResource ? [{ label: "Zona", render: (item) => localZoneLabel(item.zona_id, data.zonas) }] : []),
       { label: "Año", render: (item) => item.anio },
       { label: "Fecha de registro", render: (item) => registeredDate(item.creadoEn) },
-      { label: "Prioridad del registro", render: (item) => <Badge value={item.prioridad} /> },
-      { label: isResource ? "Monto asignado" : "Presupuesto", render: (item) => <span className="ws-money">{money.format(isResource ? item.monto_asignado : item.presupuesto)}</span> },
+      { label: "Prioridad", render: (item) => <Badge value={item.prioridad} /> },
+      { label: isResource ? "Monto asignado" : "Presupuesto", numeric: true, render: (item) => <span className="ws-money">{money.format(isResource ? item.monto_asignado : item.presupuesto)}</span> },
       { label: "Estado", render: (item) => <Badge value={item.estado} /> },
-      { label: "Detalle", render: (item) => <button type="button" className="ws-button ws-secondary" aria-haspopup="dialog" aria-label={`Ver detalle de ${item.nombre}`} onClick={() => setSelected({ id: item.id, kind })}>Ver detalle</button> },
+      { label: "Detalle", sticky: true, render: (item) => <button type="button" className="ws-button ws-secondary" aria-haspopup="dialog" aria-label={`Ver detalle de ${item.nombre}`} onClick={() => setSelected({ id: item.id, kind })}>Detalle</button> },
     ]} />
     <RecordPagination {...{ page, pages }} onPage={(value) => setFilters({ pagina: value === 1 ? null : value })} />
     {selected && <Dialog title={selectedKind === "recursos" ? "Detalle del recurso" : "Detalle del proyecto"} onClose={closeDetail}>

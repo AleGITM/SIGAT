@@ -116,7 +116,7 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
         chart={graph && <InvestmentChart model={model} selected={chart} label="Indicador de los registros seleccionados; detalle en la tabla" />}
       >
         {analysis.grouping === "area" && graph !== "distribucion" && <AreaLegend areas={data.areas.filter((area) => groups.some((group) => group.id === area.id))} />}
-        <DataTable caption="Detalle del indicador por agrupación" rows={groups} columns={[{ label: periodGroup ? "Período" : temporal ? "Año" : "Agrupación", render: (item) => analysis.grouping === "area" ? <AreaLabel areas={data.areas} id={item.id} /> : periodGroup ? period : item.nombre }, { label: indicatorTitles[analysis.indicator], render: (item) => formatValue(item.value) }]} />
+        <DataTable caption="Detalle del indicador por agrupación" rows={groups} columns={[{ label: periodGroup ? "Período" : temporal ? "Año" : "Agrupación", render: (item) => analysis.grouping === "area" ? <AreaLabel areas={data.areas} id={item.id} /> : periodGroup ? period : item.nombre }, { label: indicatorTitles[analysis.indicator], numeric: true, render: (item) => formatValue(item.value) }]} />
       </ChartPanel>}
       <ProjectFundingTable projects={analysis.projects} data={data} />
       <SelectionTable records={analysis.records} areas={data.areas} periodicidad={filters.periodicidad}
@@ -131,14 +131,14 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
 }
 
 const SelectionTable = memo(function SelectionTable({ records, areas, periodicidad, mes, trimestre, semestre }) {
-  return <section className="ws-section"><h2>Registros de la selección</h2><DataTable rows={records} caption="Recursos y proyectos del análisis" columns={[
+  return <section className="ws-section"><h2>Registros de la selección</h2><DataTable rows={records} pageSize={25} caption="Recursos y proyectos del análisis" columns={[
     { label: "Registro", render: (item) => <><strong>{item.nombre}</strong><small>{item.descripcion}</small></> },
     { label: "Tipo", render: (item) => item.kind === "recursos" ? "Recurso" : "Proyecto" },
     { label: "Comuna", render: (item) => communeName(item.comunaId) },
     { label: "Área", render: (item) => <AreaLabel areas={areas} id={item.categoria_id} subareaId={item.subareaId} /> },
     { label: "Período", render: (item) => periodLabel({ periodicidad, mes, trimestre, semestre }, item.anio) },
     { label: "Estado", render: (item) => <Badge value={item.estado} /> },
-    { label: "Monto", render: (item) => item.monto > 0 ? money.format(item.monto) : null },
+    { label: "Monto", numeric: true, render: (item) => item.monto > 0 ? money.format(item.monto) : null },
   ]} /></section>;
 }, (a, b) => a.areas === b.areas && a.periodicidad === b.periodicidad && a.mes === b.mes
   && a.trimestre === b.trimestre && a.semestre === b.semestre

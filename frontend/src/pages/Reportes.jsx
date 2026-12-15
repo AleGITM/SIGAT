@@ -89,11 +89,11 @@ function ConventionalReports({ route, territory }) {
   const areaTitle = comparar ? "Comparación por área" : "Asignación por área";
   const areaColumns = [
     { label: "Área", render: (row) => <AreaLabel areas={data.areas} id={row.id} /> },
-    { label: `Asignación ${period}`, render: (row) => positiveMoney(row.actual) },
+    { label: `Asignación ${period}`, numeric: true, render: (row) => positiveMoney(row.actual) },
   ];
   const areaSeries = [{ key: "actual", label: `Asignación ${period}` }];
   if (comparar) {
-    areaColumns.push({ label: `Comparación ${comparison}`, render: (row) => positiveMoney(row.anterior) });
+    areaColumns.push({ label: `Comparación ${comparison}`, numeric: true, render: (row) => positiveMoney(row.anterior) });
     areaSeries.push({ key: "anterior", label: `Asignación ${comparison}` });
   }
   const countAnnual = !hasAmounts || params.get("indicadorAnual") === "registros";
@@ -154,10 +154,10 @@ function ConventionalReports({ route, territory }) {
     </div>}
     {annual.length > 0 && <section className="ws-section"><h2>{subannual ? "Detalle por período" : "Detalle anual"}</h2><DataTable rows={annual} caption={subannual ? "Indicadores por período" : "Indicadores por año"} columns={[
       { label: subannual ? "Período" : "Año", render: (row) => <strong>{periodLabel(filters, row.anio)}</strong> },
-      { label: "Recursos activos", render: (row) => row.recursos || null },
-      { label: "Asignación", render: (row) => <span className="ws-money">{positiveMoney(row.monto)}</span> },
-      { label: "Proyectos", render: (row) => row.proyectos || null },
-      { label: "Presupuesto", render: (row) => <span className="ws-money">{positiveMoney(row.presupuesto)}</span> },
+      { label: "Recursos activos", numeric: true, render: (row) => row.recursos || null },
+      { label: "Asignación", numeric: true, render: (row) => <span className="ws-money">{positiveMoney(row.monto)}</span> },
+      { label: "Proyectos", numeric: true, render: (row) => row.proyectos || null },
+      { label: "Presupuesto", numeric: true, render: (row) => <span className="ws-money">{positiveMoney(row.presupuesto)}</span> },
     ]} /></section>}
     {byArea.length > 0 && <section className="ws-section"><h2>{comparar ? "Detalle de comparación por área" : "Detalle de asignación por área"}</h2><DataTable rows={byArea}
       caption={comparar ? "Montos por área y período de comparación" : `Montos por área en ${period}`} columns={areaColumns} /></section>}

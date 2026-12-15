@@ -69,7 +69,7 @@ export default function Solicitudes({ history = false }) {
       { label: "Prioridad", render: (item) => item.prioridad ? <RequestPriority value={item.prioridad} /> : "Restringida" },
       { label: "Estado", render: (item) => <RequestState value={item.estado} /> },
     ]),
-    { label: "Acción", render: (item) => <button className="ws-button ws-secondary" type="button" id={`open-request-${item.id}`} onClick={() => setFilter("detalle", String(item.id))} aria-label={`Ver detalle #${item.id}`}>Ver detalle</button> },
+    { label: "Acción", sticky: true, render: (item) => <button className="ws-button ws-secondary" type="button" id={`open-request-${item.id}`} onClick={() => setFilter("detalle", String(item.id))} aria-label={`Ver detalle #${item.id}`}>Ver detalle</button> },
   ];
 
   return <section className="sigat-workspace">

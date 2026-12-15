@@ -27,9 +27,9 @@ export default function SpatialInvestmentSummary({ data, areas, localZones, rend
   const table = <DataTable caption="Distribución de las inversiones de la selección" rows={rows} columns={[
     { label: dimensions[dimension], render: (item) => dimension === "area"
       ? <AreaLabel areas={areas} id={Number(item.clave)} /> : item.label },
-    { label: "Registros", render: (item) => number.format(item.cantidad) },
-    { label: "Monto de recursos", render: (item) => money.format(BigInt(item.recursosClp)) },
-    { label: "Presupuesto de proyectos", render: (item) => money.format(BigInt(item.presupuesto)) },
+    { label: "Registros", numeric: true, render: (item) => number.format(item.cantidad) },
+    { label: "Monto de recursos", numeric: true, render: (item) => money.format(BigInt(item.recursosClp)) },
+    { label: "Presupuesto de proyectos", numeric: true, render: (item) => money.format(BigInt(item.presupuesto)) },
   ]} />;
   const showChart = renderChart && rows.some((row) => row.cantidad > 0 && (metric === "cantidad" || row[metric] !== "0"));
   return <section aria-label="Resultados de inversión espacial">
