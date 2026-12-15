@@ -1,14 +1,15 @@
 # Backend de SIGAT
 
-API REST de SIGAT implementada en Node.js y Express. Expone las consultas de salud y del catálogo municipal, valida solicitudes y define los contratos y permisos de las operaciones de negocio pendientes de conexión.
+API REST de SIGAT implementada en Node.js y Express. Expone la autenticación, el catálogo municipal, la cartera de inversiones, las solicitudes, el panel, los reportes, los distritos censales y el análisis territorial con PostGIS. Valida las solicitudes y aplica los permisos por perfil y ámbito municipal.
 
 ## Arquitectura
 
-- `server.js` carga la configuración, crea el servidor HTTP y el conjunto de conexiones PostgreSQL. `SIGINT` y `SIGTERM` inician el cierre ordenado del servidor y las conexiones.
+- `server.js` carga la configuración, crea el servidor HTTP y los conjuntos de conexiones PostgreSQL de la aplicación, de autenticación y del análisis territorial. `SIGINT` y `SIGTERM` inician el cierre ordenado del servidor y las conexiones.
 - `app.js` configura Express, CORS, el procesamiento de JSON y el tratamiento centralizado de errores. La aplicación puede recibir repositorios de prueba.
-- `routes/` declara las rutas y los controles de acceso. `controllers/` adapta las respuestas de autenticación y salud a HTTP.
-- `services/` contiene la lógica de autenticación. `middleware/` y `validators/` comprueban identidad, permisos, alcance municipal y formato de las solicitudes.
-- `repositories/` concentra el acceso a datos. Salud ejecuta una consulta de disponibilidad y el catálogo consulta la vista `sigat_api.municipalidades`. La autenticación utiliza una conexión de identidad separada de las consultas de la aplicación.
+- `routes/` declara las rutas, los controles de acceso y las respuestas de los módulos de negocio. `controllers/` adapta las respuestas de autenticación y salud a HTTP.
+- `services/` contiene la lógica de autenticación y el cálculo de períodos. `middleware/` y `validators/` comprueban identidad, permisos, alcance municipal y formato de las solicitudes.
+- `repositories/` concentra el acceso a datos de salud, municipalidades, distritos, inversiones, usuarios y polígonos personalizados mediante las vistas y funciones de `sigat_api`. La autenticación utiliza una conexión de identidad separada de las consultas de la aplicación.
+- `test/` contiene las pruebas HTTP y de PostgreSQL. `test-support/` reúne utilidades compartidas por las pruebas. `docs/` conserva la revisión histórica del esquema original.
 
 ## Configuración y ejecución
 
