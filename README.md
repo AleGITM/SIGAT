@@ -65,7 +65,7 @@ cd SIGAT
 
 ## Ejecución y verificación
 
-1. Preparar PostgreSQL y aplicar las migraciones V001–V033 según el [procedimiento de base de datos](database/README.md#instalar-y-verificar).
+1. Preparar PostgreSQL y aplicar las migraciones V001–V034 según el [procedimiento de base de datos](database/README.md#instalar-y-verificar).
 2. Configurar la conexión, iniciar Express y consultar las rutas de salud según la [guía del backend](backend/README.md#configuración-y-ejecución).
 3. Iniciar Vite y ejecutar las pruebas, el análisis estático y la compilación según la [guía del frontend](frontend/README.md#ejecutar-y-verificar). Las pruebas SQL se ejecutan en una base separada.
 

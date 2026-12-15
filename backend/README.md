@@ -12,7 +12,7 @@ API REST de SIGAT implementada en Node.js y Express. Expone las consultas de sal
 
 ## Configuración y ejecución
 
-Se requieren Node.js 24 LTS y npm. Preparar PostgreSQL según la [guía de base de datos](../database/README.md#clúster-de-integración-desde-cero), aplicar V001–V033 en `sigat_integration` y establecer la contraseña de `sigat_app`.
+Se requieren Node.js 24 LTS y npm. Preparar PostgreSQL según la [guía de base de datos](../database/README.md#clúster-de-integración-desde-cero), aplicar V001–V034 en `sigat_integration` y establecer la contraseña de `sigat_app`.
 
 Ejecutar desde `backend/`. Crear `.env` con el segundo comando únicamente si el archivo aún no existe. Editar el archivo actual en caso contrario.
 
@@ -44,7 +44,7 @@ curl --fail http://127.0.0.1:3000/api/municipalidades
 
 ## Render y Supabase
 
-1. En un proyecto dedicado de Supabase, verificar los roles de SIGAT, las 33 migraciones y PostGIS en el esquema `public`. Revisar los privilegios antes de ejecutar [bootstrap.sql](../database/scripts/bootstrap.sql), que revoca permisos en la base y el esquema público. El arranque de Express no instala la base ni ejecuta migraciones.
+1. En un proyecto dedicado de Supabase, verificar los roles de SIGAT, las 34 migraciones y PostGIS en el esquema `public`. Revisar los privilegios antes de ejecutar [bootstrap.sql](../database/scripts/bootstrap.sql), que revoca permisos en la base y el esquema público. El arranque de Express no instala la base ni ejecuta migraciones.
 2. Crear un [servicio web en Render](https://render.com/docs/web-services) con raíz `backend`, Node 24, compilación `npm ci`, inicio `npm start` y comprobación de salud `/api/health`. Definir `HOST=0.0.0.0`, `NODE_ENV=production` y dejar que Render asigne `PORT`.
 3. Usar los datos de [conexión de Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres) para `DB_HOST` (nombre DNS), `DB_PORT` y `DB_NAME`. Preferir conexión directa o el pooler en modo sesión si se requiere IPv4. Usar el formato de usuario del endpoint elegido para los dos roles. El análisis territorial y su cancelación requieren conservar la sesión de PostgreSQL.
 4. Establecer `DB_SSL=true`. Si la cadena de confianza lo requiere, copiar el [certificado CA de Supabase](https://supabase.com/docs/guides/platform/ssl-enforcement) en `DB_SSL_CA`. Ante fallos, verificar el host y la CA. Mantener activa la [verificación TLS de pg](https://node-postgres.com/features/ssl).
