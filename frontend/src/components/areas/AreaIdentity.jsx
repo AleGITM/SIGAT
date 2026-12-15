@@ -22,9 +22,9 @@ export function AreaIcon({ area }) {
 
 export function AreaLabel({ area, areas, id, subareaId }) {
   const entry = area ?? areas?.find((item) => String(item.id) === String(id));
-  return <span className="area-label"><AreaIcon area={entry} />{entry?.nombre ?? "Sin área"}
-    {entry && subareaId && <small> · {subareaName([entry], entry.id, subareaId)}</small>}
-  </span>;
+  return <span className="area-label"><AreaIcon area={entry} /><span className="area-label-text">{entry?.nombre ?? "Sin área"}
+    {entry && subareaId && <small><span className="area-label-separator"> · </span>{subareaName([entry], entry.id, subareaId)}</small>}
+  </span></span>;
 }
 
 // El resumen espacial anual anterior a los filtros de subárea solo devuelve tipo e ID.

@@ -19,6 +19,9 @@
 }
 
 .area-label { display: inline-flex; }
+.area-label-text { min-width: 0; line-height: 1.35; }
+.area-label-text small { display: block; margin-top: 2px; color: var(--sigat-muted, #5b6b7a); font-size: 11px; }
+.area-label-separator { display: none; }
 .area-filter { min-width: 0; }
 .area-filter select { min-width: 0; }
 .area-legend { flex-wrap: wrap; list-style: none; margin: 12px 0; padding: 0; font-size: .875rem; }
