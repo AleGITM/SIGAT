@@ -14,7 +14,7 @@ export function dashboardLink({ comuna, provincia, area, subarea, anio, zona, ti
   if (zoneId) params.set("analisis", zoneId);
   if (comparison) params.set("compararSuperficies", "1");
   params.set("origen", "mapa");
-  return `/?${params}`;
+  return `/dashboard?${params}`;
 }
 
 // La ficha municipal admite clasificación y año, pero no los filtros espaciales.

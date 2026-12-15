@@ -6,7 +6,7 @@ export default function NotFound() {
     <section>
       <h1>Página no encontrada</h1>
       <p>Revisa la dirección o vuelve a una sección de consulta.</p>
-      <Link to={savedRoute("/", "dashboard")}>Ir al Dashboard</Link>
+      <Link to={savedRoute("/dashboard", "dashboard")}>Ir al Dashboard</Link>
     </section>
   );
 }

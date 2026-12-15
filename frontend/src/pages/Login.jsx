@@ -8,7 +8,7 @@ import "./Login.css";
 
 function safeDestination(value) {
   if (!value || !value.startsWith("/") || value.startsWith("//") || /[\\\r\n]/.test(value)) return "/";
-  const allowed = ["/", "/mapa", "/recursos", "/areas-inversion", "/zonas", "/zonas-preview.html", "/reportes", "/gestion/recursos", "/gestion/proyectos", "/gestion/zonas", "/gestion/categorias", "/gestion/usuarios", "/gestion/solicitudes", "/gestion/historial"];
+  const allowed = ["/", "/dashboard", "/mapa", "/recursos", "/areas-inversion", "/zonas", "/zonas-preview.html", "/reportes", "/gestion/recursos", "/gestion/proyectos", "/gestion/zonas", "/gestion/categorias", "/gestion/usuarios", "/gestion/solicitudes", "/gestion/historial"];
   return allowed.includes(value.split(/[?#]/)[0]) ? value.replace(/^\/zonas-preview\.html(?=[?#]|$)/, "/zonas") : "/";
 }
 export default function Login() {

@@ -11,7 +11,7 @@ import { usePortfolio } from "../context/portfolioState";
 import { useAuth } from "../context/useAuth";
 import { PERMISSIONS as P, ROLE_LABELS } from "../config/permissions";
 import {
-  History, Inbox,
+  History, Home, Inbox,
   LayoutDashboard,
   Map,
   FolderOpen,
@@ -28,7 +28,8 @@ const solicitudes = { ruta: "/gestion/solicitudes", filtros: "solicitudes", nomb
 
 const grupos = (gestionaInversiones) => [
   { nombre: "Consulta", enlaces: [
-    { ruta: "/", filtros: "dashboard", nombre: "Dashboard", Icono: LayoutDashboard },
+    { ruta: "/", nombre: "Inicio", Icono: Home },
+    { ruta: "/dashboard", filtros: "dashboard", nombre: "Dashboard", Icono: LayoutDashboard },
     { ruta: "/mapa", filtros: "mapa-regional", nombre: "Mapa territorial", Icono: Map },
     { ruta: "/recursos", filtros: "consulta-recursos", nombre: "Recursos y proyectos", Icono: FolderOpen },
     { ruta: "/reportes", filtros: "reportes", nombre: "Reportes", Icono: FileBarChart },
@@ -95,8 +96,8 @@ export default function SiteLayout() {
             {grupos(gestionaInversiones).map((grupo) => {
               const visibles = grupo.enlaces.filter(({ permiso }) => !permiso || (!loading && hasPermission(permiso)));
               if (!visibles.length) return null;
-              const links = visibles.map(({ ruta, filtros, nombre, Icono }) => <NavLink key={ruta} to={location.pathname === ruta ? { pathname: location.pathname, search: location.search, hash: location.hash } : savedRoute(ruta, filtros)} end={ruta === "/"}
-                  state={ruta === "/" && mapOrigin ? { mapOrigin } : undefined}
+              const links = visibles.map(({ ruta, filtros, nombre, Icono }) => <NavLink key={ruta} to={location.pathname === ruta ? { pathname: location.pathname, search: location.search, hash: location.hash } : filtros ? savedRoute(ruta, filtros) : ruta} end={ruta === "/"}
+                  state={ruta === "/dashboard" && mapOrigin ? { mapOrigin } : undefined}
                   onClick={(event) => {
                     if (location.pathname === ruta && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
                       event.preventDefault();

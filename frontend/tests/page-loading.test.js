@@ -25,7 +25,7 @@ test("el build inicial difiere los módulos de páginas, cartografía y gráfico
   const entries = [...chunks.values()].filter((chunk) => chunk.isEntry);
   assert.equal(entries.length, 2, "la entrada principal y el enlace anterior a zonas");
   const pages = [
-    "Dashboard", "MapaTerritorial", "Recursos", "Zonas", "Reportes",
+    "Inicio", "Dashboard", "MapaTerritorial", "Recursos", "Zonas", "Reportes",
     "gestion/GestionRecursos", "gestion/GestionProyectos", "gestion/CatalogoDistritos",
     "gestion/Areas", "gestion/Usuarios",
   ];

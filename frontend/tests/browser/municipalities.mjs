@@ -235,6 +235,41 @@ test("Atrás y Adelante conservan el encuadre ajustado después de elegir comuna
   await assertMapPosition(browser, position);
 });
 
+test("Inicio precarga sus vecinas, mantiene la foto durante la espera y respeta la pausa", { timeout: 35000 }, async (t) => {
+  const browser = await openChrome(t);
+  const read = browser.evaluate;
+  const photo = () => read('document.querySelector(".home-current img")?.getAttribute("src")');
+  const next = () => read('document.querySelector(".home-next").click()');
+  const pending = "/inicio/punta-de-lobos.webp";
+  await browser.intercept(pending);
+  await navigate(browser, "/");
+  await browser.waitForText("Bienvenido a SIGAT");
+  const { requestId } = await browser.take(pending);
+  await read('document.querySelector(".home-pause").click()');
+  assert.equal(await read('document.querySelectorAll(".home-slide img").length'), 3);
+  const height = await read('document.querySelector(".home-panorama").offsetHeight');
+  await next();
+  await pause(900);
+  assert.equal(await photo(), "/inicio/sewell.webp");
+  assert.equal(await read('document.querySelector(".home-incoming") === null'), true);
+  await browser.send("Fetch.continueRequest", { requestId });
+  await browser.send("Fetch.disable");
+  await waitFor(async () => await photo() === pending, "No se completó el fundido");
+  await read('document.querySelector(".home-previous").click()');
+  await pause(120);
+  await read('document.querySelector(".home-previous").click()');
+  await waitFor(async () => await photo() === "/inicio/san-fernando.webp", "No se conservó el destino circular");
+  assert.equal(await read('document.querySelector(".home-panorama").offsetHeight'), height);
+  assert.equal(await read('document.querySelector(".home-pause").ariaLabel'), "Reproducir fotografías");
+  await browser.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await next();
+  await waitFor(async () => await photo() === "/inicio/sewell.webp", "No se pudo avanzar con movimiento reducido");
+  assert.ok(await read('document.documentElement.scrollWidth <= innerWidth'));
+  assert.equal(await read('document.querySelector(".home-panorama").getAnimations({ subtree: true }).length'), 0);
+  assert.deepEqual(browser.exceptions, []);
+});
+
 test("Volver al mapa desde el Dashboard abierto por el menú restaura la ficha y el encuadre", { timeout: 45_000 }, async (t) => {
   const browser = await openChrome(t);
   await browser.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
@@ -242,7 +277,7 @@ test("Volver al mapa desde el Dashboard abierto por el menú restaura la ficha y
   await browser.send("Page.navigate", { url: new URL(path, origin).href });
   await browser.waitForText("COMUNA 06101");
   const position = await changeMapPosition(browser);
-  await browser.evaluate('document.querySelector(".site-nav a[href=\'/\']").click()');
+  await browser.evaluate('document.querySelector(".site-nav a[href=\'/dashboard\']").click()');
   await browser.waitForText("Volver al mapa");
   await browser.evaluate('Array.from(document.links).find((link) => link.textContent === "Volver al mapa").click()');
   await browser.waitForText("Mapa territorial");
@@ -1666,9 +1701,9 @@ test("al salir desaparecen las superficies privadas incluso al volver por URL", 
   await waitFor(() => browser.evaluate('Boolean(document.querySelector(".territorial-drawn-area"))'), "Falta el trazado");
   await clickText(browser, "button", "Cerrar sesión");
   await browser.waitForText("Acceso público");
-  await waitFor(() => browser.evaluate('location.pathname === "/"'), "Al salir debe mostrarse el Dashboard");
+  await waitFor(() => browser.evaluate('location.pathname === "/"'), "Al salir debe mostrarse Inicio");
   assert.deepEqual(await map.zones(), []);
-  for (const path of ["/mapa?modo=analizar&", "/?", "/reportes?"]) {
+  for (const path of ["/mapa?modo=analizar&", "/dashboard?", "/reportes?"]) {
     const stale = JSON.stringify({ nextId: 2, zones: [zone] });
     await browser.evaluate(`sessionStorage.setItem("sigat.temporary-territories.v1", ${JSON.stringify(stale)})`);
     await navigate(browser, path + address);
@@ -2151,7 +2186,7 @@ test("Mapa, Dashboard y Reportes conservan la comparación en escritorio y móvi
     return [...tables].slice(0, 2).map((body) => [...body.rows]
       .map((row) => [...row.cells].map((cell) => cell.textContent.trim())));
   })()`), `No se cargaron los resultados comparativos en ${title}`);
-  assert.deepEqual(await expectComparison("/", "Dashboard"), mapResult);
+  assert.deepEqual(await expectComparison("/dashboard", "Dashboard"), mapResult);
   await setField(browser, "select[name=periodicidad]", "mensual");
   await waitFor(() => browser.evaluate('Boolean(document.querySelector("select[name=mes]"))'), "No apareció el mes");
   await setField(browser, "select[name=mes]", "2");
@@ -2159,7 +2194,7 @@ test("Mapa, Dashboard y Reportes conservan la comparación en escritorio y móvi
   await setField(browser, "select[name=periodicidad]", "trimestral");
   await waitFor(() => browser.evaluate('Boolean(document.querySelector("select[name=trimestre]"))'), "No apareció el trimestre");
   await browser.waitForText("88,2 %");
-  assert.deepEqual(await expectComparison("/", "Dashboard"), mapResult);
+  assert.deepEqual(await expectComparison("/dashboard", "Dashboard"), mapResult);
   await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await followLink("Consultar en Reportes");
   assert.deepEqual(await expectComparison("/reportes", "Reportes e indicadores"), mapResult);
@@ -2498,7 +2533,7 @@ test("Chrome recupera, edita, compara y administra polígonos guardados sin perd
   await navigate(otherDevice, "/mapa?modo=analizar&" + mixed, site.origin);
   await otherDevice.waitForText("Porcentaje de la unión que comparten");
   await clickText(otherDevice, "a", "Analizar en Dashboard");
-  await waitFor(() => otherDevice.evaluate(`location.pathname === "/" && Boolean(document.querySelector('[aria-label="Análisis de inversiones por superficie"] .spatial-comparison'))`), "No se cargó la comparación en Dashboard");
+  await waitFor(() => otherDevice.evaluate(`location.pathname === "/dashboard" && Boolean(document.querySelector('[aria-label="Análisis de inversiones por superficie"] .spatial-comparison'))`), "No se cargó la comparación en Dashboard");
   await clickText(otherDevice, "a", "Consultar en Reportes");
   await waitFor(() => otherDevice.evaluate(`location.pathname === "/reportes" && Boolean(document.querySelector('[aria-label="Análisis de inversiones por superficie"] .spatial-comparison'))`), "No se cargó la comparación en Reportes");
   await otherDevice.waitForText("Polígono renombrado");
@@ -2627,7 +2662,7 @@ test("Chrome incorpora comunas y distritos oficiales al análisis y conserva sus
   assert.deepEqual(store.map(({ official }) => official), [{ distrito: "630101" }, { comuna: "06301" }]);
   assert.ok(store.every((zone) => !Object.hasOwn(zone, "geometry")));
   await clickText(browser, "a", "Analizar en Dashboard");
-  await waitFor(() => browser.evaluate('location.pathname === "/" && Boolean(document.querySelector(".sigat-dashboard .spatial-comparison"))'), "No se recuperó el análisis oficial en Dashboard");
+  await waitFor(() => browser.evaluate('location.pathname === "/dashboard" && Boolean(document.querySelector(".sigat-dashboard .spatial-comparison"))'), "No se recuperó el análisis oficial en Dashboard");
   await navigate(browser, "/mapa?modo=analizar&analisis=" + ids + "&compararSuperficies=1");
   await browser.waitForText("Porcentaje de la unión que comparten");
   await waitFor(() => browser.evaluate('document.querySelectorAll(".territorial-official-surface").length === 2'), "No se recuperaron ambas geometrías desde sus códigos");

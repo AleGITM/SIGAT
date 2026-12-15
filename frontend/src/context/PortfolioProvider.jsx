@@ -17,7 +17,8 @@ export default function PortfolioProvider({ children }) {
   const scope = canUseRequests(user) ? `${sessionVersion}/${user.id}/${user.role}/${user.comunaId}` : null;
   const catalogOnly = Boolean(useMatch("/gestion/categorias"));
   const loginPage = useMatch("/login");
-  const portfolio = usePublicRead(investments.portfolio, emptyPortfolio, !catalogOnly && !loginPage);
+  const homePage = useMatch("/");
+  const portfolio = usePublicRead(investments.portfolio, emptyPortfolio, !catalogOnly && !loginPage && !homePage);
   const catalog = usePublicRead(investments.areas, emptyAreas, catalogOnly, { revalidateAfterRecentFocus: true });
   const [privateData, setPrivateData] = useState(null);
   const activeScope = useRef(null);
@@ -91,7 +92,7 @@ export default function PortfolioProvider({ children }) {
   const current = catalogOnly ? catalog : portfolio;
   return <PortfolioContext.Provider value={{
     ...portfolio.data, ...(catalogOnly && { areas: catalog.data }), ...privateView,
-    catalogOnly, portfolioLoading: current.loading, portfolioError: current.error, portfolioAwaitingSync: current.awaitingSync,
+    catalogOnly, portfolioLoading: !homePage && current.loading, portfolioError: homePage ? "" : current.error, portfolioAwaitingSync: current.awaitingSync,
     refreshPortfolio: current.refresh, refreshRequests,
     verifyLocation: mutate(investments.verifyLocation, true, false),
     createRecord: mutate(investments.createRecord, true, false),

@@ -1,0 +1,134 @@
+[
+  {
+    "place": "Sewell",
+    "province": "Cachapoal",
+    "src": "/inicio/sewell.webp",
+    "alt": "Casas de colores del campamento minero en la cordillera nevada",
+    "position": 59,
+    "author": "Setnom from Chile",
+    "source": "https://commons.wikimedia.org/wiki/File:Sewell_flickr.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  {
+    "place": "Punta de Lobos",
+    "province": "Cardenal Caro",
+    "src": "/inicio/punta-de-lobos.webp",
+    "alt": "Olas del Pacífico junto a los dos morros de Punta de Lobos",
+    "position": 56,
+    "author": "Diego Grez al CORE por Cardenal Caro 2024",
+    "source": "https://commons.wikimedia.org/wiki/File:09-07_Lobos_por_Siempre_(Punta_de_Lobos,_Pichilemu)_(54021914301).jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  {
+    "place": "Valle de Apalta",
+    "province": "Colchagua",
+    "src": "/inicio/apalta.webp",
+    "alt": "Viñedos de la ladera y campos al pie de los cerros",
+    "position": 53,
+    "author": "Tjeerd Wiersma from Amsterdam, Netherlands.",
+    "source": "https://commons.wikimedia.org/wiki/File:Vi%C3%B1a_Montes_(20348984418).jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  {
+    "place": "Rancagua",
+    "province": "Cachapoal",
+    "src": "/inicio/rancagua.webp",
+    "alt": "Plaza de los Héroes con la catedral y el monumento ecuestre",
+    "position": 44,
+    "author": "Carlos Figueroa Rojas",
+    "source": "https://commons.wikimedia.org/wiki/File:Plaza_de_los_H%C3%A9roes,_Rancagua_20241013_04.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "place": "Paredones",
+    "province": "Cardenal Caro",
+    "src": "/inicio/paredones.webp",
+    "alt": "Cosecha de sal en las salinas de Lo Valdivia",
+    "position": 49,
+    "author": "Marco Antonio Correa Flores",
+    "source": "https://commons.wikimedia.org/wiki/File:Salinas_Lo_Valdivia,_comuna_Paredones,_Chile.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "place": "Santa Cruz",
+    "province": "Colchagua",
+    "src": "/inicio/santa-cruz.webp",
+    "alt": "Entrada al Museo de Colchagua entre palmeras y jardines",
+    "position": 52,
+    "author": "RL GNZLZ from Chile",
+    "source": "https://commons.wikimedia.org/wiki/File:Santa_Cruz,_ChiLe_(43260732915).jpg",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  {
+    "place": "Río de los Cipreses",
+    "province": "Cachapoal",
+    "src": "/inicio/rio-de-los-cipreses.webp",
+    "alt": "Río y bosque junto a la reserva nacional en el sector de Chacayes",
+    "position": 55,
+    "author": "Marco Antonio Correa Flores",
+    "source": "https://commons.wikimedia.org/wiki/File:R%C3%ADo_Los_Cipreses.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "place": "Matanzas",
+    "province": "Cardenal Caro",
+    "src": "/inicio/matanzas.webp",
+    "alt": "Vista de la costa de Matanzas y su bahía",
+    "position": 50,
+    "author": "R.A.T.P.",
+    "source": "https://commons.wikimedia.org/wiki/File:Matanza._-_panoramio_(2).jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "place": "Lolol",
+    "province": "Colchagua",
+    "src": "/inicio/lolol.webp",
+    "alt": "Corredor de una casona tradicional de Lolol",
+    "position": 53,
+    "author": "RL GNZLZ from Chile",
+    "source": "https://commons.wikimedia.org/wiki/File:Lolol_casona_(41327289434).jpg",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  {
+    "place": "Lago Rapel",
+    "province": "Cachapoal",
+    "src": "/inicio/lago-rapel.webp",
+    "alt": "Atardecer en la orilla del lago en Las Cabras",
+    "position": 49,
+    "author": "Paodurang",
+    "source": "https://commons.wikimedia.org/wiki/File:Atardecer_Lago_Rapel,_VI_Regi%C3%B3n.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "place": "Cáhuil",
+    "province": "Cardenal Caro",
+    "src": "/inicio/cahuil.webp",
+    "alt": "Botes junto al puente sobre la laguna de Cáhuil",
+    "position": 57,
+    "author": "Marco Antonio Correa Flores",
+    "source": "https://commons.wikimedia.org/wiki/File:Laguna_y_Puente_C%C3%A4huil,_comuna_de_Pichilemu,_Chile.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "place": "San Fernando",
+    "province": "Colchagua",
+    "src": "/inicio/san-fernando.webp",
+    "alt": "Jinetes entre las hileras del viñedo de Angostura",
+    "position": 53,
+    "author": "Psommaruga",
+    "source": "https://commons.wikimedia.org/wiki/File:Vi%C3%B1a_Casa_Silva_-_Vi%C3%B1edo_Angostura_Vineyard.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  }
+]

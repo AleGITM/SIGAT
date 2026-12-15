@@ -7,6 +7,7 @@ import NotFound from "./pages/NotFound";
 import { PERMISSIONS as P } from "./config/permissions";
 import "./App.css";
 
+const Inicio = lazy(() => import("./pages/Inicio"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Recursos = lazy(() => import("./pages/Recursos"));
 const Zonas = lazy(() => import("./pages/Zonas"));
@@ -18,6 +19,13 @@ const GestionProyectos = lazy(() => import("./pages/gestion/GestionProyectos"));
 const Areas = lazy(() => import("./pages/gestion/Areas"));
 const Usuarios = lazy(() => import("./pages/gestion/Usuarios"));
 const CatalogoDistritos = lazy(() => import("./pages/gestion/CatalogoDistritos"));
+
+function HomeRoute() {
+  const { search, hash, state } = useLocation();
+  // Conservar los enlaces al Dashboard anteriores a la incorporación de Inicio.
+  if (search) return <Navigate to={{ pathname: "/dashboard", search, hash }} state={state} replace />;
+  return <Inicio />;
+}
 
 function LegacyZonas() {
   const { search, hash } = useLocation();
@@ -37,7 +45,8 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route element={<SiteLayout />}>
-        <Route index element={<Dashboard />} />
+        <Route index element={<HomeRoute />} />
+        <Route path="dashboard" element={<Dashboard />} />
 
         <Route
           path="mapa"
