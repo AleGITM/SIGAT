@@ -13,7 +13,7 @@ API REST de SIGAT implementada en Node.js y Express. Expone la autenticación, e
 
 ## Configuración y ejecución
 
-Se requieren Node.js 24 LTS y npm. Preparar PostgreSQL según la [guía de base de datos](../database/README.md#clúster-de-integración-desde-cero), aplicar V001–V034 en `sigat_integration` y establecer la contraseña de `sigat_app`.
+Se requieren Node.js 24 LTS y npm. Preparar PostgreSQL según la [guía de base de datos](../database/README.md#clúster-de-integración-desde-cero), aplicar V001–V034 en `sigat_integration` y establecer las contraseñas de `sigat_app` y `sigat_login`.
 
 Ejecutar desde `backend/`. Crear `.env` con el segundo comando únicamente si el archivo aún no existe. Editar el archivo actual en caso contrario.
 
@@ -30,7 +30,7 @@ Completar o ajustar `.env` según la siguiente configuración. Las variables ya 
 | `CORS_ORIGINS` | Lista separada por comas de orígenes HTTP(S) exactos. El ejemplo incluye los orígenes locales del frontend en el puerto 5173. |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` | Para el clúster aislado, indicar la ruta absoluta del directorio del socket en `DB_HOST` y conservar `55441`, `sigat_integration` y `sigat_app`. |
 | `DB_PASSWORD` | Contraseña privada del rol `sigat_app` establecida en PostgreSQL. |
-| `DB_AUTH_USER`, `DB_AUTH_PASSWORD` | Cuenta de conexión separada que hereda `sigat_auth`. Ambas variables son necesarias para iniciar sesión. |
+| `DB_AUTH_USER`, `DB_AUTH_PASSWORD` | Cuenta de conexión separada que hereda `sigat_auth`, `sigat_login` en el clúster aislado. Ambas variables son necesarias para iniciar sesión. |
 | `DB_SSL` | `true` activa TLS con verificación de certificado y nombre en todas las conexiones de PostgreSQL. `false` permite el socket local. Si se omite, se activa en producción y se desactiva en desarrollo. |
 | `DB_SSL_CA` | Opcional con TLS activo. Certificado de la autoridad en PEM, con saltos reales o escritos como `\n`. Si se omite se usan las autoridades de confianza de Node. |
 | `DB_CONNECT_TIMEOUT_MS`, `DB_QUERY_TIMEOUT_MS` | Límites de espera de conexión y consulta. El ejemplo establece 3000 y 5000 ms. |
