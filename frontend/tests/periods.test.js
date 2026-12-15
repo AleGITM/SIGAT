@@ -5,7 +5,9 @@ import { buildReport } from "../src/services/reporting.js";
 import { projectFundingRows, fundingCoverage } from "../src/services/projectFunding.js";
 import { readPeriod, periodLabel } from "../src/services/periods.js";
 import { conventionalParams, readAnalysisFilters, readSpatialFilters, spatialMapParams } from "../src/services/analysisStore.js";
-import { dashboardLink } from "../src/utils/dashboardLink.js";
+import { analysisFilterChanges } from "../src/services/analysisFilters.js";
+import { updateRouteFilters } from "../src/utils/routeFilters.js";
+import { dashboardLink, municipalityMapLink } from "../src/utils/dashboardLink.js";
 
 const base = { anio: 2027, estado: "Activo", comunaId: "06301", categoria_id: 1 };
 const data = {
@@ -59,6 +61,42 @@ test("los históricos se cuentan solo dentro de los filtros y siguen disponibles
   assert.equal(buildReport(data, month).sinFecha, 2);
   assert.equal(buildReport(data, month).current.recursos, 0);
   assert.equal(buildReport(data, month).projects.length, 0);
+});
+
+test("restaurar filtros descarta dependencias incompatibles sin perder el ámbito válido", () => {
+  const clean = (key, search) => {
+    const params = new URLSearchParams(search);
+    return Object.fromEntries(updateRouteFilters(params, analysisFilterChanges(key, params, data)));
+  };
+  for (const key of ["dashboard", "reportes"]) {
+    assert.deepEqual(clean(key, "provincia=063&comuna=06101&distrito=610101&area=1&tipo=recursos&anio=todos"),
+      { provincia: "063", area: "1", tipo: "recursos", anio: "todos" });
+    assert.deepEqual(clean(key, "area=99&subarea=antigua&tipo=otro&anio=2027&periodicidad=trimestral&mes=9&trimestre=8"),
+      { anio: "2027", periodicidad: "trimestral", trimestre: "1" });
+  }
+  assert.deepEqual(clean("reportes", "comuna=06301&distrito=0630113&anio=2027"),
+    { comuna: "06301", distrito: "630113", anio: "2027" });
+  assert.deepEqual(clean("reportes", "comuna=06301&distrito=610101"), { comuna: "06301" });
+  const map = "municipio=06301&distrito=630113&provinciaAnalisis=061&comuna=06101&analisis=oficial-distrito-630113";
+  assert.deepEqual(clean("mapa-regional", map), Object.fromEntries(new URLSearchParams(map)));
+});
+
+test("Reportes descarta el año de comparación solo cuando deja de ser compatible", () => {
+  const changes = (query) => analysisFilterChanges("reportes", new URLSearchParams(query), data);
+  assert.deepEqual(changes("anio=2027&comparar=2026"), {});
+  assert.deepEqual(changes("anio=2026&comparar=2026"), { comparar: null });
+  assert.deepEqual(changes("anio=todos&comparar=2026"), { comparar: null });
+  assert.deepEqual(changes("anio=2027&comparar=2028&tipo=proyectos"), { comparar: null });
+});
+
+test("el retorno a la ficha municipal actualiza año y clasificación sin arrastrar otro distrito", () => {
+  const origin = "/mapa?municipio=06301&provincia=Colchagua&distrito=630113&area=1&subarea=anterior&anio=2026";
+  const filters = { comuna: "06301", anio: "2027", area: "2", subarea: "espacios-plazas" };
+  const back = (selection) => new URL(municipalityMapLink(selection, null, origin), "https://sigat.test").searchParams;
+  assert.deepEqual(Object.fromEntries(back(filters)), {
+    municipio: "06301", provincia: "Colchagua", distrito: "630113", area: "2", subarea: "espacios-plazas", anio: "2027",
+  });
+  assert.deepEqual(Object.fromEntries(back({ comuna: "06101", anio: "" })), { municipio: "06101" });
 });
 
 test("la URL conserva el período al volver al análisis territorial y omite filtros incompatibles", () => {

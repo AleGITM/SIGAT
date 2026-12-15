@@ -12,7 +12,8 @@ import useAnalysisZones from "../hooks/useAnalysisZones";
 import useSavedPolygons, { useLoadedPolygons } from "../hooks/useSavedPolygons";
 import { isSavedPolygon, savedPolygons, savedSelection } from "../services/savedPolygons";
 import SavedPolygonLibrary from "../components/territory/SavedPolygonLibrary";
-import { matchesClassification, territorialRecords } from "../services/territorialAnalysis";
+import { inPeriod } from "../services/periods";
+import { filterTerritorialRecords, matchesClassification, territorialRecords } from "../services/territorialAnalysis";
 import { useAuth } from "../context/useAuth";
 import { usePortfolio } from "../context/portfolioState";
 import { officialSurfaceId } from "../services/officialSurfaces";
@@ -105,7 +106,7 @@ function TerritorialMap() {
     ? { selected: defaultZone ? [defaultZone] : [], missing: requestedZoneId && !defaultZone ? [requestedZoneId] : [] }
     : resolveSpatialZones(zones, spatialIds);
   const comparing = !showTools && mode === "analizar" && comparison && spatialSelection.length > 1 && missingZones.length === 0;
-  const spatialFilters = readSpatialFilters(params, true);
+  const spatialFilters = useMemo(() => readSpatialFilters(new URLSearchParams(location.search), true), [location.search]);
   const classification = readClassification(params);
   const spatialKey = JSON.stringify([spatialSelection, spatialFilters, missingZones, comparing]);
   const markFinancialResult = useCallback((data) => {
@@ -128,19 +129,22 @@ function TerritorialMap() {
   const { recursos, proyectos } = data;
   const records = useMemo(() => territorialRecords({ recursos, proyectos }, { includeCancelled: mode === "explorar" }),
     [recursos, proyectos, mode]);
-  const { area, subarea } = classification;
   const locatedRecords = useMemo(() => {
     if (mode !== "analizar") return activeTarget?.record ? [{ record: activeTarget.record, point: activeTarget.point }] : [];
-    return records.flatMap((record) => {
-      if (!matchesClassification(record, { area, subarea })) return [];
+    return filterTerritorialRecords(records, spatialFilters).flatMap((record) => {
+      if (!inPeriod(record, spatialFilters)) return [];
       const point = getRecordPoint(record);
       return point ? [{ record, point }] : [];
     });
-  }, [mode, records, area, subarea, activeTarget]);
+  }, [mode, records, spatialFilters, activeTarget]);
   const markerAreas = new Set(locatedRecords.map(({ record }) => record.categoria_id));
   const areasOnMap = data.areas.filter((area) => markerAreas.has(area.id));
   const visible = municipalities.filter((item) => normalizeText(`${item.nombre} ${item.municipalidad} ${item.id} ${(item.aliases ?? []).join(" ")}`).includes(normalizeText(params.get("buscar"))) && (!params.get("provincia") || item.provincia === params.get("provincia")));
-  const municipalityFilters = { pestana: null, area: null, subarea: null, estado: null, anio: null, tipoRegistro: null, registro: null, distrito: null };
+  const recordFilters = { area: null, categoria: null, subarea: null, anio: null, periodicidad: null, mes: null, trimestre: null, semestre: null };
+  const municipalityFilters = {
+    pestana: null, estado: null, tipoRegistro: null, registro: null, distrito: null,
+    ...(mode === "explorar" && recordFilters),
+  };
   const select = (id) => {
     if ((id || null) === selectedCut) return;
     setTarget(id ? { scope: mode === "analizar" ? scope : id, type: "municipality" } : null);
@@ -301,7 +305,7 @@ function TerritorialMap() {
     }
     return record;
   }
-  const clearRecordFilters = () => setFilters({ area: null, subarea: null, estado: null, anio: null });
+  const clearRecordFilters = () => setFilters({ ...recordFilters, estado: null });
   return <section className="sigat-workspace territorial-workspace">
     <ModuleHeader eyebrow="Región de O’Higgins" title="Mapa territorial" />
     <div className="map-toolbar" role="group" aria-label="Herramientas del mapa">

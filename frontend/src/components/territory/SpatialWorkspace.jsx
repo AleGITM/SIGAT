@@ -51,7 +51,13 @@ export default function SpatialWorkspace({ title, route, showReports, mapOrigin,
   const comparison = params.get("compararSuperficies") === "1";
   const { layers, refresh } = useSavedPolygons(savedSelection(selection));
   const { selected, missing } = resolveSpatialZones(district ? [district] : [...zones, ...layers.rows], selection);
-  const filters = readAnalysisFilters(params, mapOrigin || params.get("origen") === "mapa");
+  const fromMap = params.get("origen") === "mapa";
+  const filters = readAnalysisFilters(params, fromMap);
+  const clearFilters = () => {
+    const changes = Object.fromEntries([...Object.keys(filters), ...periodKeys, "categoria", "distrito", "provincia"].map((key) => [key, null]));
+    if (mapOrigin || fromMap) changes.anio = "todos";
+    setFilters(changes);
+  };
   const years = [...data.recursos, ...data.proyectos].map((item) => item.anio);
   const mapParams = spatialMapParams(mapOrigin?.split("?")[1], selection, filters);
   const reportParams = conventionalParams(filters);
@@ -78,7 +84,7 @@ export default function SpatialWorkspace({ title, route, showReports, mapOrigin,
           <option value="">Todas las zonas</option>{localZoneOptions(data.zonas).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
         </select></label>
         <InvestmentTypeFilter value={filters.tipo} onChange={(value) => setFilter("tipo", value)} />
-        <button type="button" className="ws-button ws-secondary" onClick={() => setFilters(Object.fromEntries([...Object.keys(filters), ...periodKeys, "categoria", "distrito", "provincia"].map((key) => [key, null])))}>Limpiar filtros</button>
+        <button type="button" className="ws-button ws-secondary" onClick={clearFilters}>Limpiar filtros</button>
       </form>
     </>}
     {layers.loading && layers.rows.length === 0 ? <p role="status">Cargando polígonos guardados…</p>

@@ -1,3 +1,4 @@
+import { updateRouteFilters } from "./routeFilters.js";
 import { periodKeys } from "../services/periods.js";
 
 export function dashboardLink({ comuna, provincia, area, subarea, anio, zona, tipo, zoneId, comparison, ...period } = {}) {
@@ -14,4 +15,17 @@ export function dashboardLink({ comuna, provincia, area, subarea, anio, zona, ti
   if (comparison) params.set("compararSuperficies", "1");
   params.set("origen", "mapa");
   return `/?${params}`;
+}
+
+// La ficha municipal admite clasificación y año, pero no los filtros espaciales.
+export function municipalityMapLink({ comuna, area, subarea, anio }, province, mapOrigin) {
+  const params = new URLSearchParams(mapOrigin?.split("?")[1]);
+  if (params.get("municipio") !== comuna) {
+    for (const key of ["provincia", "distrito", "estado", "pestana", "registro", "tipoRegistro"]) params.delete(key);
+  }
+  const next = updateRouteFilters(params, {
+    municipio: comuna, categoria: null, area: comuna && area, subarea: comuna && area && subarea,
+    anio: comuna && anio, provincia: province ?? (comuna ? params.get("provincia") : null),
+  });
+  return next.size ? `/mapa?${next}` : "/mapa";
 }

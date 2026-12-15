@@ -1,5 +1,6 @@
 import { useAuth } from "../context/useAuth";
 import { usePortfolio } from "../context/portfolioState";
+import { analysisFilterChanges } from "../services/analysisFilters";
 import { areaSubareas } from "../services/subareas";
 import { useEffect } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
@@ -10,15 +11,19 @@ const emptyDefaults = {};
 // También se restauran enlaces guardados antes de actualizar el catálogo.
 export function useInvestmentFilters(key, defaults) {
   const route = useRouteFilters(key, defaults);
-  const { areas } = usePortfolio();
+  const data = usePortfolio();
+  const { areas } = data;
   const { params, setFilters } = route;
   const { user, loading } = useAuth();
   const { pathname, search } = useLocation();
   const area = params.get("area") ?? params.get("categoria");
   const subarea = params.get("subarea");
   useEffect(() => {
+    const analysis = ["mapa-regional", "dashboard", "reportes"].includes(key);
+    // Al salir, el router puede estar navegando ya al Dashboard.
+    if (analysis && (window.location.pathname !== pathname || window.location.search !== search)) return;
     // Los enlaces recordados pueden pertenecer a una sesión que ya terminó.
-    if (!loading && !user && ["mapa-regional", "dashboard", "reportes"].includes(key)) {
+    if (!loading && !user && analysis) {
       const remove = {};
       const custom = (id) => /^(zona-|guardado-)/.test(id);
       const ids = params.get("analisis")?.split(",") ?? [];
@@ -31,15 +36,16 @@ export function useInvestmentFilters(key, defaults) {
         for (const field of ["zona", "foco"]) if (custom(params.get(field))) remove[field] = null;
       }
       if (Object.keys(remove).length) {
-        // Al salir, el router puede estar navegando ya al Dashboard.
-        if (window.location.pathname === pathname && window.location.search === search) setFilters(remove);
+        setFilters(remove);
         return;
       }
     }
+    const changes = analysis ? analysisFilterChanges(key, params, data) : {};
     if (subarea && areas.length && !areaSubareas(areas, area).some((item) => item.id === subarea)) {
-      setFilters({ subarea: null });
+      changes.subarea = null;
     }
-  }, [area, subarea, areas, setFilters, params, key, loading, user, pathname, search]);
+    if (Object.keys(changes).length) setFilters(changes);
+  }, [area, subarea, areas, data, setFilters, params, key, loading, user, pathname, search]);
   return route;
 }
 

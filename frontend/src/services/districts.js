@@ -1,6 +1,6 @@
-import { api } from "./api";
-import { communeOptions } from "./territorialOptions";
-import { normalizeText } from "../utils/normalizeText";
+import { api } from "./api.js";
+import { communeOptions } from "./territorialOptions.js";
+import { normalizeText } from "../utils/normalizeText.js";
 
 export const districtTypes = { URBANO: "Urbano", RURAL: "Rural", MIXTO: "Mixto" };
 export const districtCommunes = communeOptions;

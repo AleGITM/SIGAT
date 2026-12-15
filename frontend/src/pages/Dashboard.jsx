@@ -1,6 +1,7 @@
 import { memo, useMemo } from "react";
 import { ProjectFundingTable } from "../components/registros/ProjectFunding";
 import PeriodFilters, { MissingDates } from "../components/workspace/PeriodFilters";
+import { municipalityMapLink } from "../utils/dashboardLink";
 import { readAnalysisFilters } from "../services/analysisStore";
 import { periodLabel, isSubannual } from "../services/periods";
 import { InvestmentAreaFilters, AreaLabel, AreaLegend } from "../components/areas/AreaIdentity";
@@ -74,13 +75,15 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
       : !counting ? { key: "count", label: "Cantidad de registros", unit: "count" } : null,
   };
   const { mode: graph } = effectiveChart(model, chart);
-  const clear = () => resetFilters();
+  const clear = () => params.get("origen") === "mapa"
+    ? resetFilters({}, { state: { rememberFilters: false } }) : resetFilters();
   const indicators = Object.entries(indicatorTitles).filter(([key]) => !filters.tipo || key === "registros"
     || key === (filters.tipo === "proyectos" ? "presupuesto" : "monto"));
-  const back = mapOrigin ?? (filters.comuna ? `/mapa?municipio=${encodeURIComponent(filters.comuna)}` : "/mapa");
+  const back = mapOrigin && params.get("origen") !== "mapa"
+    ? mapOrigin : municipalityMapLink(filters, province, mapOrigin);
   const resourceZones = new Set(analysis.resourceRecords.map((item) => item.zona_id).filter(Boolean)).size;
   return <section className="sigat-dashboard sigat-workspace" aria-label="Análisis territorial">
-    <ModuleHeader eyebrow="Panorama territorial" title="Dashboard"><Link className="ws-button ws-secondary" to={back} onClick={onReturnToMap}>Volver al mapa</Link></ModuleHeader>
+    <ModuleHeader eyebrow="Panorama territorial" title="Dashboard"><Link className="ws-button ws-secondary" to={back} onClick={back === mapOrigin ? onReturnToMap : undefined}>Volver al mapa</Link></ModuleHeader>
     {regionalRecords.length > 0 && <form className="ws-filters dashboard-filters" onSubmit={(event) => event.preventDefault()} aria-label="Filtros del Dashboard">
       <ProvinceCommuneFilters route={route} />
       <InvestmentTypeFilter value={filters.tipo} onChange={(tipo) => route.setFilters({

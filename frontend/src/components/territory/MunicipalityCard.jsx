@@ -1,3 +1,4 @@
+import { periodKeys } from "../../services/periods";
 import { readClassification } from "../../services/analysisStore";
 import { InvestmentAreaFilters, AreaLabel } from "../areas/AreaIdentity";
 import RecordHistoryLink from "../registros/RecordHistoryLink";
@@ -35,10 +36,15 @@ export default function MunicipalityCard({ user, municipality, data, records, pa
   const id = useId();
   const allRecords = (records ?? territorialRecords(data, { includeCancelled: true })).filter((item) => item.comunaId === municipality.id);
   const filters = readClassification(params);
-  const rows = allRecords.filter((item) => matchesClassification(item, filters) && (!params.get("estado") || item.estado === params.get("estado")) && (!params.get("anio") || String(item.anio) === params.get("anio")));
+  const year = params.get("anio") === "todos" ? "" : params.get("anio") ?? "";
+  const changeYear = (anio) => {
+    if (anio) setFilter("anio", anio);
+    else setFilters(Object.fromEntries(["anio", ...periodKeys].map((key) => [key, null])));
+  };
+  const rows = allRecords.filter((item) => matchesClassification(item, filters) && (!params.get("estado") || item.estado === params.get("estado")) && (!year || String(item.anio) === year));
   const tabs = [{ value: "resumen", label: "Resumen" }, ...(allRecords.length ? [{ value: "registros", label: "Registros" }] : []), { value: "contacto", label: "Contacto" }];
   const tab = tabs.some((item) => item.value === params.get("pestana")) ? params.get("pestana") : "resumen";
-  const years = [...new Set(allRecords.map((item) => String(item.anio)).concat(params.get("anio") || []))].sort((a, b) => Number(b) - Number(a));
+  const years = [...new Set(allRecords.map((item) => String(item.anio)).concat(year || []))].sort((a, b) => Number(b) - Number(a));
   const states = [...new Set(allRecords.map((item) => item.estado).concat(params.get("estado") || []))].sort();
   const summary = summarizeRecords(rows.filter((record) => record.estado !== "Cancelado"));
   const activate = (value) => setFilter("pestana", value);
@@ -58,7 +64,7 @@ export default function MunicipalityCard({ user, municipality, data, records, pa
         {summary.length > 0 && <section className="municipality-record-overview" aria-label="Resumen de registros"><h3>Registros asociados</h3><p className="ws-note">Resumen de registros vigentes. El listado conserva los cancelados.</p><dl className="municipality-summary">{summary.map((item) => <div key={item.kind}><dt>{item.count} {item.kind}</dt>{item.amount > 0 && <dd>{money.format(item.amount)}</dd>}</div>)}</dl></section>}
         <div className="municipality-main-actions">
           {getMunicipalBuildingPoint(municipality) ? <button className="ws-button" type="button" onClick={onLocateBuilding}><MapPin size={15} aria-hidden="true" />Ver edificio municipal</button> : <p className="municipality-brief-note">Ubicación del edificio pendiente de verificación.</p>}
-          <MapDashboardLink filters={{ comuna: municipality.id, ...filters, anio: params.get("anio") }}>Analizar comuna en Dashboard</MapDashboardLink>
+          <MapDashboardLink filters={{ comuna: municipality.id, ...filters, anio: year }}>Analizar comuna en Dashboard</MapDashboardLink>
         </div>
       </>}
       {tab === "contacto" && <ul className="municipality-contact-list"><Contact title="Dirección" field={municipality.direccion} Icon={MapPin} /><Contact title="Teléfono institucional" field={municipality.telefono} type="phone" Icon={Phone} /><Contact title="Correo de contacto" field={municipality.correo} type="email" Icon={Mail} /><Contact title="Sitio web" field={municipality.sitioWeb} type="web" Icon={Globe} /></ul>}
@@ -66,7 +72,7 @@ export default function MunicipalityCard({ user, municipality, data, records, pa
         <form className="municipality-record-filters" onSubmit={(event) => event.preventDefault()} aria-label="Filtrar registros municipales">
           <InvestmentAreaFilters areas={data.areas} filters={filters} setFilters={setFilters} />
           <label>Estado<select value={params.get("estado") ?? ""} onChange={(event) => setFilter("estado", event.target.value)}><option value="">Todos los estados</option>{states.map((state) => <option key={state}>{state}</option>)}</select></label>
-          <label>Año<select value={params.get("anio") ?? ""} onChange={(event) => setFilter("anio", event.target.value)}><option value="">Todos los años</option>{years.map((year) => <option key={year}>{year}</option>)}</select></label>
+          <label>Año<select value={year} onChange={(event) => changeYear(event.target.value)}><option value="">Todos los años</option>{years.map((year) => <option key={year}>{year}</option>)}</select></label>
           <button type="button" className="ws-button ws-secondary" onClick={onClearFilters}>Limpiar filtros</button>
         </form>
         {!rows.length && <p className="ws-empty" role="status">No hay registros que coincidan con los filtros.</p>}
