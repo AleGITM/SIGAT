@@ -89,7 +89,7 @@ Todas las operaciones consultan la API REST. El detalle de rutas y permisos se e
 
 ## Flujo de trabajo
 
-`main` contiene la versión integrada del proyecto. `feature/frontend`, `feature/backend` y `feature/database` corresponden a las ramas del desarrollo inicial.
+`main` contiene la versión integrada del proyecto. `feature/frontend`, `feature/backend` y `feature/database` corresponden a las ramas del desarrollo inicial y su contenido ya está integrado en `main`.
 
 Crear una rama `feature/<nombre>` desde `main` actualizada para cada funcionalidad. Registrar cambios relacionados en commits con mensajes descriptivos. Publicar la rama y abrir un Pull Request hacia `main` con el alcance y las verificaciones realizadas. La incorporación a `main` se realiza tras la revisión del Pull Request.
 
