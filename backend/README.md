@@ -101,14 +101,14 @@ Todas las rutas tienen el prefijo `/api`. Los éxitos de negocio contienen `stat
 
 En las consultas territoriales, omitir `zona` incluye todas las inversiones. Un identificador filtra por esa zona y `zona=sin-zona` selecciona los recursos sin asignación y los proyectos, sujetos a los demás filtros. Agrupar por zona devuelve `sin-zona` para ese conjunto.
 
-## Seguridad e integración pendiente
+## Seguridad e integridad
 
-Express limita los cuerpos JSON a 256 kB, deshabilita la cabecera `X-Powered-By` y controla el acceso entre orígenes mediante la lista CORS. El repositorio municipal utiliza consultas parametrizadas. El acceso a PostgreSQL se realiza con el rol de aplicación. [Roles y privilegios de base de datos](../database/README.md#roles-y-privilegios)
+Express limita los cuerpos JSON a 256 kB, deshabilita la cabecera `X-Powered-By` y controla el acceso entre orígenes mediante la lista CORS. Los repositorios utilizan consultas parametrizadas. El acceso a PostgreSQL se realiza con el rol de aplicación. [Roles y privilegios de base de datos](../database/README.md#roles-y-privilegios)
 
 El servicio de autenticación valida la contraseña con bcrypt y el JWT HS256 mediante firma, emisor, audiencia y expiración. Los JWT actuales identifican al usuario mediante el campo `sub`. El middleware consulta la identidad vigente y aplica permisos y alcance municipal en las rutas protegidas. La identidad indicada por el cliente no concede permisos. El repositorio de identidad crea la sesión con la cuenta de autenticación. La consulta de identidad vigente y la revocación individual utilizan la cuenta de aplicación.
 
-La conexión de las operaciones de negocio debe validar la existencia de la comuna y de la zona y la pertenencia de la subárea. Las ocho áreas conservan sus nombres y colores y las asignaciones históricas a catálogos inactivos se preservan. Las escrituras deben comprobar el ámbito municipal en la transacción.
+Las altas y modificaciones validan la pertenencia de la subárea al área y delegan la transacción a las operaciones de `sigat_api`, que comprueban la comuna, la zona y el ámbito municipal. Las ocho áreas conservan sus nombres y colores y las asignaciones históricas a catálogos inactivos se preservan.
 
-Una solicitud de cancelación pendiente bloquea la edición del recurso. La aprobación y el cambio al estado "Cancelado" deben ser atómicos. Los indicadores y reportes excluyen los recursos cancelados. Los listados públicos pueden mostrar su estado.
+Una solicitud de cancelación pendiente bloquea la edición del recurso. La aprobación y el cambio al estado "Cancelado" se realizan en una misma transacción. Los indicadores y reportes excluyen los recursos cancelados. Los listados públicos pueden mostrar su estado.
 
-La ubicación de un registro se representa como GeoJSON Point con longitud, latitud, verificación y procedencia. Su resolución corresponde al servidor al integrar la operación de negocio. Los edificios municipales se publican con ubicación y procedencia propias. [Contratos SQL](../database/README.md#integración-con-la-api)
+La ubicación de un registro se representa como GeoJSON Point con longitud, latitud, verificación y procedencia. La administración consulta la ubicación propuesta y la verifica mediante `/inversiones/:kind/:id/ubicacion`. Los edificios municipales se publican con ubicación y procedencia propias. [Contratos SQL](../database/README.md#integración-con-la-api)
