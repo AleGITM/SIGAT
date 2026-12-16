@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Info, MapPin, X } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, ChevronLeft, ChevronRight, Info, MapPin, X } from "lucide-react";
 import DialogBase from "../components/workspace/DialogBase";
 import useReducedMotion from "../hooks/useReducedMotion";
 import photos from "../data/inicio.json";
 import "./Inicio.css";
 
 const wrap = (index) => (index + photos.length) % photos.length;
+const interval = 7000;
 
 function Panorama() {
   const reduced = useReducedMotion();
@@ -32,6 +34,12 @@ function Panorama() {
     });
     return () => { cancelled = true; };
   }, [target, current, incoming, ready, reduced]);
+
+  useEffect(() => {
+    if (reduced || !ready || incoming !== null || current !== target) return;
+    const timer = setTimeout(() => setTarget((index) => wrap(index + 1)), interval);
+    return () => clearTimeout(timer);
+  }, [reduced, ready, incoming, current, target]);
 
   useEffect(() => {
     if (incoming === null) return;
@@ -79,7 +87,7 @@ function Panorama() {
       const entering = index === incoming;
       return <div key={photo.src} data-slide={index} aria-hidden={!active}
         role="group" aria-roledescription="fotografía" aria-label={`${index + 1} de ${photos.length}`}
-        className={`home-slide${active ? " home-current" : entering ? " home-incoming" : ""}`}>
+        className={`home-slide${index % 2 ? " home-drift" : ""}${active ? " home-current" : entering ? " home-incoming" : ""}`}>
         <img src={photo.src} alt={photo.alt} draggable="false" decoding="async"
           fetchPriority={active ? "high" : "low"}
           style={{ objectPosition: `50% ${photo.position}%` }} />
@@ -99,6 +107,7 @@ function Panorama() {
       <ChevronRight aria-hidden="true" />
     </button>
     <span className="home-position" aria-hidden="true">{visible + 1} / {photos.length}</span>
+    {!reduced && ready && <span key={visible} className="home-progress" aria-hidden="true" />}
   </section>;
 }
 
@@ -125,16 +134,27 @@ function PhotoCredits() {
   </>;
 }
 
+
+const facts = [["33", "comunas"], ["3", "provincias"], ["8", "áreas de inversión"]];
+
 export default function Inicio() {
   return <section className="sigat-home" aria-labelledby="home-title">
-    <header className="home-intro">
-      <h1 id="home-title">Bienvenido a SIGAT</h1>
-      <p>Herramienta de gestión y análisis territorial de la Región de O’Higgins.</p>
-      <p>Consulta, visualiza y analiza recursos y proyectos de inversión municipal.</p>
-    </header>
     <div className="home-gallery">
       <Panorama />
+      <header className="home-intro">
+        <p className="home-eyebrow">Región del Libertador General Bernardo O’Higgins</p>
+        <h1 id="home-title">Bienvenido a SIGAT</h1>
+        <p>Herramienta de gestión y análisis territorial de la Región de O’Higgins.</p>
+        <p>Consulta, visualiza y analiza recursos y proyectos de inversión municipal.</p>
+        <div className="home-actions">
+          <Link className="home-cta" to="/mapa">Explorar el mapa<ArrowRight size={18} aria-hidden="true" /></Link>
+          <Link className="home-cta home-cta-secondary" to="/dashboard">Ver el Dashboard</Link>
+        </div>
+      </header>
       <PhotoCredits />
     </div>
+    <dl className="home-facts" aria-label="Cobertura de SIGAT">
+      {facts.map(([value, label]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+    </dl>
   </section>;
 }

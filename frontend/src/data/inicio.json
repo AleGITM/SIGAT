@@ -1,6 +1,6 @@
 [
   {
-    "place": "Sewell",
+    "place": "Machalí",
     "province": "Cachapoal",
     "src": "/inicio/sewell.webp",
     "alt": "Casas de colores del campamento minero en la cordillera nevada",
@@ -11,7 +11,7 @@
     "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
   },
   {
-    "place": "Punta de Lobos",
+    "place": "Pichilemu",
     "province": "Cardenal Caro",
     "src": "/inicio/punta-de-lobos.webp",
     "alt": "Olas del Pacífico junto a los dos morros de Punta de Lobos",
@@ -22,7 +22,7 @@
     "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
   },
   {
-    "place": "Valle de Apalta",
+    "place": "Santa Cruz",
     "province": "Colchagua",
     "src": "/inicio/apalta.webp",
     "alt": "Viñedos de la ladera y campos al pie de los cerros",
@@ -31,39 +31,6 @@
     "source": "https://commons.wikimedia.org/wiki/File:Vi%C3%B1a_Montes_(20348984418).jpg",
     "license": "CC BY 2.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
-  },
-  {
-    "place": "Azudas de Larmahue",
-    "province": "Cachapoal",
-    "src": "/inicio/larmahue.webp",
-    "alt": "Ruedas de madera sobre un canal de riego entre árboles de Pichidegua",
-    "position": 54,
-    "author": "Jonathan JimenezRifo",
-    "source": "https://commons.wikimedia.org/wiki/File:Azudas_de_Larmahue_8.jpg",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
-  },
-  {
-    "place": "Caleta de Bucalemu",
-    "province": "Cardenal Caro",
-    "src": "/inicio/bucalemu.webp",
-    "alt": "Botes de pesca en la arena frente a las casas de la caleta",
-    "position": 34,
-    "author": "alexander morales",
-    "source": "https://commons.wikimedia.org/wiki/File:Bucalemu,_Paredones,_VI_Regi%C3%B3n,_Chile_-_panoramio.jpg",
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
-  },
-  {
-    "place": "Río Las Damas",
-    "province": "Colchagua",
-    "src": "/inicio/rio-las-damas.webp",
-    "alt": "Cauce del río entre laderas rocosas y cumbres nevadas de la cordillera",
-    "position": 31,
-    "author": "Roberto Araya Barckhahn",
-    "source": "https://commons.wikimedia.org/wiki/File:R%C3%ADo_Las_Damas_(Tinguiririca).JPG",
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
   },
   {
     "place": "Rancagua",
@@ -77,46 +44,57 @@
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
-    "place": "Paredones",
-    "province": "Cardenal Caro",
-    "src": "/inicio/paredones.webp",
-    "alt": "Cosecha de sal en las salinas de Lo Valdivia",
-    "position": 49,
-    "author": "Marco Antonio Correa Flores",
-    "source": "https://commons.wikimedia.org/wiki/File:Salinas_Lo_Valdivia,_comuna_Paredones,_Chile.jpg",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
-  },
-  {
-    "place": "Santa Cruz",
-    "province": "Colchagua",
-    "src": "/inicio/santa-cruz.webp",
-    "alt": "Entrada al Museo de Colchagua entre palmeras y jardines",
-    "position": 52,
-    "author": "RL GNZLZ from Chile",
-    "source": "https://commons.wikimedia.org/wiki/File:Santa_Cruz,_ChiLe_(43260732915).jpg",
-    "license": "CC BY-SA 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/"
-  },
-  {
-    "place": "Río de los Cipreses",
+    "place": "Coltauco",
     "province": "Cachapoal",
-    "src": "/inicio/rio-de-los-cipreses.webp",
-    "alt": "Río y bosque junto a la reserva nacional en el sector de Chacayes",
+    "src": "/inicio/coltauco.webp",
+    "alt": "Antigua carreta de madera en los jardines de la Municipalidad de Coltauco",
     "position": 55,
     "author": "Marco Antonio Correa Flores",
-    "source": "https://commons.wikimedia.org/wiki/File:R%C3%ADo_Los_Cipreses.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Edificio_Municipalidad_de_Coltauco.jpg",
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
   },
   {
-    "place": "Matanzas",
+    "place": "Chimbarongo",
+    "province": "Colchagua",
+    "src": "/inicio/chimbarongo.webp",
+    "alt": "Palmeras y senderos de la Plaza de Armas de Chimbarongo",
+    "position": 55,
+    "author": "Marco Antonio Correa Flores",
+    "source": "https://commons.wikimedia.org/wiki/File:Plaza_de_Armas_de_Chimbarongo_01.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "place": "Pichidegua",
+    "province": "Cachapoal",
+    "src": "/inicio/larmahue.webp",
+    "alt": "Ruedas de madera sobre un canal de riego entre árboles de Pichidegua",
+    "position": 54,
+    "author": "Jonathan JimenezRifo",
+    "source": "https://commons.wikimedia.org/wiki/File:Azudas_de_Larmahue_8.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "place": "Paredones",
     "province": "Cardenal Caro",
-    "src": "/inicio/matanzas.webp",
-    "alt": "Vista de la costa de Matanzas y su bahía",
-    "position": 50,
-    "author": "R.A.T.P.",
-    "source": "https://commons.wikimedia.org/wiki/File:Matanza._-_panoramio_(2).jpg",
+    "src": "/inicio/bucalemu.webp",
+    "alt": "Botes de pesca en la arena frente a las casas de la caleta",
+    "position": 34,
+    "author": "alexander morales",
+    "source": "https://commons.wikimedia.org/wiki/File:Bucalemu,_Paredones,_VI_Regi%C3%B3n,_Chile_-_panoramio.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "place": "Doñihue",
+    "province": "Cachapoal",
+    "src": "/inicio/donihue.webp",
+    "alt": "Pileta y árboles de la Plaza de Armas de Doñihue",
+    "position": 60,
+    "author": "Marco Antonio Correa Flores",
+    "source": "https://commons.wikimedia.org/wiki/File:Plaza_de_Armas_de_Do%C3%B1ihue.jpg",
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
   },
@@ -132,7 +110,7 @@
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/"
   },
   {
-    "place": "Parque La Puntilla",
+    "place": "San Vicente de Tagua Tagua",
     "province": "Cachapoal",
     "src": "/inicio/la-puntilla.webp",
     "alt": "Sendero entre árboles junto al agua en San Vicente de Tagua Tagua",
@@ -143,15 +121,59 @@
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
-    "place": "Parque Agustín Ross",
-    "province": "Cardenal Caro",
-    "src": "/inicio/parque-ross.webp",
-    "alt": "Palmeras a ambos lados de la entrada al parque en Pichilemu",
-    "position": 62,
-    "author": "Tommy Boy",
-    "source": "https://commons.wikimedia.org/wiki/File:Parque_Pichilemu.jpg",
+    "place": "Codegua",
+    "province": "Cachapoal",
+    "src": "/inicio/codegua.webp",
+    "alt": "Edificio municipal y plaza de Codegua con sus faroles",
+    "position": 55,
+    "author": "Penarc",
+    "source": "https://commons.wikimedia.org/wiki/File:I_M_Codegua_06.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "place": "Chépica",
+    "province": "Colchagua",
+    "src": "/inicio/chepica.webp",
+    "alt": "Palmas chilenas y cerros en la Reserva Las Palmas de Chépica",
+    "position": 50,
+    "author": "Malissette",
+    "source": "https://commons.wikimedia.org/wiki/File:Reserva_Las_Palmas_Ch%C3%A9pica_VI_Regi%C3%B3n.JPG",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "place": "Rengo",
+    "province": "Cachapoal",
+    "src": "/inicio/rengo.webp",
+    "alt": "Comercio y tránsito en la calle Democracia de Rengo",
+    "position": 55,
+    "author": "Aeveraal",
+    "source": "https://commons.wikimedia.org/wiki/File:Rengo-calleDemocracia20150808_160255.jpg",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "place": "Navidad",
+    "province": "Cardenal Caro",
+    "src": "/inicio/matanzas.webp",
+    "alt": "Vista de la costa de Matanzas y su bahía",
+    "position": 50,
+    "author": "R.A.T.P.",
+    "source": "https://commons.wikimedia.org/wiki/File:Matanza._-_panoramio_(2).jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "place": "Coínco",
+    "province": "Cachapoal",
+    "src": "/inicio/coinco.webp",
+    "alt": "Edificio de dos pisos con corredores de madera en el centro de Coínco",
+    "position": 55,
+    "author": "Penarc",
+    "source": "https://commons.wikimedia.org/wiki/File:I_M_Coinco_03.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
   },
   {
     "place": "Pumanque",
@@ -165,7 +187,7 @@
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/"
   },
   {
-    "place": "Lago Rapel",
+    "place": "Las Cabras",
     "province": "Cachapoal",
     "src": "/inicio/lago-rapel.webp",
     "alt": "Atardecer en la orilla del lago en Las Cabras",
@@ -176,15 +198,15 @@
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
   },
   {
-    "place": "Cáhuil",
-    "province": "Cardenal Caro",
-    "src": "/inicio/cahuil.webp",
-    "alt": "Botes junto al puente sobre la laguna de Cáhuil",
-    "position": 57,
+    "place": "Olivar",
+    "province": "Cachapoal",
+    "src": "/inicio/olivar.webp",
+    "alt": "Carruaje con banderas chilenas durante la fiesta de Cuasimodo en Olivar",
+    "position": 55,
     "author": "Marco Antonio Correa Flores",
-    "source": "https://commons.wikimedia.org/wiki/File:Laguna_y_Puente_C%C3%A4huil,_comuna_de_Pichilemu,_Chile.jpg",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    "source": "https://commons.wikimedia.org/wiki/File:Fiesta_Cuasimodo.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
   },
   {
     "place": "San Fernando",

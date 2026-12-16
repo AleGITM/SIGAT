@@ -3,14 +3,14 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import photos from "../src/data/inicio.json" with { type: "json" };
 
-test("Inicio alterna las tres provincias, incluso al reiniciar, con archivos locales y créditos", async () => {
-  assert.ok(photos.length >= 18 && photos.some(({ place }) => place === "Sewell"));
+test("Inicio muestra una comuna distinta por foto, de las tres provincias, con archivos locales y créditos", async () => {
+  assert.ok(photos.length >= 18 && photos[0].src === "/inicio/sewell.webp");
   assert.equal(new Set(photos.map(({ src }) => src)).size, photos.length);
+  assert.equal(new Set(photos.map(({ place }) => place)).size, photos.length);
   for (const name of ["Cachapoal", "Colchagua", "Cardenal Caro"]) {
-    assert.equal(photos.filter(({ province }) => province === name).length, photos.length / 3);
+    assert.ok(photos.some(({ province }) => province === name));
   }
-  for (const [index, photo] of photos.entries()) {
-    assert.notEqual(photo.province, photos.at(index - 1).province);
+  for (const photo of photos) {
     assert.match(photo.src, /^\/inicio\/[a-z-]+\.webp$/);
     const bytes = await readFile(new URL("../public" + photo.src, import.meta.url));
     assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
