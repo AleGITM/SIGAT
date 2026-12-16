@@ -5,6 +5,8 @@ import Login from "./pages/Login";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/NotFound";
 import { PERMISSIONS as P } from "./config/permissions";
+import { useAuth } from "./context/useAuth";
+import { visitaElegida } from "./services/visitante";
 import "./App.css";
 
 const Inicio = lazy(() => import("./pages/Inicio"));
@@ -22,8 +24,10 @@ const CatalogoDistritos = lazy(() => import("./pages/gestion/CatalogoDistritos")
 
 function HomeRoute() {
   const { search, hash, state } = useLocation();
+  const { user, loading } = useAuth();
   // Conservar los enlaces al Dashboard anteriores a la incorporación de Inicio.
   if (search) return <Navigate to={{ pathname: "/dashboard", search, hash }} state={state} replace />;
+  if (!loading && !user && !visitaElegida()) return <Navigate to="/login" replace />;
   return <Inicio />;
 }
 

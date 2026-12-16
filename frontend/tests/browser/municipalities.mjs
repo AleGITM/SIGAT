@@ -241,6 +241,8 @@ test("Inicio avanza con un intervalo, precarga sus vecinas y conserva la foto du
   const photo = () => read('document.querySelector(".home-current img")?.getAttribute("src")');
   const next = () => read('document.querySelector(".home-next").click()');
   const pending = "/inicio/punta-de-lobos.webp";
+  await navigate(browser, "/acerca-de");
+  await read('sessionStorage.setItem("sigat.visitante", "1")');
   await browser.intercept(pending);
   await navigate(browser, "/");
   await browser.waitForText("Bienvenido a SIGAT");

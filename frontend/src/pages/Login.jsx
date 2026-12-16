@@ -1,9 +1,13 @@
-import { useState } from "react";
-import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { Eye, EyeOff, MapPin, ArrowRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Eye, EyeOff, MapPin, ArrowRight, Check } from "lucide-react";
+import logoSigat from "../assets/logo-sigat-claro.webp";
+import photos from "../data/inicio.json";
 import AccountRequestForm from "../components/AccountRequestForm";
 import LocalDevelopmentAccounts from "../components/LocalDevelopmentAccounts";
 import { useAuth } from "../context/useAuth";
+import useReducedMotion from "../hooks/useReducedMotion";
+import { elegirVisita } from "../services/visitante";
 import "./Login.css";
 
 function safeDestination(value) {
@@ -11,6 +15,8 @@ function safeDestination(value) {
   const allowed = ["/", "/dashboard", "/mapa", "/recursos", "/areas-inversion", "/zonas", "/zonas-preview.html", "/reportes", "/gestion/recursos", "/gestion/proyectos", "/gestion/zonas", "/gestion/categorias", "/gestion/usuarios", "/gestion/solicitudes", "/gestion/historial"];
   return allowed.includes(value.split(/[?#]/)[0]) ? value.replace(/^\/zonas-preview\.html(?=[?#]|$)/, "/zonas") : "/";
 }
+const highlights = ["Inversión municipal de las 33 comunas", "Mapas, distritos y zonas de análisis", "Indicadores y reportes en PDF o CSV"];
+
 export default function Login() {
   const { user, loading, sessionEnded, login } = useAuth();
   const navigate = useNavigate();
@@ -22,6 +28,16 @@ export default function Login() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [requesting, setRequesting] = useState(false);
+  const reduced = useReducedMotion();
+  const [slide, setSlide] = useState({ current: 0, previous: null });
+  const photo = photos[slide.current];
+  useEffect(() => {
+    if (reduced) return;
+    const next = (slide.current + 1) % photos.length;
+    new Image().src = photos[next].src;
+    const timer = setTimeout(() => setSlide({ current: next, previous: slide.current }), 7000);
+    return () => clearTimeout(timer);
+  }, [reduced, slide]);
   function go(path) {
     navigate(path, { replace: true });
   }
@@ -43,6 +59,22 @@ export default function Login() {
     return <Navigate to={destination} replace />;
   }
   return <main className="login-page">
+    <aside className="login-showcase">
+      {[slide.previous, slide.current].map((index) => index !== null && <div key={photos[index].src} aria-hidden="true"
+        className={`login-backdrop${index === slide.current && slide.previous !== null ? " login-backdrop-in" : ""}`}
+        style={{ backgroundImage: `url(${photos[index].src})`, backgroundPosition: `50% ${photos[index].position}%` }} />)}
+      <img className="login-logo" src={logoSigat} width="420" height="191" alt="SIGAT — Sistema de Gestión y Análisis Territorial" />
+      <div className="login-showcase-text">
+        <h2>Gestión y análisis territorial de la Región de O’Higgins</h2>
+        <ul>{highlights.map((item) => <li key={item}><Check size={17} aria-hidden="true" />{item}</li>)}</ul>
+      </div>
+      <p className="login-photo"><MapPin size={14} aria-hidden="true" />{photo.place} · {photo.author} · {photo.license}</p>
+    </aside>
+    <nav className="login-info" aria-label="Información del sitio">
+      <Link to="/acerca-de">Acerca de</Link>
+      <Link to="/acerca-de#nosotros">Nosotros</Link>
+      <Link to="/acerca-de#contacto">Contáctanos</Link>
+    </nav>
     <div className="login-shell">
       <header className="login-brand">
         <MapPin size={25} aria-hidden="true" />
@@ -75,10 +107,11 @@ export default function Login() {
           <div className="login-links">
             <button className="login-guest" type="button" onClick={() => { setPassword(""); setError(""); setRequesting(true); }}
               disabled={busy}>Solicitar cuenta</button>
-            <button className="login-guest" type="button" onClick={() => go("/")} disabled={busy}>Continuar como invitado</button>
+            <button className="login-guest" type="button" onClick={() => { elegirVisita(); go("/"); }} disabled={busy}>Continuar como invitado</button>
           </div>
         </>}
       </section>
+      <p className="login-copy">© {new Date().getFullYear()} SIGAT. Todos los derechos reservados.</p>
     </div>
   </main>;
 }
