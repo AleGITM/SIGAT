@@ -15,6 +15,7 @@ const Recursos = lazy(() => import("./pages/Recursos"));
 const Zonas = lazy(() => import("./pages/Zonas"));
 const MapaTerritorial = lazy(() => import("./pages/MapaTerritorial"));
 const Reportes = lazy(() => import("./pages/Reportes"));
+const Acerca = lazy(() => import("./pages/Acerca"));
 const Solicitudes = lazy(() => import("./pages/gestion/Solicitudes"));
 const GestionRecursos = lazy(() => import("./pages/gestion/GestionRecursos"));
 const GestionProyectos = lazy(() => import("./pages/gestion/GestionProyectos"));
@@ -67,6 +68,7 @@ export default function App() {
         <Route path="zonas-preview.html" element={<LegacyZonas />} />
 
         <Route path="/reportes" element={<Reportes />} />
+        <Route path="acerca-de" element={<Acerca />} />
         {[
           ["recursos", P.CREATE_RESOURCE, <GestionRecursos />],
           ["proyectos", P.CREATE_PROJECT, <GestionProyectos />],
