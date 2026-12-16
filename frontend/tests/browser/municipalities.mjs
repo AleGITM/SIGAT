@@ -1381,9 +1381,7 @@ test("los distritos 2024 de las 33 comunas alimentan el catálogo y el explorado
   assert.equal((await read(`${path}?comuna=06301&tipo=MIXTO&buscar=estacion`))[0].nombre, "ESTACIÓN");
 
   const browser = await openChrome(t);
-  await navigate(browser, "/mapa?municipio=06201", site.origin);
-  await browser.waitForText("Explorar distritos");
-  await clickText(browser, 'a[href="/zonas?comuna=06201"]', "Explorar distritos");
+  await navigate(browser, "/zonas?comuna=06201", site.origin);
   await waitFor(() => browser.evaluate('document.querySelectorAll(".zt-map .leaflet-interactive").length === 6'), "Mapa de Pichilemu con seis distritos");
   assert.equal(await browser.evaluate('document.querySelectorAll(".zt-search-panel [role=option]").length'), 33);
   await browser.evaluate('document.querySelector(".zt-map .leaflet-interactive").dispatchEvent(new MouseEvent("click", {bubbles: true}))');

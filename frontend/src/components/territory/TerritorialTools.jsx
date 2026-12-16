@@ -193,7 +193,6 @@ export default function TerritorialTools({ active, context, zones, selectedZone,
       }}>
         <option value="punto">Identificar un punto</option>
         <option value="proximidad">Buscar inversiones cercanas</option>
-        <option value="superficie">Medir superficies</option>
         <option value="distancia">Medir distancia</option>
       </select></label>
       {tool === "punto" && <CoordinateFields field="punto" label="Coordenadas WGS 84" value={coordinates.punto}

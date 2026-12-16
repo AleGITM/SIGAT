@@ -12,6 +12,7 @@ import MapViewport from "./MapViewport";
 import { areaIds } from "./polygonAreas";
 import PolygonAreaLayers from "./PolygonAreaLayers";
 import TemporaryZones from "./TemporaryZones";
+import BasemapSwitch from "./BasemapSwitch";
 import "leaflet/dist/leaflet.css";
 
 const icons = new Map();
@@ -125,11 +126,11 @@ function MapPointPicker({ onPick }) {
   return null;
 }
 
-export default function RegionalMap({ municipalities, selectedId, scope, target, onSelect, districts, selectedDistrictId, onSelectDistrict, layers, snapOfficial, onOfficialSnapChange, mode, locatedRecords, areas, zones, selectedZoneId, polygonToolsActive, comparisonColors, onSelectZone, polygonSession, onUpdateSaved, onSavedEditChange, onPick, toolOverlay, analysisZones, financialResult }) {
+export default function RegionalMap({ municipalities, selectedId, scope, target, onSelect, districts, selectedDistrictId, onSelectDistrict, layers, basemap = "mapa", onBasemapChange, snapOfficial, onOfficialSnapChange, mode, locatedRecords, areas, zones, selectedZoneId, polygonToolsActive, comparisonColors, onSelectZone, polygonSession, onUpdateSaved, onSavedEditChange, onPick, toolOverlay, analysisZones, financialResult }) {
   const [boundaries, setBoundaries] = useState(null);
   const [polygonControls, setPolygonControls] = useState(null);
   const [error, setError] = useState(false);
-  const [tileError, setTileError] = useState(false);
+  const [tileError, setTileError] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [reducedMotion] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   useEffect(() => {
@@ -154,9 +155,18 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
     {mode === "analizar" && <div ref={setPolygonControls} />}
     {/* Leaflet puede finalizar un zoom animado después de eliminar el mapa. */}
     <MapContainer zoomControl={false} className="regional-leaflet-map" bounds={regionBounds} boundsOptions={{ padding: [24, 24] }} maxBounds={regionBounds} maxBoundsViscosity={1} maxZoom={19} zoomSnap={0.25} scrollWheelZoom dragging touchZoom doubleClickZoom pmIgnore={false} zoomAnimation={false} fadeAnimation={!reducedMotion} markerZoomAnimation={!reducedMotion} inertia={!reducedMotion}>
-      {layers.base && <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19}
+      {layers.base && basemap !== "satelite" && <TileLayer key="mapa" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19}
         attribution={'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · SUBDERE / SMA'}
-        eventHandlers={{ tileerror: () => setTileError(true) }} />}
+        eventHandlers={{ tileerror: () => setTileError("mapa") }} />}
+      {layers.base && basemap === "satelite" && <>
+        <TileLayer key="satelite" url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+          maxZoom={19} maxNativeZoom={18}
+          attribution={'Imágenes &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics · SUBDERE / SMA'}
+          eventHandlers={{ tileerror: () => setTileError("satelite") }} />
+        <TileLayer key="etiquetas" url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+          maxZoom={19} maxNativeZoom={18} />
+      </>}
+      {layers.base && onBasemapChange && <BasemapSwitch value={basemap} onChange={onBasemapChange} />}
       <MapAccessibility label="Mapa territorial" />
       <RegionConstraints boundaries={boundaries} />
       {boundaries && <Boundaries data={boundaries} selectedId={selectedId} onSelect={onSelect} interactive={layers.communes && mode === "explorar"} />}
@@ -206,6 +216,6 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
     </MapContainer>
     {officialShapes.failed && <p className="map-status" role="status">No se pudo mostrar un límite oficial. <button type="button" onClick={officialShapes.retry}>Reintentar</button></p>}
     {error && <p className="map-status" role="status">Límites comunales no disponibles. <button type="button" onClick={() => { setError(false); setAttempt(attempt + 1); }}>Reintentar límites</button></p>}
-    {layers.base && tileError && <p className="map-status" role="status">No se pudo cargar parte del mapa base de OpenStreetMap.</p>}
+    {layers.base && tileError === basemap && <p className="map-status" role="status">No se pudo cargar parte del mapa base.</p>}
   </>;
 }

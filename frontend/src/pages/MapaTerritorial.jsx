@@ -1,7 +1,7 @@
 import TerritorialSelect from "../components/territory/TerritorialSelect";
 import { districtOptions, municipalityOptions } from "../services/territorialOptions";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Building2, Layers2, Maximize2, ScanLine } from "lucide-react";
 import { communeName, getMunicipalBuildingPoint, getRecordPoint, regionBounds } from "../data/territory";
 import useDistricts from "../hooks/useDistricts";
@@ -75,6 +75,7 @@ function TerritorialMap() {
   const districtId = params.get("distrito");
   const mode = params.get("modo") === "analizar" ? "analizar" : "explorar";
   const [snapOfficial, setSnapOfficial] = useState(false);
+  const [basemap, setBasemap] = useState("mapa");
   const [layers, setLayers] = useState(() => ({
     base: true, communes: true, districts: Boolean(districtId), buildings: true, investments: true, surfaces: true,
   }));
@@ -316,14 +317,14 @@ function TerritorialMap() {
       </div>
       <div className="map-toolbar-actions">
         <button className="ws-button ws-secondary" type="button" onClick={showRegion}><Maximize2 size={15} aria-hidden="true" />Ver región completa</button>
-        <MapLayersControl layers={layers} onChange={(key, enabled) => setLayers((current) => ({ ...current, [key]: enabled }))} />
-        <Link className="ws-button ws-secondary" to={selectedCut ? `/zonas?comuna=${encodeURIComponent(selectedCut)}` : "/zonas"}>Explorar distritos</Link>
+        <MapLayersControl layers={layers} onChange={(key, enabled) => setLayers((current) => ({ ...current, [key]: enabled }))}
+          districtsLink={selectedCut ? `/zonas?comuna=${encodeURIComponent(selectedCut)}` : "/zonas"} />
       </div>
     </div>
     <div className={comparing ? "territorial-layout territorial-layout-comparison" : "territorial-layout"}>
       <div className="regional-map-panel">
         <div className={["regional-map-frame", ...Object.keys(layers).filter((name) => !layers[name]).map((name) => `map-hide-${name}`)].join(" ")} ref={mapRef} tabIndex={-1} role="region" aria-label="Mapa interactivo de las comunas de O’Higgins">
-          <Suspense fallback={<div className="regional-map-loading" role="status">Cargando el mapa territorial…</div>}><RegionalMap municipalities={municipalities} selectedId={selectedCut} scope={scope} target={activeTarget} onSelect={select} districts={districts} selectedDistrictId={districtId} onSelectDistrict={selectDistrict} layers={layers} snapOfficial={snapOfficial} onOfficialSnapChange={setSnapOfficial} mode={mode} locatedRecords={locatedRecords} areas={data.areas} zones={zones} selectedZoneId={selectedZone?.id} polygonToolsActive={!showTools} comparisonColors={comparing} onSelectZone={selectZone}
+          <Suspense fallback={<div className="regional-map-loading" role="status">Cargando el mapa territorial…</div>}><RegionalMap municipalities={municipalities} selectedId={selectedCut} scope={scope} target={activeTarget} onSelect={select} districts={districts} selectedDistrictId={districtId} onSelectDistrict={selectDistrict} layers={layers} basemap={basemap} onBasemapChange={setBasemap} snapOfficial={snapOfficial} onOfficialSnapChange={setSnapOfficial} mode={mode} locatedRecords={locatedRecords} areas={data.areas} zones={zones} selectedZoneId={selectedZone?.id} polygonToolsActive={!showTools} comparisonColors={comparing} onSelectZone={selectZone}
             polygonSession={user?.id} onUpdateSaved={updateSavedGeometry}
             onSavedEditChange={(editing, dirty, saving) => { setEditingSaved(editing); setDirtySaved(dirty); setSavingSaved(saving); }} toolOverlay={activeOverlay} analysisZones={spatialSelection} financialResult={mode === "analizar" && financialResult?.key === spatialKey ? financialResult.data : null}
             onPick={activePick && ((point) => { setMapPick(null); activePick.callback(point); })} /></Suspense>

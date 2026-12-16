@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useBlocker } from "react-router-dom";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
+import { Circle, Pentagon, RectangleHorizontal } from "lucide-react";
 import { bindPolygonDrawing } from "./polygonDrawing";
 import "@geoman-io/leaflet-geoman-free";
 import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
@@ -19,7 +20,8 @@ const selectedStyle = { color: "#894214", weight: 4, fillColor: "#e8a45a", fillO
 const polygonOptions = { ...zoneStyle, className: "territorial-drawn-area", pmIgnore: false, bubblingMouseEvents: false };
 const latLngs = (geometry) => L.GeoJSON.coordsToLatLngs(geometry.coordinates, 1);
 const draftGeometry = (layer) => L.polygon(layer.getLatLngs()).toGeoJSON().geometry;
-const drawLabels = { Polygon: "Polígono", Rectangle: "Rectángulo", Circle: "Círculo" };
+const drawLabels = { Rectangle: "Rectángulo", Circle: "Círculo", Polygon: "Polígono" };
+const drawIcons = { Rectangle: RectangleHorizontal, Circle, Polygon: Pentagon };
 const drawInstructions = {
   Rectangle: "Marca dos esquinas opuestas.",
   Circle: "Marca el centro y después un punto del borde.",
@@ -419,18 +421,26 @@ export default function TemporaryZones({ zones, coloredZones, selectedId, contro
         <span role="status">Validando…</span>
         <button type="button" className="ws-button ws-secondary" onClick={() => registry.current.cancel()}>Cancelar validación</button>
       </> : tool.mode === "consulta" ? <>
-        {Object.entries(drawLabels).map(([shape, label]) => <button key={shape} type="button" className="ws-button ws-secondary"
-          data-action={shape} onClick={(event) => {
-            keyboardAction.current = event.detail === 0 ? shape : null;
-            registry.current.startDraw(shape, snap || snapOfficial);
-          }}>Dibujar {label.toLowerCase()}</button>)}
-        <button type="button" className="ws-button ws-secondary" disabled={!selected}
-          data-action="edit" onClick={(event) => {
-            keyboardAction.current = event.detail === 0 ? "edit" : null;
-            registry.current.startEdit(selected.id, snap || snapOfficial);
-          }}>Editar polígono enfocado</button>
-        <label className="polygon-snap"><input type="checkbox" checked={snap} onChange={(event) => setSnap(event.target.checked)} /> Ajustar vértices a trazados</label>
-        <label className="polygon-snap"><input type="checkbox" checked={snapOfficial} onChange={(event) => onOfficialSnapChange(event.target.checked)} /> Ajustar a límites oficiales</label>
+        {Object.entries(drawLabels).map(([shape, label]) => {
+          const Icon = drawIcons[shape];
+          return <button key={shape} type="button" className="ws-button ws-secondary polygon-draw"
+            data-action={shape} onClick={(event) => {
+              keyboardAction.current = event.detail === 0 ? shape : null;
+              registry.current.startDraw(shape, snap || snapOfficial);
+            }}><Icon size={16} aria-hidden="true" />Dibujar {label.toLowerCase()}</button>;
+        })}
+        <details className="polygon-advanced" open={snap || snapOfficial || undefined}>
+          <summary>Opciones avanzadas</summary>
+          <div className="ws-actions">
+            <button type="button" className="ws-button ws-secondary" disabled={!selected}
+              data-action="edit" onClick={(event) => {
+                keyboardAction.current = event.detail === 0 ? "edit" : null;
+                registry.current.startEdit(selected.id, snap || snapOfficial);
+              }}>Editar polígono enfocado</button>
+            <label className="polygon-snap"><input type="checkbox" checked={snap} onChange={(event) => setSnap(event.target.checked)} /> Ajustar vértices a trazados</label>
+            <label className="polygon-snap"><input type="checkbox" checked={snapOfficial} onChange={(event) => onOfficialSnapChange(event.target.checked)} /> Ajustar a límites oficiales</label>
+          </div>
+        </details>
       </> : <>
         {(editing || drawingPolygon) && <><button type="button" className="ws-button" disabled={validating || (drawing && tool.count < 3)} onClick={() => registry.current.finish()}>
           {validating ? "Validando…" : editing ? "Confirmar edición" : "Finalizar dibujo"}
