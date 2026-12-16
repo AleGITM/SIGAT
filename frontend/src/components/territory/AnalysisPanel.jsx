@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Trash2, Eye } from "lucide-react";
 import { subareaName } from "../../services/subareas";
 import { SpatialAreaLabel, InvestmentAreaFilters } from "../areas/AreaIdentity";
 import RecordHistoryLink from "../registros/RecordHistoryLink";
@@ -82,7 +82,7 @@ export default function AnalysisPanel({ user, data, zones, selection, missingZon
         <ul className="municipality-record-list">{result.registros.map((row) => <li key={`${row.tipo}:${row.id}`}>
           <div><small>{row.tipo === "recursos" ? "Recurso" : "Proyecto"} · {row.anio}</small><strong>{row.nombre}</strong><SpatialAreaLabel data={data} row={row} /></div>
           <div className="ws-actions">
-            <button type="button" className="ws-button ws-secondary" onClick={() => setDetail({ ...row, requestKey })} aria-haspopup="dialog">Detalle</button>
+            <button type="button" className="ws-button ws-secondary" onClick={() => setDetail({ ...row, requestKey })} aria-haspopup="dialog"><Eye size={15} aria-hidden="true" />Detalle</button>
             <button type="button" className="ws-button ws-secondary" onClick={(event) => setDetail({ ...row, requestKey, locate: true, fromKeyboard: event.detail === 0 })} aria-haspopup="dialog">Ver en mapa</button>
           </div>
         </li>)}</ul>

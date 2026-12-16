@@ -4,7 +4,7 @@ import { InvestmentAreaFilters, AreaLabel } from "../areas/AreaIdentity";
 import RecordHistoryLink from "../registros/RecordHistoryLink";
 import RecordDetails from "../registros/RecordDetails";
 import { useId, useState } from "react";
-import { Building2, Copy, Globe, Mail, MapPin, Phone } from "lucide-react";
+import { Building2, Copy, Globe, Mail, MapPin, Phone, RotateCcw, Eye } from "lucide-react";
 import { getMunicipalBuildingPoint, getRecordPoint } from "../../data/territory";
 import { matchesClassification, summarizeRecords, territorialRecords } from "../../services/territorialAnalysis";
 import MapDashboardLink from "./MapDashboardLink";
@@ -73,10 +73,10 @@ export default function MunicipalityCard({ user, municipality, data, records, pa
           <InvestmentAreaFilters areas={data.areas} filters={filters} setFilters={setFilters} />
           <label>Estado<select value={params.get("estado") ?? ""} onChange={(event) => setFilter("estado", event.target.value)}><option value="">Todos los estados</option>{states.map((state) => <option key={state}>{state}</option>)}</select></label>
           <label>Año<select value={year} onChange={(event) => changeYear(event.target.value)}><option value="">Todos los años</option>{years.map((year) => <option key={year}>{year}</option>)}</select></label>
-          <button type="button" className="ws-button ws-secondary" onClick={onClearFilters}>Limpiar filtros</button>
+          <button type="button" className="ws-button ws-secondary" onClick={onClearFilters}><RotateCcw size={15} aria-hidden="true" />Limpiar filtros</button>
         </form>
         {!rows.length && <p className="ws-empty" role="status">No hay registros que coincidan con los filtros.</p>}
-        {rows.length > 0 && <ul className="municipality-record-list">{rows.map((item) => <li key={item.key}><div><small>{item.kind === "recursos" ? "Recurso" : "Proyecto"} · {item.anio}</small><strong>{item.nombre}</strong><AreaLabel areas={data.areas} id={item.categoria_id} subareaId={item.subareaId} /><Badge value={item.estado} />{item.monto > 0 && <span>{money.format(item.monto)}</span>}</div><div className="ws-actions"><button className="ws-button ws-secondary" type="button" onClick={() => setSelected(item)} aria-haspopup="dialog" aria-label={`Detalle de ${item.nombre}`}>Detalle</button>{getRecordPoint(item) && <button type="button" className="ws-button ws-secondary" onClick={(event) => onLocateRecord(item, event.detail === 0)}>Ver en mapa</button>}</div></li>)}</ul>}
+        {rows.length > 0 && <ul className="municipality-record-list">{rows.map((item) => <li key={item.key}><div><small>{item.kind === "recursos" ? "Recurso" : "Proyecto"} · {item.anio}</small><strong>{item.nombre}</strong><AreaLabel areas={data.areas} id={item.categoria_id} subareaId={item.subareaId} /><Badge value={item.estado} />{item.monto > 0 && <span>{money.format(item.monto)}</span>}</div><div className="ws-actions"><button className="ws-button ws-secondary" type="button" onClick={() => setSelected(item)} aria-haspopup="dialog" aria-label={`Detalle de ${item.nombre}`}><Eye size={15} aria-hidden="true" />Detalle</button>{getRecordPoint(item) && <button type="button" className="ws-button ws-secondary" onClick={(event) => onLocateRecord(item, event.detail === 0)}><MapPin size={15} aria-hidden="true" />Ver en mapa</button>}</div></li>)}</ul>}
       </section>}
     </div>
     {selected && <Dialog title="Detalle del registro municipal" onClose={() => setSelected(null)}><RecordDetails item={selected} kind={selected.kind} areas={data.areas} zonas={data.zonas} /><div className="ws-actions"><RecordHistoryLink user={user} kind={selected.kind} item={selected} />{getRecordPoint(selected) && <button className="ws-button" type="button" onClick={(event) => { const fromKeyboard = event.detail === 0; setSelected(null); requestAnimationFrame(() => onLocateRecord(selected, fromKeyboard)); }}>Ver en mapa</button>}<button type="button" className="ws-button ws-secondary" onClick={() => setSelected(null)}>Cerrar detalle</button></div></Dialog>}

@@ -1,4 +1,5 @@
 import { periodKeys, periodLabel } from "../../services/periods";
+import { RotateCcw } from "lucide-react";
 import PeriodFilters from "../workspace/PeriodFilters";
 import { createPortal } from "react-dom";
 import { investmentTypes } from "../../services/territorialAnalysis";
@@ -84,7 +85,7 @@ export default function SpatialWorkspace({ title, route, showReports, mapOrigin,
           <option value="">Todas las zonas</option>{localZoneOptions(data.zonas).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
         </select></label>
         <InvestmentTypeFilter value={filters.tipo} onChange={(value) => setFilter("tipo", value)} />
-        <button type="button" className="ws-button ws-secondary" onClick={clearFilters}>Limpiar filtros</button>
+        <button type="button" className="ws-button ws-secondary" onClick={clearFilters}><RotateCcw size={15} aria-hidden="true" />Limpiar filtros</button>
       </form>
     </>}
     {layers.loading && layers.rows.length === 0 ? <p role="status">Cargando polígonos guardados…</p>

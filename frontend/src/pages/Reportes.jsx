@@ -1,4 +1,5 @@
 import { ProjectFundingTable } from "../components/registros/ProjectFunding";
+import { RotateCcw } from "lucide-react";
 import PeriodFilters, { MissingDates } from "../components/workspace/PeriodFilters";
 import { readAnalysisFilters } from "../services/analysisStore";
 import { periodLabel, isSubannual } from "../services/periods";
@@ -54,13 +55,13 @@ export default function Reportes() {
   if (!spatial && !code) return <ConventionalReports route={route} territory={territory} />;
   const district = districtData.districts.find((row) => row.codigo === code);
   if (!spatial && !district) return <section className="sigat-workspace">
-    <ModuleHeader title="Reportes e indicadores" />
+    <ModuleHeader title="Reportes" />
     <div className="ws-filters">{territory}</div>
     <p role="status">{districtData.status === "loading" ? "Cargando distrito censal…" : "Distrito no disponible."}</p>
     <button type="button" className="ws-button ws-secondary" onClick={() => route.setFilter("distrito", null)}>Quitar distrito</button>
   </section>;
   const official = { distrito: code };
-  return <SpatialWorkspace title="Reportes e indicadores" route={route} mapOrigin={state?.mapOrigin}
+  return <SpatialWorkspace title="Reportes" route={route} mapOrigin={state?.mapOrigin}
     district={!spatial && { id: officialSurfaceId(official), official, nombre: district.nombre + " · " + code }}
     territory={territory}
     renderExports={(selection) => <ReportExports filters={selection.filters} spatial={selection} />} />;
@@ -102,7 +103,7 @@ function ConventionalReports({ route, territory }) {
   const annualChart = params.get("graficoAnual") ?? "barras";
   const areaChart = params.get("graficoArea") ?? "barras";
   return <section className="sigat-workspace sigat-reports">
-    <ModuleHeader eyebrow="Consulta regional" title="Reportes e indicadores" description="Consulta asignaciones y presupuestos por comuna, área y período. Todos los montos se expresan en CLP.">
+    <ModuleHeader eyebrow="Consulta regional" title="Reportes" description="Consulta asignaciones y presupuestos por comuna, área y período. Todos los montos se expresan en CLP.">
       <ReportExports filters={filters} report={report} />
     </ModuleHeader>
     {hasRecords && <form className="ws-filters" aria-label="Filtros de reportes" onSubmit={(event) => event.preventDefault()}>
@@ -113,7 +114,7 @@ function ConventionalReports({ route, territory }) {
       <PeriodFilters filters={filters} years={anios} allowAll
         setFilters={(changes) => route.setFilters({ ...changes, ...(changes.anio === "todos" && { comparar: null }) })} />
       {comparar && <label>Comparar con<select name="comparar" value={comparar} onChange={(event) => setFilter("comparar", event.target.value)}>{comparisonYears.map((year) => <option key={year}>{year}</option>)}</select></label>}
-      <button className="ws-button ws-secondary" type="button" onClick={clearFilters}>Limpiar filtros</button>
+      <button className="ws-button ws-secondary" type="button" onClick={clearFilters}><RotateCcw size={15} aria-hidden="true" />Limpiar filtros</button>
     </form>}
     <MissingDates count={report.sinFecha} year={anio} />
     <MissingDates count={report.sinFechaComparacion} year={comparar} />

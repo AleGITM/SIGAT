@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Ban } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import CancellationDialog from "./Cancelaciones";
 import ListadoGestion from "./ListadoGestion";
@@ -59,7 +60,7 @@ export default function GestionRegistros({ kind }) {
     }}
     renderActions={(item, onOpen) => canAccessRecord(user, changePermission(kind, "cancelacion"), item) && (
       <button type="button" className="ws-button ws-danger" disabled={Boolean(blocked(item))} onClick={() => { onOpen?.(); setSelected(item); }}
-        aria-haspopup="dialog" aria-label={`Solicitar cancelación de ${item.nombre}`}>Solicitar cancelación</button>
+        aria-haspopup="dialog" aria-label={`Solicitar cancelación de ${item.nombre}`}><Ban size={15} aria-hidden="true" />Solicitar cancelación</button>
     )}
   >
     {selected && <CancellationDialog record={selected} onClose={() => setSelected(null)} onSubmit={async (reason) => {

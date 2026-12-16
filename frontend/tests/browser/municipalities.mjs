@@ -2211,7 +2211,7 @@ test("Mapa, Dashboard y Reportes conservan la comparación en escritorio y móvi
   assert.deepEqual(await expectComparison("/dashboard", "Dashboard"), mapResult);
   await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await followLink("Consultar en Reportes");
-  assert.deepEqual(await expectComparison("/reportes", "Reportes e indicadores"), mapResult);
+  assert.deepEqual(await expectComparison("/reportes", "Reportes"), mapResult);
   assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
   await followLink("Volver al mapa");
   assert.deepEqual(await expectComparison("/mapa", "Mapa territorial"), mapResult);

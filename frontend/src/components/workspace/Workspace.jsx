@@ -1,6 +1,6 @@
 import TerritorialSelect from "../territory/TerritorialSelect";
 import { useId, useState } from "react";
-import { X } from "lucide-react";
+import { X, RotateCcw } from "lucide-react";
 import { AreaFilter } from "../areas/AreaIdentity";
 import DialogBase from "./DialogBase";
 import "./Workspace.css";
@@ -33,7 +33,7 @@ export function Filters({ params, setFilter, clearFilters, fields, searchLabel =
     <label className="ws-search">{searchLabel}<input type="search" value={params.get("buscar") ?? ""} onChange={(event) => setFilter("buscar", event.target.value)} /></label>
     <FilterFields {...{ fields, params, setFilter }} />
     {children}
-    <button type="button" className="ws-button ws-secondary" onClick={clearFilters}>Limpiar filtros</button>
+    <button type="button" className="ws-button ws-secondary" onClick={clearFilters}><RotateCcw size={15} aria-hidden="true" />Limpiar filtros</button>
     {advanced && <details className="ws-advanced-filters">
       <summary>{advanced.label}</summary>
       <div className="ws-advanced-fields">

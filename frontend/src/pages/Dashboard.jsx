@@ -1,4 +1,5 @@
 import { memo, useMemo } from "react";
+import { RotateCcw } from "lucide-react";
 import { ProjectFundingTable } from "../components/registros/ProjectFunding";
 import PeriodFilters, { MissingDates } from "../components/workspace/PeriodFilters";
 import { municipalityMapLink } from "../utils/dashboardLink";
@@ -95,7 +96,7 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
       <label>Agrupar por<select value={analysis.grouping} onChange={(event) => setFilter("vista", event.target.value)}><option value="area">Área</option><option value="comuna">Comuna</option><option value="anual">{isSubannual(filters) ? "Período" : "Evolución anual"}</option><option value="zona">Zona de referencia local</option></select></label>
       <ChartTypeSelect model={model} selected={chart} onChange={(value) => setFilter("grafico", value)} />
       <label>Zona local<select value={filters.zona ?? ""} onChange={(event) => setFilter("zona", event.target.value)}><option value="">Todas las zonas</option>{localZoneOptions(data.zonas).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
-      <button type="button" className="ws-button ws-secondary" onClick={clear}>Limpiar filtros</button>
+      <button type="button" className="ws-button ws-secondary" onClick={clear}><RotateCcw size={15} aria-hidden="true" />Limpiar filtros</button>
     </form>}
     <MissingDates count={analysis.sinFecha} year={filters.anio} />
     {analysis.records.length > 0 && (analysis.grouping === "zona" || filters.zona === "sin-zona") && <p className="ws-note">{unassignedZoneScope}</p>}

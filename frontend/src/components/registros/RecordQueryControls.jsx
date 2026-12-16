@@ -1,4 +1,5 @@
 import { localZoneOptions } from "../../services/localZones";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { communeOptions } from "../../services/territorialOptions";
 import { prioridades, estadosProyecto } from "../../data/recordCatalog";
 import { Filters } from "../workspace/Workspace";
@@ -40,8 +41,8 @@ export function RecordFilters({ kind, records, areas, zonas = [], params, setFil
 export function RecordPagination({ page, pages, onPage }) {
   if (pages < 2) return null;
   return <nav className="ws-actions ws-pagination" aria-label="Paginación de registros">
-    <button type="button" className="ws-button ws-secondary" disabled={page === 1} onClick={() => onPage(page - 1)}>Anterior</button>
+    <button type="button" className="ws-button ws-secondary" disabled={page === 1} onClick={() => onPage(page - 1)}><ChevronLeft size={16} aria-hidden="true" />Anterior</button>
     <span role="status">Página {page} de {pages}</span>
-    <button type="button" className="ws-button ws-secondary" disabled={page === pages} onClick={() => onPage(page + 1)}>Siguiente</button>
+    <button type="button" className="ws-button ws-secondary" disabled={page === pages} onClick={() => onPage(page + 1)}>Siguiente<ChevronRight size={16} aria-hidden="true" /></button>
   </nav>;
 }

@@ -56,7 +56,7 @@ export default function Solicitudes({ history = false }) {
     return () => { active = false; };
   }, [unreadId, readAttempt, markRequestRead, refreshRequests]);
 
-  const title = history ? "Historial de modificaciones" : "Solicitudes";
+  const title = history ? "Historial de cambios" : "Solicitudes";
   const clearFilters = () => resetFilters(new URLSearchParams([...params].filter(([key]) => ["kind", "registro", "detalle"].includes(key))));
   const columns = [
     { label: "Registro", render: (item) => <><strong>{item.original.nombre}</strong><small>{recordKind[item.kind]} #{item.registroId} · {requestTypes[item.tipo]}</small></> },

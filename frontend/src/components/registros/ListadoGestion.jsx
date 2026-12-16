@@ -2,7 +2,7 @@ import { AreaLabel } from "../areas/AreaIdentity";
 import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { savedRoute } from "../../utils/routeFilters";
-import { Plus } from "lucide-react";
+import { Plus, Eye, Pencil } from "lucide-react";
 import { useInvestmentFilters } from "../../hooks/useRouteFilters";
 import { communeName, municipalityName } from "../../data/territory";
 import { canAccessRecord, hasPermission, PERMISSIONS as P, ROLES } from "../../config/permissions";
@@ -52,8 +52,8 @@ export default function ListadoGestion({ kind, records, areas, zonas, user, mess
     { label: "Acciones", sticky: true, render: (item) => {
       const blockReason = editBlockReason?.(item);
       return <div className="ws-actions">
-        <button type="button" className="ws-button ws-secondary" onClick={() => setModal({ mode: "detail", item })} aria-haspopup="dialog" aria-label={`Detalle de ${item.nombre}`}>Detalle</button>
-        {canAccessRecord(user, permission, item) && <button type="button" className="ws-button ws-secondary" disabled={Boolean(blockReason)} title={blockReason} onClick={() => setModal({ mode: "edit", item })} aria-haspopup="dialog" aria-label={`Solicitar modificación de ${item.nombre}`}>Solicitar modificación</button>}
+        <button type="button" className="ws-button ws-secondary" onClick={() => setModal({ mode: "detail", item })} aria-haspopup="dialog" aria-label={`Detalle de ${item.nombre}`}><Eye size={15} aria-hidden="true" />Detalle</button>
+        {canAccessRecord(user, permission, item) && <button type="button" className="ws-button ws-secondary" disabled={Boolean(blockReason)} title={blockReason} onClick={() => setModal({ mode: "edit", item })} aria-haspopup="dialog" aria-label={`Solicitar modificación de ${item.nombre}`}><Pencil size={15} aria-hidden="true" />Solicitar modificación</button>}
         {renderActions?.(item)}
       </div>;
     } },

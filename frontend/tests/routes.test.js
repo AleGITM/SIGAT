@@ -59,11 +59,11 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
         assert.ok(!html.includes('href="/zonas-preview.html"'));
       }
       for (const [path, title, allowed] of [
-        ["/reportes", "Reportes e indicadores", true],
+        ["/reportes", "Reportes", true],
         ["/gestion/recursos", "Gestión de recursos", [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role)],
         ["/gestion/proyectos", "Gestión de proyectos", [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role)],
         ["/gestion/solicitudes", "Solicitudes", Boolean(role)],
-        ["/gestion/historial", "Historial de modificaciones", [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role)],
+        ["/gestion/historial", "Historial de cambios", [ROLES.ADMIN, ROLES.FUNCIONARIO].includes(role)],
         ["/gestion/zonas", "Catálogo de distritos", role === ROLES.ADMIN],
         ["/gestion/categorias", "Áreas y subáreas", role === ROLES.ADMIN],
         ["/gestion/usuarios", "Usuarios y permisos", role === ROLES.ADMIN],
@@ -152,7 +152,7 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     assert.equal((login.match(/<button[^>]*class="login-guest"[^>]*>Continuar como invitado<\/button>/g) ?? []).length, 1);
     const checkingSession = await render("/reportes", null, App, true);
     assert.ok(checkingSession.includes("Comprobando sesión"));
-    assert.ok(checkingSession.includes("Reportes e indicadores"));
+    assert.ok(checkingSession.includes("<h1>Reportes</h1>"));
     assert.ok(!checkingSession.includes('href="/gestion/usuarios"'));
     assert.ok((await render("/zonas?anio=2017", null)).includes("Archivo INE · Censo 2017"));
     const district = await render("/zonas?distrito=630107", null, Zonas);
