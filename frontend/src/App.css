@@ -76,9 +76,15 @@
 }
 
 .site-content {
+  --content-pad-y: 32px;
+  --content-pad-x: clamp(20px, 3vw, 48px);
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  padding: 32px clamp(20px, 3vw, 48px);
+  padding: var(--content-pad-y) var(--content-pad-x);
 }
+
+.site-content > .page-content { flex: 1 0 auto; width: 100%; }
 
 .site-content :where(h1) {
   margin: 0 0 8px;
@@ -205,7 +211,9 @@
   .site-nav[data-open="false"] { display: none; }
   .nav-toggle { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 16px; width: 100%; background: white; color: var(--sigat-ink); border: 0; cursor: pointer; font-size: 13px; font-weight: 600; }
   .site-content {
-    padding: 24px 16px;
+    --content-pad-y: 24px;
+    --content-pad-x: 16px;
+    min-height: calc(100svh - 190px);
   }
   .nav-link {
     min-height: 42px;

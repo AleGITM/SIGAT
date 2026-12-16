@@ -7,6 +7,7 @@ import usePageFocus from "../hooks/usePageFocus";
 import RequestInbox from "./solicitudes/RequestInbox";
 import { canUseRequests } from "../services/requestRules";
 import PageLoadBoundary from "./PageLoadBoundary";
+import SiteFooter from "./SiteFooter";
 import { usePortfolio } from "../context/portfolioState";
 import { useAuth } from "../context/useAuth";
 import { PERMISSIONS as P, ROLE_LABELS } from "../config/permissions";
@@ -142,6 +143,7 @@ export default function SiteLayout() {
               <Outlet />
             </PageLoadBoundary>
           </div>
+          <SiteFooter />
         </main>
       </div>
     </div>

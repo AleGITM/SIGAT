@@ -1,4 +1,5 @@
-.site-content:has(.sigat-home) { padding: 0; }
+.site-content:has(.sigat-home) { --content-pad-y: 0px; --content-pad-x: 0px; }
+.site-content:has(.sigat-home) .site-footer { margin-top: 0; padding-inline: clamp(20px, 4.5vw, 72px); }
 .page-content:has(.sigat-home) { max-width: none; }
 
 .sigat-home {
