@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import AccessDenied from "../pages/AccessDenied";
+import CambiarClave from "../pages/CambiarClave";
 
 export default function ProtectedRoute({ permission, children }) {
   const { user, loading, hasPermission, suspended, connectionError, retrySession } = useAuth();
@@ -15,6 +16,7 @@ export default function ProtectedRoute({ permission, children }) {
     const next = location.pathname + location.search;
     return <Navigate to={next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`} replace />;
   }
+  if (user.debeCambiarClave) return <CambiarClave />;
   if (permission && !hasPermission(permission)) return <AccessDenied />;
   return children ?? <Outlet />;
 }

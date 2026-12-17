@@ -74,3 +74,4 @@
   .login-page .login-logo { width: 230px; }
 }
 @media (max-width: 420px) { .login-page .login-card { padding-inline: 20px; } }
+.login-page .login-intro { margin: -8px 0 18px; color: #c9d9e3; font-size: 14px; line-height: 1.55; text-align: center; }

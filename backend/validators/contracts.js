@@ -60,6 +60,7 @@ module.exports = {
   financialDateChange: o(optionalDate),
   locationChange: o((value) => value === null || location(value)),
   officialId, communeParams, districtParams,
+  passwordChange: { actual: r(validPassword), nueva: r((value) => validPassword(value) && Array.from(value).length >= 12) },
   login: { email: r((value) => text(254)(value) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())), password: r(validPassword) },
   municipalityQuery: { buscar: o(text(160)), provincia: o(oneOf("Cachapoal", "Cardenal Caro", "Colchagua")) },
   usersQuery: { buscar: o(text(160)), rol: o(role) },

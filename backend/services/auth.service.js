@@ -17,6 +17,13 @@ async function hashPassword(password) {
   return require("bcrypt").hash(password, 12);
 }
 
+const temporaryAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+function temporaryPassword() {
+  const { randomInt } = require("node:crypto");
+  const group = () => Array.from({ length: 4 }, () => temporaryAlphabet[randomInt(temporaryAlphabet.length)]).join("");
+  return [group(), group(), group()].join("-");
+}
+
 async function verifyPassword(password, hash) {
   return validPassword(password) && typeof hash === "string" && require("bcrypt").compare(password, hash);
 }
@@ -40,7 +47,9 @@ function createAuthService({ users, config }) {
         algorithm: "HS256", issuer, audience, subject: String(user.id),
         ...(session ? { jwtid:session.jti } : { expiresIn:config.jwtTtl }),
       });
-      return { token, tokenType: "Bearer", expiresIn: config.jwtTtl, expiresAt: jwt.decode(token).exp * 1000, user: publicUser(user) };
+      const mustChange = users.mustChangePassword ? Boolean(await users.mustChangePassword(user.id)) : false;
+      return { token, tokenType: "Bearer", expiresIn: config.jwtTtl, expiresAt: jwt.decode(token).exp * 1000,
+        user: { ...publicUser(user), debeCambiarClave: mustChange } };
     },
     verifyToken(token) {
       try {
@@ -58,7 +67,20 @@ function createAuthService({ users, config }) {
       return publicUser(user);
     },
     async logout(id, session) { await users.revokeSession?.(id,session); },
+    async mustChangePassword(id) { return users.mustChangePassword ? Boolean(await users.mustChangePassword(id)) : false; },
+    async changePassword(identity, session, { actual, nueva }) {
+      const user = await users.findByEmail(identity.email);
+      const hash = user?.passwordHash;
+      const hasHash = typeof hash === "string" && bcryptHash.test(hash);
+      const matches = await verifyPassword(actual, hasHash ? hash : dummyHash);
+      if (!activeUser(user) || String(user.id) !== String(identity.id) || !hasHash || !matches) {
+        throw new HttpError(400, "INVALID_CURRENT_PASSWORD", "La contraseña actual no es correcta");
+      }
+      if (actual === nueva) throw new HttpError(400, "SAME_PASSWORD", "La nueva contraseña debe ser distinta de la actual");
+      await users.changePassword(session, identity.id, await hashPassword(nueva));
+      return this.login({ email: identity.email, password: nueva });
+    },
   };
 }
 
-module.exports = { createAuthService, hashPassword, verifyPassword, validPassword };
+module.exports = { createAuthService, hashPassword, verifyPassword, validPassword, temporaryPassword };

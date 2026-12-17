@@ -169,3 +169,5 @@
 
 .ws-funding-list { list-style: none; margin: 0; padding: 0; }
 .ws-funding-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; padding: .4rem 0; }
+.account-temporary-password { margin: 16px 0 8px; padding: 14px 16px; border: 1px dashed var(--sigat-accent); border-radius: 8px; background: #f1f8f7; text-align: center; }
+.account-temporary-password code { color: var(--sigat-ink); font-size: 22px; font-weight: 700; letter-spacing: .06em; }

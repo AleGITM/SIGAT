@@ -8,11 +8,28 @@ import { DataTable, Dialog } from "../workspace/Workspace";
 
 const date = new Intl.DateTimeFormat("es-CL", { dateStyle: "short", timeStyle: "short", timeZone: "America/Santiago" });
 
+function TemporaryPassword({ request, password, onClose }) {
+  const [copied, setCopied] = useState(false);
+  return <Dialog title="Contraseña temporal" onClose={onClose}>
+    <p className="ws-note"><strong>{request.nombre}</strong> · {request.email}</p>
+    <p>Entrega esta contraseña temporal a la persona por un canal seguro. Al ingresar, SIGAT le pedirá cambiarla.</p>
+    <p className="account-temporary-password"><code>{password}</code></p>
+    <p className="ws-note">No se volverá a mostrar después de cerrar este aviso.</p>
+    <div className="ws-form-footer">
+      <button className="ws-button ws-secondary" type="button"
+        onClick={() => navigator.clipboard?.writeText(password).then(() => setCopied(true), () => {})}>{copied ? "Copiada" : "Copiar"}</button>
+      <button className="ws-button" type="button" onClick={onClose}>Listo</button>
+    </div>
+  </Dialog>;
+}
+
 function ResolveAccountDialog({ request, approved, onClose, onResolved }) {
   const [role, setRole] = useState("");
   const [commune, setCommune] = useState("");
+  const [temporary, setTemporary] = useState("");
   const { busy, error, submit } = useSubmission();
   const close = () => { if (!busy) onClose(); };
+  if (temporary) return <TemporaryPassword request={request} password={temporary} onClose={() => onResolved("Cuenta aprobada.")} />;
   return <Dialog title={approved ? "Aprobar solicitud de cuenta" : "Rechazar solicitud de cuenta"} onClose={close}>
     <p className="ws-note"><strong>{request.nombre}</strong> · {request.email}</p>
     <form className="ws-form" aria-busy={busy} onSubmit={(event) => {
@@ -20,11 +37,12 @@ function ResolveAccountDialog({ request, approved, onClose, onResolved }) {
       const form = new FormData(event.currentTarget);
       void submit(async () => {
         try {
-          await accountRequests.resolve(request.id, {
+          const result = await accountRequests.resolve(request.id, {
             aprobada: approved,
             ...(approved && { rol: role, ...(role === ROLES.FUNCIONARIO && { comunaId: form.get("comuna") }) }),
           });
-          onResolved(approved ? "Cuenta aprobada." : "Solicitud rechazada.");
+          if (result?.claveTemporal) setTemporary(result.claveTemporal);
+          else onResolved(approved ? "Cuenta aprobada." : "Solicitud rechazada.");
         } catch (failure) {
           if (failure.code === "ACCOUNT_REQUEST_RESOLVED") onResolved(failure.message);
           else throw failure;

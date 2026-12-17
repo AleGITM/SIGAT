@@ -5,11 +5,11 @@ const { createLoginLimit } = require("../middleware/login-limit");
 const { P, ROLES } = require("../config/permissions");
 const { required, optional, text, oneOf, isCut, validate } = require("../validators/request");
 const { login } = require("../validators/contracts");
-const { hashPassword, validPassword } = require("../services/auth.service");
+const { hashPassword, validPassword, temporaryPassword } = require("../services/auth.service");
 
 const submission = {
   nombre: required(text(100)), email: login.email,
-  password: required((value) => validPassword(value) && Array.from(value).length >= 12),
+  password: optional(validPassword),
 };
 const params = { id: required((value) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)) };
 const resolution = {
@@ -32,8 +32,8 @@ function accountRequestsRoutes(auth, users) {
   });
 
   router.post("/solicitudes-cuenta", validate({ body: submission }), limit, async (req, res) => {
-    const { nombre, email, password } = req.input.body;
-    await users.requestAccount(nombre.trim(), email.trim().toLowerCase(), await hashPassword(password));
+    const { nombre, email } = req.input.body;
+    await users.requestAccount(nombre.trim(), email.trim().toLowerCase(), null);
     send(res, null, 202);
   });
   router.get("/solicitudes-cuenta", identify, manage, async (req, res) => {
@@ -44,8 +44,9 @@ function accountRequestsRoutes(auth, users) {
     if (aprobada ? !rol || (rol === ROLES.FUNCIONARIO) !== Boolean(comunaId) : rol || comunaId) {
       throw new HttpError(400, "INVALID_ACCOUNT_RESOLUTION", "Revisa el rol y la comuna de la cuenta");
     }
-    await users.resolveAccount(req.sessionId, req.input.params.id, aprobada, rol, comunaId);
-    send(res, null);
+    const clave = aprobada ? temporaryPassword() : null;
+    await users.resolveAccount(req.sessionId, req.input.params.id, aprobada, rol, comunaId, clave && await hashPassword(clave));
+    send(res, clave ? { claveTemporal: clave } : null);
   });
   return router;
 }

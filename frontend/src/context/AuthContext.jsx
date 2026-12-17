@@ -124,11 +124,12 @@ export default function AuthProvider({ children }) {
   }
   const login = (credentials) => changeSession(() => authService.login(credentials));
   const logout = () => changeSession(async () => { await authService.logout(); return null; });
+  const changePassword = (body) => changeSession(() => authService.changePassword(body));
   const user = state.suspended ? null : state.user;
   useLayoutEffect(() => {
     if (!state.loading) setAnalysisUser(user?.id);
   }, [state.loading, user?.id]);
-  return <AuthContext.Provider value={{ ...state, user, isAuthenticated: Boolean(user), login, logout, isSessionUsable,
+  return <AuthContext.Provider value={{ ...state, user, isAuthenticated: Boolean(user), login, logout, changePassword, isSessionUsable,
     retrySession: () => retry.current.refresh(), hasPermission: (permission) => hasPermission(user, permission),
     canAccessRecord: (permission, record) => canAccessRecord(user, permission, record),
     canModifyRecord: (permission, original, destination) => canModifyRecord(user, permission, original, destination) }}>{children}</AuthContext.Provider>;

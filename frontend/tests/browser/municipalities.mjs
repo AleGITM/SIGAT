@@ -1607,7 +1607,7 @@ test("una cuenta solicitada solo obtiene su rol y acceso después de la aprobaci
     return { response, payload: await response.json() };
   };
   const signIn = (email, password) => api("/auth/login", { method: "POST", body: { email, password } });
-  const submit = (nombre, email, extra) => api(path, { method: "POST", body: { nombre, email, password, ...extra } });
+  const submit = (nombre, email, extra) => api(path, { method: "POST", body: { nombre, email, ...extra } });
   const confirm = (id, body, cookie) => api(`${path}/${id}`, { method: "PATCH", cookie, body });
   const credentials = async (role) => {
     const { response } = await signIn(role + "@fixtures.invalid", password);
@@ -1619,7 +1619,8 @@ test("una cuenta solicitada solo obtiene su rol y acceso después de la aprobaci
   await navigate(applicant, "/login", site.origin);
   await applicant.waitForText("Solicitar cuenta");
   await clickText(applicant, "button", "Solicitar cuenta");
-  for (const [field, value] of Object.entries({ name: "Cuenta municipal pendiente", email: pending, password, confirmation: password })) {
+  assert.equal(await applicant.evaluate('Boolean(document.querySelector("input[type=password]"))'), false);
+  for (const [field, value] of Object.entries({ name: "Cuenta municipal pendiente", email: pending })) {
     await setField(applicant, "#request-" + field, value);
   }
   assert.ok(await applicant.evaluate("document.documentElement.scrollWidth <= innerWidth"));
@@ -1632,7 +1633,6 @@ test("una cuenta solicitada solo obtiene su rol y acceso después de la aprobaci
   assert.equal(existing.status, 202);
   assert.deepEqual(duplicateBody, existingBody);
   assert.equal((await submit("No autorizado", "extra@fixtures.invalid", { rol: "administrador" })).response.status, 400);
-  assert.equal((await submit("Contraseña insuficiente", "extra@fixtures.invalid", { password: "corta" })).response.status, 400);
   assert.equal((await submit("Cuenta rechazada", rejected)).response.status, 202);
   assert.equal((await signIn(pending, password)).response.status, 401);
   assert.equal((await api(path)).response.status, 401);
@@ -1660,18 +1660,56 @@ test("una cuenta solicitada solo obtiene su rol y acceso después de la aprobaci
   await setField(admin, "dialog select", "funcionario");
   await chooseTerritory(admin, 'dialog .territorial-select:has(input[name="comuna"])', "06301");
   await clickText(admin, "dialog button", "Confirmar aprobación");
+  await admin.waitForText("Entrega esta contraseña temporal");
+  let temporary = await admin.evaluate('document.querySelector(".account-temporary-password code").textContent');
+  assert.match(temporary, /^[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/);
+  await clickText(admin, "dialog button", "Listo");
   await admin.waitForText("Cuenta aprobada.");
+  await admin.waitForText("Cuenta rechazada");
   await admin.evaluate('document.querySelector(\'[aria-label="Rechazar cuenta de Cuenta rechazada"]\').click()');
   await admin.waitForText("Rechazar solicitud de cuenta");
   await clickText(admin, "dialog button", "Confirmar rechazo");
   await admin.waitForText("Solicitud rechazada.");
-  const { response: approved, payload: approvedBody } = await signIn(pending, password);
+  assert.equal((await signIn(pending, password)).response.status, 401);
+  const { response: approved, payload: approvedBody } = await signIn(pending, temporary);
   assert.equal(approved.status, 200);
   assert.equal(approvedBody.data.user.role, "funcionario");
   assert.equal(approvedBody.data.user.comunaId, "06301");
+  assert.equal(approvedBody.data.user.debeCambiarClave, true);
   assert.equal((await signIn(rejected, password)).response.status, 401);
   assert.equal((await confirm(row.id, { aprobada: false }, adminCookie)).response.status, 409);
-  assert.equal((await confirm(row.id, { aprobada: true, rol: "funcionario", comunaId: "06301" }, adminCookie)).response.status, 200);
+  const retried = await confirm(row.id, { aprobada: true, rol: "funcionario", comunaId: "06301" }, adminCookie);
+  assert.equal(retried.response.status, 200);
+  assert.equal((await signIn(pending, temporary)).response.status, 401);
+  temporary = retried.payload.data.claveTemporal;
+
+  const chosen = "Una-clave-nueva-2026";
+  await navigate(applicant, "/login?next=%2Fgestion%2Frecursos", site.origin);
+  await waitFor(() => applicant.evaluate('Boolean(document.querySelector("#login-email"))'), "No apareció el inicio de sesión");
+  await setField(applicant, "#login-email", pending);
+  await setField(applicant, "#login-password", temporary);
+  await clickText(applicant, "button.login-submit", "Iniciar sesión");
+  await applicant.waitForText("Crea tu contraseña");
+  assert.equal(await applicant.evaluate('Boolean(document.querySelector(".site-nav"))'), false);
+  await setField(applicant, "#clave-actual", temporary);
+  await setField(applicant, "#clave-nueva", "corta");
+  await setField(applicant, "#clave-confirmacion", "corta");
+  await clickText(applicant, "button.login-submit", "Guardar contraseña");
+  await applicant.waitForText("Usa al menos 12 caracteres");
+  await setField(applicant, "#clave-actual", "no-es-la-temporal");
+  await setField(applicant, "#clave-nueva", chosen);
+  await setField(applicant, "#clave-confirmacion", chosen);
+  await clickText(applicant, "button.login-submit", "Guardar contraseña");
+  await applicant.waitForText("La contraseña actual no es correcta");
+  await setField(applicant, "#clave-actual", temporary);
+  await clickText(applicant, "button.login-submit", "Guardar contraseña");
+  await applicant.waitForText("Cerrar sesión");
+  await waitFor(() => applicant.evaluate('Boolean(document.querySelector(".site-nav")) && !document.body.innerText.includes("Crea tu contraseña")'), "No se abrió SIGAT tras cambiar la contraseña");
+  assert.equal((await signIn(pending, temporary)).response.status, 401);
+  const { response: changed, payload: changedBody } = await signIn(pending, chosen);
+  assert.equal(changed.status, 200);
+  assert.equal(changedBody.data.user.debeCambiarClave, false);
+  assert.equal((await confirm(row.id, { aprobada: true, rol: "funcionario", comunaId: "06301" }, adminCookie)).response.status, 409);
   assert.equal((await api(path, { cookie: adminCookie })).payload.data.some((request) => [pending, rejected].includes(request.email)), false);
 });
 

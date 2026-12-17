@@ -22,6 +22,11 @@ export const authService = {
     const session = await api("/auth/login", { method: "POST", headers: { "X-SIGAT-Session": "cookie" }, body: { email: email.trim(), password } });
     return timedSession(session.user, session.expiresAt, session.serverTime, startedAt);
   },
+  async changePassword({ actual, nueva }) {
+    const startedAt = Date.now();
+    const session = await api("/auth/clave", { method: "POST", headers: { "X-SIGAT-Session": "cookie" }, body: { actual, nueva } });
+    return timedSession(session.user, session.expiresAt, session.serverTime, startedAt);
+  },
   async logout() {
     try { await api("/auth/logout", { method: "POST" }); }
     catch (error) { if (error.status !== 401) throw error; }
