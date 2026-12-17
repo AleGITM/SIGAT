@@ -5,7 +5,9 @@ import { AreaIcon } from "../areas/AreaIdentity";
 import { areaIds, iconPositions } from "./polygonAreas";
 import "./PolygonAreaLayers.css";
 
-function PolygonAreaLayers({ geometries, areas, result }) {
+const maxIcons = 3;
+
+function PolygonAreaLayers({ geometries, colors, areas, result }) {
   const map = useMap();
   const prefix = useId();
   const [, refresh] = useReducer((n) => n + 1, 0);
@@ -31,44 +33,38 @@ function PolygonAreaLayers({ geometries, areas, result }) {
     // vez cada identidad evita apilar iconos y acumular opacidad.
     const existing = surfaces.get(path);
     if (existing) existing.selected = [...new Set([...existing.selected, ...selected])];
-    else surfaces.set(path, { rings, path, selected });
+    else surfaces.set(path, { rings, path, selected, color: colors[index] });
   });
   if (!surfaces.size) return null;
 
   const shapes = [...surfaces.values()];
-  const palette = areas.filter((area) => shapes.some((shape) => shape.selected.includes(area)));
   const occupied = [];
   const labels = shapes.flatMap(({ rings, selected }) => {
-    const slots = iconPositions(rings, selected.length, viewport, occupied);
+    const shown = selected.length > maxIcons ? selected.slice(0, maxIcons - 1) : selected;
+    const items = selected.length > shown.length ? [...shown, { more: selected.slice(shown.length) }] : shown;
+    const slots = iconPositions(rings, items.length, viewport, occupied);
     occupied.push(...slots);
-    return slots.map((slot, i) => ({ ...slot, area: selected[i] }));
+    return slots.map((slot, i) => ({ ...slot, item: items[i] }));
   });
-  const period = palette.length * 9;
   return createPortal(<div className="polygon-area-overlay" aria-hidden="true"
     style={{ left: origin.x, top: origin.y }}>
     <svg width={viewport.x} height={viewport.y} className="polygon-area-fills">
       <defs>
         {shapes.map(({ path }, i) => <path key={i} id={prefix + "-surface-" + i} d={path} fillRule="evenodd" />)}
-        {palette.map((area, i) => <pattern key={area.id} id={prefix + "-" + area.id}
-          patternUnits="userSpaceOnUse" width={period} height={period} patternTransform="rotate(35)">
-          <rect x={i * 9} width="2.5" height={period} fill={area.color} />
-        </pattern>)}
       </defs>
-      {shapes.map(({ selected }, i) => <g key={i}>
-        {selected.map((area) => <g key={area.id} data-area={area.id}>
-          <use href={"#" + prefix + "-surface-" + i} fill={area.color} fillOpacity={0.28 / selected.length} />
-          {selected.length > 1 && <use href={"#" + prefix + "-surface-" + i} fill={"url(#" + prefix + "-" + area.id + ")"} fillOpacity="0.5" />}
-        </g>)}
-      </g>)}
+      {shapes.map(({ color, selected }, i) => <use key={i} href={"#" + prefix + "-surface-" + i}
+        data-areas={selected.map((area) => area.id).join(",")} fill={color ?? "#176b69"} fillOpacity="0.16" />)}
     </svg>
-    {labels.map(({ area, x, y, size }, i) => <span key={i} className="polygon-area-symbol"
-      data-area={area.id} style={{ left: x, top: y, transform: "translate(-50%, -50%) scale(" + size / 30 + ")" }}>
-      <AreaIcon area={area} />
-    </span>)}
+    {labels.map(({ item, x, y, size }, i) => {
+      const style = { left: x, top: y, transform: "translate(-50%, -50%) scale(" + size / 30 + ")" };
+      return item.more
+        ? <span key={i} className="polygon-area-symbol polygon-area-more" data-more={item.more.length} style={style}>+{item.more.length}</span>
+        : <span key={i} className="polygon-area-symbol" data-area={item.id} style={style}><AreaIcon area={item} /></span>;
+    })}
   </div>, map.getPane("mapPane"));
 }
 
 // La selección se reconstruye al cambiar el foco, aunque las geometrías sigan iguales.
-export default memo(PolygonAreaLayers, (prev, next) => prev.result === next.result && prev.areas === next.areas
+export default memo(PolygonAreaLayers, (prev, next) => prev.result === next.result && prev.areas === next.areas && prev.colors.join() === next.colors.join()
   && prev.geometries.length === next.geometries.length
   && prev.geometries.every((shape, i) => shape === next.geometries[i]));

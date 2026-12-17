@@ -193,7 +193,19 @@
       "revisadoEl": "2026-11-16",
       "observacion": "Punto de edificio consistorial publicado por SUBDERE. La consulta de la fuente no acredita una inspección en terreno ni la vigencia actual de la sede."
     },
-    "fotografia": null
+    "fotografia": {
+      "code": "06104",
+      "src": "/inicio/coltauco.webp",
+      "source": "https://commons.wikimedia.org/wiki/File:Edificio_Municipalidad_de_Coltauco.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Edificio_Municipalidad_de_Coltauco.jpg",
+      "author": "Marco Antonio Correa Flores",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "description": "Antigua carreta de madera en los jardines de la Municipalidad de Coltauco",
+      "date": null,
+      "checkedAt": "2026-12-17",
+      "changes": "Versión reducida; presentación circular mediante CSS en el marcador."
+    }
   },
   {
     "id": "06105",

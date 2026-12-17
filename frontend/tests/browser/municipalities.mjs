@@ -2299,32 +2299,35 @@ test("Chrome distingue las áreas de cada polígono sin alterar las superficies 
       "No se encuadró la superficie");
   };
   const check = async (count) => {
-    await waitFor(() => browser.evaluate(`document.querySelectorAll(".polygon-area-symbol").length === ${count}`),
-      "Cantidad incorrecta de iconos: " + count);
+    await waitFor(() => browser.evaluate(`[...document.querySelectorAll(".polygon-area-symbol")]
+      .reduce((total, el) => total + (el.dataset.more ? Number(el.dataset.more) : 1), 0) === ${count}`),
+    "Cantidad incorrecta de áreas: " + count);
+    const fills = await browser.evaluate('[...document.querySelectorAll(".polygon-area-fills use")].map((el) => el.getAttribute("fill"))');
+    assert.ok(fills.every((fill) => !fill.startsWith("url(")));
+    assert.ok(await browser.evaluate('document.querySelectorAll(".polygon-area-symbol").length') <= 3 * Math.max(1, fills.length));
     const badges = await browser.evaluate(`[...document.querySelectorAll(".polygon-area-symbol")].map((el) => {
       const { left, right, top, bottom, width } = el.getBoundingClientRect();
-      const shape = document.querySelector('.polygon-area-fills [data-area="' + el.dataset.area + '"] use');
-      return { id: +el.dataset.area, left, right, top, bottom, width,
-        color: el.firstChild.style.getPropertyValue("--area-color"), fill: shape.getAttribute("fill"),
-        icon: el.querySelector("svg").getAttribute("class"), events: getComputedStyle(el).pointerEvents };
+      return { id: +el.dataset.area, more: Boolean(el.dataset.more), left, right, top, bottom, width,
+        color: el.firstChild.style?.getPropertyValue("--area-color"),
+        icon: el.querySelector("svg")?.getAttribute("class"), events: getComputedStyle(el).pointerEvents };
     })`);
     for (const [i, item] of badges.entries()) {
-      const area = areas.find((a) => a.id === item.id);
-      assert.equal(item.fill, area.color);
-      assert.equal(item.color, area.color);
-      assert.ok(item.icon.includes("lucide-" + area.icono.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase()));
       assert.equal(item.events, "none");
       assert.ok(item.width >= 18);
       for (const other of badges.slice(0, i)) assert.ok(item.right <= other.left || item.left >= other.right
         || item.bottom <= other.top || item.top >= other.bottom);
+      if (item.more) continue;
+      const area = areas.find((a) => a.id === item.id);
+      assert.equal(item.color, area.color);
+      assert.ok(item.icon.includes("lucide-" + area.icono.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase()));
     }
-    return badges.map((item) => item.id);
+    return badges.filter((item) => !item.more).map((item) => item.id);
   };
   const requests = () => browser.evaluate('performance.getEntriesByType("resource").filter(r => r.name.includes("/dashboard/analisis-territorial")).length');
   const measure = () => spatialPost(site, "/territorio/superficie", [wide]);
   const before = await measure();
   await show([wide]);
-  assert.deepEqual(await check(8), areas.map((area) => area.id));
+  assert.deepEqual(await check(8), areas.slice(0, 2).map((area) => area.id));
   await captureMap(browser, "ocho-areas");
   const initial = await requests();
   const path = () => browser.evaluate('document.querySelector(".polygon-area-fills path").getAttribute("d")');

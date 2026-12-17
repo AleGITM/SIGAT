@@ -21,6 +21,12 @@
   box-shadow: 0 1px 4px #17324d40;
 }
 .polygon-area-symbol .area-icon { border-width: 2px; }
+.polygon-area-more {
+  color: var(--sigat-ink);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 .regional-map-frame:has(.polygon-controls[data-editing]) .polygon-area-overlay {
   visibility: hidden;
 }

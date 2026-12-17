@@ -11,6 +11,7 @@ import MapAccessibility from "./MapAccessibility";
 import MapViewport from "./MapViewport";
 import { areaIds } from "./polygonAreas";
 import PolygonAreaLayers from "./PolygonAreaLayers";
+import { spatialColor } from "../../services/spatialColors";
 import TemporaryZones from "./TemporaryZones";
 import BasemapSwitch from "./BasemapSwitch";
 import "leaflet/dist/leaflet.css";
@@ -190,6 +191,7 @@ export default function RegionalMap({ municipalities, selectedId, scope, target,
       {mode === "analizar" && polygonSession && <TemporaryZones coloredZones={coloredZones} key={polygonSession} zones={zones.filter(({ official }) => !official)} snapOfficial={snapOfficial} onOfficialSnapChange={onOfficialSnapChange} onUpdateSaved={onUpdateSaved} onSavedEditChange={onSavedEditChange} selectedId={selectedZoneId} onSelect={onSelectZone} controls={polygonControls} active={polygonToolsActive} comparisonColors={comparisonColors} />}
       {showAreas && <PolygonAreaLayers
         geometries={analysisZones.map((zone) => zone.official ? geometryFor(zone.official) : zone.geometry)}
+        colors={analysisZones.map((zone) => zone.official ? (zone.id === selectedZoneId ? "#614278" : "#8c78a2") : zone.color ?? spatialColor(zone.id))}
         result={financialResult} areas={areas} />}
       {layers.investments && financialResult?.registros?.map((record) => <CircleMarker key={`espacial:${record.tipo}:${record.id}`}
         center={[record.coordenadas[1], record.coordenadas[0]]} radius={8} pmIgnore snapIgnore

@@ -53,6 +53,26 @@ export function iconPositions(rings, count, viewport, occupied = []) {
   top = Math.max(0, top);
   bottom = Math.min(viewport.y, bottom);
   if (!count || bottom <= top) return [];
+  const rowOf = (size, gap) => {
+    const step = size + gap;
+    const rows = Math.floor((bottom - top + gap) / step);
+    const offset = (top + bottom - (rows - 1) * step) / 2;
+    const ys = Array.from({ length: rows }, (_, i) => offset + i * step);
+    const anchor = (top + bottom) / 2;
+    ys.sort((a, b) => Math.abs(a - anchor) - Math.abs(b - anchor));
+    for (const y of ys) {
+      const span = spans(rings, y, size / 2, viewport.x, occupied).find(([left, right]) => right - left + gap >= count * step);
+      if (span) {
+        const x = (span[0] + span[1] - (count - 1) * step) / 2;
+        return Array.from({ length: count }, (_, i) => ({ x: x + i * step, y, size }));
+      }
+    }
+    return null;
+  };
+  for (const size of [30, 24, 18]) {
+    const row = rowOf(size, 6);
+    if (row) return row;
+  }
   for (const size of [30, 24, 18, 12, 8, 4, 2]) {
     const gap = size >= 18 ? 6 : 1;
     const step = size + gap;
@@ -60,7 +80,7 @@ export function iconPositions(rings, count, viewport, occupied = []) {
     const positions = [];
     const offset = (top + bottom - (rows - 1) * step) / 2;
     const ys = Array.from({ length: rows }, (_, i) => offset + i * step);
-    const anchor = top + (bottom - top) * 0.38;
+    const anchor = (top + bottom) / 2;
     ys.sort((a, b) => Math.abs(a - anchor) - Math.abs(b - anchor));
     for (const y of ys) {
       for (const [left, right] of spans(rings, y, size / 2, viewport.x, occupied)) {

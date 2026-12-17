@@ -358,7 +358,7 @@ export default function TemporaryZones({ zones, coloredZones, selectedId, contro
       const savedStyle = isSavedPolygon(zone.id) ? { color: zone.color, fillColor: zone.color,
         fillOpacity: 1 - zone.transparencia / 100, dashArray: "6 4" } : { dashArray: null, fillOpacity: coloredZones.has(zone.id) ? 0 : style.fillOpacity };
       const color = zone.color ?? spatialColor(zone.id);
-      entry.layer.setStyle(comparisonColors ? { ...style, ...savedStyle, color, fillColor: color } : { ...style, ...savedStyle });
+      entry.layer.setStyle(comparisonColors || coloredZones.has(zone.id) ? { ...style, ...savedStyle, color, fillColor: color } : { ...style, ...savedStyle });
       if (zone.id === selectedId) entry.layer.bringToFront();
     }
   }, [zones, selectedId, comparisonColors, coloredZones]);

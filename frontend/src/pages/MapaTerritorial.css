@@ -23,7 +23,7 @@
 .map-status button { background: transparent; border: 0; text-decoration: underline; color: inherit; cursor: pointer; }
 .municipal-marker { border: 0; background: none; }
 .municipal-marker-content { display: grid; place-items: center; width: 38px; height: 38px; border: 2px solid white; border-radius: 50%; background: #173d4c; color: white; box-shadow: 0 2px 6px #17324d55; overflow: hidden; }
-.municipal-marker-content img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.leaflet-container .leaflet-marker-pane .municipal-marker-content img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .municipal-marker-content svg { width: 24px; height: 24px; }
 .municipal-marker:focus-visible { outline: 3px solid #176b69; outline-offset: 4px; border-radius: 50%; }
 .territorial-browser { padding: 18px; }

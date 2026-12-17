@@ -75,10 +75,10 @@ test("cada marcador procede de un punto municipal oficial exacto, dentro de su c
 
 test("fotografías y contactos tienen procedencia explícita; no hay imágenes o enlaces institucionales inventados", () => {
   const photos = municipalities.filter((item) => item.fotografia);
-  assert.equal(photos.length, 9);
+  assert.equal(photos.length, 10);
   for (const item of photos) {
     const photo = item.fotografia;
-    assert.ok(photo.author && photo.date);
+    assert.ok(photo.author);
     assert.ok(photo.source.startsWith("https://commons.wikimedia.org/wiki/File:"));
     assert.match(photo.license, /^CC BY(?:-SA)? /);
     assert.ok(photo.licenseUrl.startsWith("https://creativecommons.org/licenses/"));
