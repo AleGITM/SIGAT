@@ -69,7 +69,7 @@ function ConventionalDashboard({ route, mapOrigin, onReturnToMap }) {
   const model = {
     rows: groups.map((item) => ({ ...item, label: periodGroup ? period : item.nombre, year: temporal ? Number(item.id) : null,
       color: analysis.grouping === "area" ? item.color : undefined })),
-    series: [{ key: "value", label: indicatorTitles[analysis.indicator], ...(!counting && temporal && { sizeKey: "count" }) }],
+    series: [{ key: "value", label: indicatorTitles[analysis.indicator] }],
     breakdown: counting ? [{ key: "recursos", label: "Recursos" }, { key: "proyectos", label: "Proyectos" }] : [],
     temporal, unit: counting ? "count" : "clp",
     x: temporal ? { key: "year", label: "Año", unit: "year" }

@@ -2827,7 +2827,7 @@ test("Chrome renderiza gráficos compatibles con los datos reales en Dashboard y
   // Las comunas y series de prueba se reparten entre 2027 y 2098.
   await navigate(browser, "/?vista=comuna&anio=todos", site.origin);
   await ready(panel, "barras");
-  for (const type of ["horizontal", "distribucion", "dispersion", "radar"]) {
+  for (const type of ["horizontal", "distribucion", "dispersion"]) {
     await selectChart(chartSelect, panel, type);
   }
   assert.equal(await browser.evaluate(`Boolean(document.querySelector('${chartSelect} option[value="area"]'))`), false);
@@ -2847,16 +2847,16 @@ test("Chrome renderiza gráficos compatibles con los datos reales en Dashboard y
   assert.equal(chartInfo.tooltip, chartInfo.exactCell);
   await navigate(browser, "/?vista=anual&anio=todos", site.origin);
   await ready(panel, "barras");
-  for (const type of ["linea", "area", "burbujas"]) await selectChart(chartSelect, panel, type);
+  for (const type of ["linea"]) await selectChart(chartSelect, panel, type);
   await navigate(browser, "/?vista=anual&indicador=registros&anio=todos", site.origin);
   await ready(panel, "barras");
-  for (const type of ["apiladas", "combinado"]) await selectChart(chartSelect, panel, type);
+  for (const type of ["apiladas"]) await selectChart(chartSelect, panel, type);
   await logIn(browser, "consultor", "/reportes", site);
   const report = ".report-chart-panel:first-child";
   const annual = `${report} .investment-chart-type:nth-child(2) select`;
   await ready(report, "barras");
   assert.equal(await browser.evaluate(`Boolean(document.querySelector('${annual} option[value="apiladas"]'))`), false);
-  await selectChart(annual, report, "combinado");
+  await selectChart(annual, report, "linea");
   await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await setField(browser, `${report} .investment-chart-type:first-child select`, "registros");
   await selectChart(annual, report, "apiladas");

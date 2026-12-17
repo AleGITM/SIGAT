@@ -15,31 +15,41 @@ const model = {
   unit: "clp", temporal: true, x: { key: "anio", label: "Año", unit: "year" },
 };
 const types = (data) => availableCharts(data).map(({ id }) => id);
+const categories = {
+  rows: [
+    { label: "Salud", amount: "4000", count: 2 },
+    { label: "Educación", amount: "2500", count: 4 },
+    { label: "Deportes", amount: "1000", count: 1 },
+  ],
+  series: [{ label: "Asignación", key: "amount" }],
+  unit: "clp", temporal: false, x: { key: "count", label: "Cantidad de registros", unit: "count" },
+};
 
-test("las opciones de gráficos responden al indicador, las unidades y las observaciones", () => {
-  assert.deepEqual(types(model), ["barras", "horizontal", "linea", "area", "distribucion", "dispersion", "burbujas"]);
-  const categories = { ...model, temporal: false, x: null };
-  assert.deepEqual(types(categories), ["barras", "horizontal", "distribucion", "radar"]);
+test("cada agrupación ofrece solo los gráficos que tienen sentido para sus datos", () => {
+  assert.deepEqual(types(model), ["barras", "horizontal", "linea"]);
+  assert.deepEqual(types(categories), ["barras", "horizontal", "distribucion", "dispersion"]);
   assert.equal(effectiveChart(categories, "linea").mode, "barras");
+  assert.equal(effectiveChart(model, "distribucion").mode, "barras");
   const split = [{ key: "count", label: "Recursos" }, { key: "projects", label: "Proyectos" }];
   const counts = { ...model, series: [{ label: "Registros", key: "count" }], breakdown: split, unit: "count" };
-  assert.ok(types(counts).includes("apiladas"));
-  assert.ok(types(counts).includes("combinado"));
-  assert.ok(!types(counts).includes("burbujas"));
+  assert.deepEqual(types(counts), ["barras", "horizontal", "apiladas", "linea"]);
   assert.ok(!types({ ...model, series: [model.series[0], { key: "projects", label: "Otra serie" }] }).includes("apiladas"));
+  assert.ok(!types({ ...model, rows: model.rows.slice(0, 1) }).includes("linea"));
+  const many = { ...categories, rows: Array.from({ length: 9 }, (_, i) => ({ label: `Comuna ${i}`, amount: "10", count: i + 1 })) };
+  assert.ok(!types(many).includes("distribucion"));
+  assert.ok(!types({ ...categories, rows: categories.rows.slice(0, 1) }).includes("distribucion"));
+  assert.ok(!types({ ...categories, rows: categories.rows.slice(0, 2) }).includes("dispersion"));
   assert.deepEqual(types({ ...model, rows: [] }), []);
 });
 
-test("Reportes ofrece dona solo para un tipo presente y conserva los años con cero registros", () => {
+test("Reportes conserva los años con cero registros y no ofrece dona para años", () => {
   for (const tipo of ["recursos", "proyectos"]) {
     const filters = { anio: "", tipo };
     const { annual } = buildReport(demoData, filters);
     for (const counting of [false, true]) {
       const chart = annualReportChart(annual, filters, counting);
-      assert.ok(types(chart).includes("distribucion"));
-      assert.ok(!types(chart).includes("combinado"));
-      assert.ok(!types(chart).includes("apiladas"));
-      const { datasets } = buildInvestmentChart(chart, "distribucion").data;
+      assert.ok(!types(chart).includes("distribucion"));
+      const { datasets } = buildInvestmentChart(chart, "barras").data;
       assert.equal(datasets.length, 1);
       const key = counting ? tipo : tipo === "recursos" ? "monto" : "presupuesto";
       assert.deepEqual(datasets[0].data, annual.map((row) => row[key]));
@@ -48,41 +58,33 @@ test("Reportes ofrece dona solo para un tipo presente y conserva los años con c
   const { annual } = buildReport(demoData, { anio: "", comuna: "06301" });
   const mixed = annualReportChart(annual, {}, true);
   assert.deepEqual(buildInvestmentChart(mixed, "barras").data.datasets[0].data, [0, 1, 2]);
-  assert.ok(!types(mixed).includes("distribucion"));
-  assert.ok(types(mixed).includes("combinado"));
   assert.ok(types(mixed).includes("apiladas"));
-  assert.equal(effectiveChart(mixed, "distribucion").mode, "barras");
+  assert.ok(types(mixed).includes("linea"));
   assert.deepEqual(types(annualReportChart([], {}, false)), []);
 });
 
-test("la dispersión por área usa los recursos filtrados y requiere dos áreas sin comparación", () => {
+test("Reportes por área ofrece dona con dos áreas y no compara períodos en dispersión", () => {
   const areaModel = (filters) => {
     const { resources, byArea } = buildReport(demoData, filters);
     const series = [{ key: "actual" }];
     if (filters.comparar) series.push({ key: "anterior" });
     return areaReportChart(byArea.filter((row) => row.actual || row.anterior), series, resources);
   };
-  const single = areaModel({ anio: "2026", area: "1" });
-  assert.deepEqual(types(single), ["barras", "horizontal", "distribucion"]);
-  const multiple = areaModel({ anio: "2026" });
-  assert.ok(types(multiple).includes("dispersion"));
-  const points = buildInvestmentChart(multiple, "dispersion").data.datasets[0].data;
-  assert.deepEqual(Object.fromEntries(multiple.rows.map((row, i) => [row.id, points[i]])), {
-    1: { x: 1, y: 12000000 }, 2: { x: 2, y: 34000000 },
-  });
+  assert.deepEqual(types(areaModel({ anio: "2026", area: "1" })), ["barras", "horizontal"]);
+  assert.deepEqual(types(areaModel({ anio: "2026" })), ["barras", "horizontal", "distribucion"]);
   assert.ok(!types(areaModel({ anio: "2026", comparar: "2025" })).includes("dispersion"));
   assert.deepEqual(types(areaModel({ anio: "2027" })), []);
 });
 
 test("cada gráfico conserva las cantidades originales en el tooltip y usa valores numéricos al dibujar", () => {
-  const bubble = buildInvestmentChart(model, "burbujas", true);
-  const [series] = bubble.data.datasets;
-  assert.deepEqual(series.data.map(({ x }) => x), [2024, 2025, 2026]);
-  assert.ok(series.data[2].r > series.data[0].r);
-  assert.deepEqual(bubble.options.plugins.tooltip.callbacks.label({ dataset: series, dataIndex: 0 }), [
-    "Año: 2024", "Asignación: $9.007.199.254.740.993", "Tamaño · 2 registros",
+  const scatter = buildInvestmentChart(categories, "dispersion", true);
+  const [series] = scatter.data.datasets;
+  assert.deepEqual(series.data, [{ x: 2, y: 4000 }, { x: 4, y: 2500 }, { x: 1, y: 1000 }]);
+  assert.deepEqual(scatter.options.plugins.tooltip.callbacks.label({ dataset: series, dataIndex: 0 }), [
+    "Cantidad de registros: 2", "Asignación: $4.000",
   ]);
-  const area = buildInvestmentChart(model, "area");
-  assert.equal(area.data.datasets[0].fill, "origin");
+  const line = buildInvestmentChart(model, "linea");
+  assert.equal(line.data.datasets[0].exactValues[0], "9007199254740993");
   assert.equal(buildInvestmentChart(model, "horizontal").options.indexAxis, "y");
+  assert.equal(buildInvestmentChart(categories, "distribucion").type, "doughnut");
 });

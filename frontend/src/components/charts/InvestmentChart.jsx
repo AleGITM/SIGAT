@@ -1,12 +1,11 @@
-import { Chart as ChartJS, ArcElement, BarController, BarElement, BubbleController, CategoryScale, DoughnutController,
-  Filler, Legend, LineController, LineElement, LinearScale, PointElement, RadarController, RadialLinearScale,
-  ScatterController, Tooltip } from "chart.js";
+import { Chart as ChartJS, ArcElement, BarController, BarElement, CategoryScale, DoughnutController, Legend,
+  LineController, LineElement, LinearScale, PointElement, ScatterController, Tooltip } from "chart.js";
 import { Chart } from "react-chartjs-2";
 import useReducedMotion from "../../hooks/useReducedMotion";
 import { buildInvestmentChart, effectiveChart } from "./investmentCharts";
 
-ChartJS.register(ArcElement, BarController, BarElement, BubbleController, CategoryScale, DoughnutController, Filler,
-  Legend, LineController, LineElement, LinearScale, PointElement, RadarController, RadialLinearScale, ScatterController, Tooltip);
+ChartJS.register(ArcElement, BarController, BarElement, CategoryScale, DoughnutController, Legend, LineController,
+  LineElement, LinearScale, PointElement, ScatterController, Tooltip);
 
 export function ChartTypeSelect({ model, selected, onChange, label = "Gráfico" }) {
   const { mode, choices } = effectiveChart(model, selected);

@@ -30,7 +30,7 @@ function SpatialChart({ title, dimension, metric, rows, colors, table }) {
   const model = {
     rows: rows.map((row, index) => ({ ...row, year: temporal ? Number(row.clave) : null,
       color: dimension === "area" ? colors[index] : undefined })),
-    series: [{ key: metric, label: metricLabels[metric], ...(!counting && temporal && { sizeKey: countKey }) }],
+    series: [{ key: metric, label: metricLabels[metric] }],
     breakdown: counting ? [{ key: "recursos", label: "Recursos" }, { key: "proyectos", label: "Proyectos" }] : [],
     x: temporal ? { key: "year", label: "Año", unit: "year" }
       : !counting ? { key: countKey, label: "Cantidad de registros", unit: "count" } : null,
