@@ -1,6 +1,4 @@
-import { useEffect } from "react";
-import { Link, useLocation } from "react-router-dom";
-import sitio from "../data/sitio.json";
+import { Link } from "react-router-dom";
 import "./Acerca.css";
 
 const cifras = [
@@ -38,16 +36,6 @@ const muestras = [
 ];
 
 export default function Acerca() {
-  const { hash } = useLocation();
-
-  useEffect(() => {
-    if (!hash) return;
-    const frame = requestAnimationFrame(() => document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ block: "start" }));
-    return () => cancelAnimationFrame(frame);
-  }, [hash]);
-
-  const formacion = [sitio.carrera, sitio.institucion].filter(Boolean).join(", ");
-
   return <article className="acerca">
     <header className="acerca-cabecera">
       <p className="acerca-antetitulo">Acerca de</p>
@@ -73,7 +61,7 @@ export default function Acerca() {
     <dl className="acerca-ficha">
       <div>
         <dt>Quién lo usa</dt>
-        <dd>La consulta es abierta. Cada funcionario municipal registra los recursos y proyectos de su comuna, y un administrador revisa cada solicitud antes de que se publique.</dd>
+        <dd>Personas con una cuenta aprobada. Cada funcionario municipal registra los recursos y proyectos de su comuna, un administrador revisa cada solicitud antes de que se publique y los consultores revisan la información de toda la región.</dd>
       </div>
       <div>
         <dt>Fuentes</dt>
@@ -83,20 +71,9 @@ export default function Acerca() {
         <dt>Construido con</dt>
         <dd>React, Leaflet, Node.js, Express, PostgreSQL y PostGIS.</dd>
       </div>
-      <div id="nosotros">
-        <dt>Nosotros</dt>
-        <dd>
-          Proyecto de titulación de un equipo de tres estudiantes{formacion ? ` de ${formacion}` : ""}.
-          {sitio.equipo.length > 0 && <> {sitio.equipo.map(({ nombre, rol }) => rol ? `${nombre} (${rol})` : nombre).join(", ")}.</>}
-          {sitio.profesorGuia && <> Profesor guía: {sitio.profesorGuia}.</>}
-        </dd>
-      </div>
-      <div id="contacto">
-        <dt>Contáctanos</dt>
-        <dd>
-          {sitio.correo && <>¿Tienes una consulta o una sugerencia para mejorar SIGAT? Escríbenos a <a href={`mailto:${sitio.correo}`}>{sitio.correo}</a>. </>}
-          Si trabajas en una municipalidad de la región, puedes <Link to="/login">solicitar una cuenta</Link>.
-        </dd>
+      <div>
+        <dt>Sigue leyendo</dt>
+        <dd><Link to="/nosotros">Quiénes somos</Link> · <Link to="/contacto">Escríbenos</Link></dd>
       </div>
     </dl>
   </article>;
