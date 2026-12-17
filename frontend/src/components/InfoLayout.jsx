@@ -13,10 +13,12 @@ export default function InfoLayout() {
       <Link to={user ? "/" : "/login"} className="info-marca">
         <img src={logo} width="420" height="191" alt="SIGAT — Sistema de Gestión y Análisis Territorial" />
       </Link>
-      <nav aria-label="Información del sitio">
-        {paginasInformativas.map(([ruta, nombre]) => <NavLink key={ruta} to={ruta}>{nombre}</NavLink>)}
-      </nav>
-      <Link className="info-entrar" to={user ? "/" : "/login"}><LogIn size={16} aria-hidden="true" />{user ? "Volver a SIGAT" : "Iniciar sesión"}</Link>
+      {!user && <>
+        <nav aria-label="Información del sitio">
+          {paginasInformativas.map(([ruta, nombre]) => <NavLink key={ruta} to={ruta}>{nombre}</NavLink>)}
+        </nav>
+        <Link className="info-entrar" to="/login"><LogIn size={16} aria-hidden="true" />Iniciar sesión</Link>
+      </>}
     </header>
     <main className="info-contenido">
       <Outlet />

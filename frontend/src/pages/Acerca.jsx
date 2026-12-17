@@ -1,80 +1,65 @@
-import { Link } from "react-router-dom";
+import FotoComuna from "../components/FotoComuna";
 import "./Acerca.css";
 
-const cifras = [
-  ["33", "comunas"],
-  ["3", "provincias"],
-  ["217", "distritos censales"],
-  ["8", "áreas de inversión"],
-];
+const trazo = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" };
 
-const muestras = [
+const conceptos = [
   {
-    imagen: "/acerca/mapa.webp",
-    alt: "Mapa satelital de la región con un polígono dibujado y el resumen de las inversiones que quedan dentro",
-    pie: "Polígono dibujado sobre la vista satelital. Imagen © Esri, Maxar, Earthstar Geographics.",
-    titulo: "Dibuja polígonos por área y consulta sus inversiones.",
-    texto: "Traza un polígono, un rectángulo o un círculo sobre cualquier sector de la región y SIGAT muestra los recursos y proyectos que quedan dentro, con sus montos por área de inversión. También puedes comparar comunas y distritos censales.",
-    enlace: ["/mapa", "Abrir el mapa"],
+    titulo: "Visualizar",
+    texto: "Conocer la distribución territorial de los recursos.",
+    icono: <>
+      <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" />
+      <circle cx="12" cy="10" r="2.4" />
+    </>,
   },
   {
-    imagen: "/acerca/indicadores.webp",
-    alt: "Gráfico de barras con el monto asignado por área de inversión",
-    pie: "Monto asignado por área de inversión.",
-    titulo: "Montos por área, comuna y año.",
-    texto: "El dashboard resume la inversión en gráficos y tablas, filtrando por provincia, comuna, área, período y zona.",
-    enlace: ["/dashboard", "Ver el dashboard"],
+    titulo: "Analizar",
+    texto: "Identificar necesidades y comparar territorios.",
+    icono: <>
+      <path d="M4 20h16" />
+      <path d="M7 16.5v-3M11 16.5v-5M15 16.5v-4M19 16.5v-7" />
+      <path d="m5 10 4.5-4 3.5 2.5L19 3.5" />
+      <path d="M15.5 3.5H19V7" />
+    </>,
   },
   {
-    imagen: "/acerca/reportes.webp",
-    alt: "Gráfico de evolución anual de asignaciones y presupuestos",
-    pie: "Evolución anual de asignaciones y presupuestos.",
-    titulo: "Reportes listos para descargar.",
-    texto: "Cada consulta se descarga en PDF o CSV e incluye la comparación entre años.",
-    enlace: ["/reportes", "Ir a reportes"],
+    titulo: "Gestionar",
+    texto: "Facilitar la administración de recursos y proyectos.",
+    icono: <>
+      <rect x="5" y="4.5" width="14" height="16.5" rx="2.5" />
+      <path d="M9.5 3h5a1 1 0 0 1 1 1v1.5h-7V4a1 1 0 0 1 1-1Z" />
+      <path d="m8.5 11 1.3 1.3 2.2-2.3M14 11.2h2" />
+      <path d="m8.5 16 1.3 1.3 2.2-2.3M14 16.2h2" />
+    </>,
   },
 ];
 
 export default function Acerca() {
   return <article className="acerca">
     <header className="acerca-cabecera">
-      <p className="acerca-antetitulo">Acerca de</p>
-      <h1>SIGAT</h1>
-      <p className="acerca-bajada">Sistema de Gestión y Análisis Territorial. Registra la inversión municipal de la Región de O’Higgins y la muestra sobre el territorio donde ocurre.</p>
-      <dl className="acerca-cifras">
-        {cifras.map(([valor, nombre]) => <div key={nombre}><dt>{nombre}</dt><dd>{valor}</dd></div>)}
-      </dl>
+      <h1>Acerca de SIGAT</h1>
     </header>
 
-    {muestras.map(({ imagen, alt, pie, titulo, texto, enlace: [ruta, accion] }) => <section className="acerca-muestra" key={imagen}>
-      <figure>
-        <img src={imagen} alt={alt} loading="lazy" decoding="async" />
-        <figcaption>{pie}</figcaption>
-      </figure>
-      <div>
+    <div className="acerca-relato">
+      <p>SIGAT nace ante la necesidad de reducir las brechas de información existentes en la gestión de los recursos públicos, donde la dispersión de los datos y la falta de detalle territorial dificultan conocer dónde y cómo se distribuyen las inversiones.</p>
+      <p>Esta problemática dificulta la identificación de las necesidades de cada territorio y la planificación de una distribución más equitativa de los recursos públicos.</p>
+      <p>Por ello, SIGAT busca reducir estas brechas mediante herramientas de gestión, visualización y análisis territorial que faciliten la toma de decisiones al momento de planificar e implementar nuevos proyectos municipales.</p>
+      <p>Nuestro propósito es contribuir a una gestión pública más transparente, eficiente y equitativa, promoviendo un desarrollo territorial que responda a las necesidades de las comunidades de la Región de O’Higgins.</p>
+    </div>
+
+    <FotoComuna lugar="San Fernando" className="foto-comuna-ancha" />
+
+    <ul className="acerca-conceptos">
+      {conceptos.map(({ titulo, texto, icono }) => <li key={titulo}>
+        <span className="acerca-concepto-icono"><svg viewBox="0 0 24 24" aria-hidden="true" {...trazo}>{icono}</svg></span>
         <h2>{titulo}</h2>
         <p>{texto}</p>
-        <Link to={ruta}>{accion}</Link>
-      </div>
-    </section>)}
+      </li>)}
+    </ul>
 
-    <dl className="acerca-ficha">
-      <div>
-        <dt>Quién lo usa</dt>
-        <dd>Personas con una cuenta aprobada. Cada funcionario municipal registra los recursos y proyectos de su comuna, un administrador revisa cada solicitud antes de que se publique y los consultores revisan la información de toda la región.</dd>
-      </div>
-      <div>
-        <dt>Fuentes</dt>
-        <dd>Límites comunales y provinciales de SUBDERE. Distritos censales del INE, Censo 2024. Mapa base de OpenStreetMap y Esri. Fotografías de Wikimedia Commons, con sus créditos en el inicio.</dd>
-      </div>
-      <div>
-        <dt>Construido con</dt>
-        <dd>React, Leaflet, Node.js, Express, PostgreSQL y PostGIS.</dd>
-      </div>
-      <div>
-        <dt>Sigue leyendo</dt>
-        <dd><Link to="/nosotros">Quiénes somos</Link> · <Link to="/contacto">Escríbenos</Link></dd>
-      </div>
-    </dl>
+    <footer className="acerca-firma">
+      <p>Chile · 2026</p>
+      <p>Proyecto de titulación — Instituto Profesional AIEP.</p>
+    </footer>
   </article>;
 }

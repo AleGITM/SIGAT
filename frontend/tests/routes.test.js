@@ -54,7 +54,7 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
       assert.ok(!html.includes('aria-label="Navegación principal"'));
       assert.ok(!/<h1/.test(html));
     }
-    for (const [path, title] of [["/acerca-de", "SIGAT"], ["/nosotros", "El equipo SIGAT"], ["/contacto", "Escríbenos"]]) {
+    for (const [path, title] of [["/acerca-de", "Acerca de SIGAT"], ["/nosotros", "El equipo detrás de SIGAT"], ["/contacto", "Escríbenos"]]) {
       const html = await render(path, null);
       assert.ok(new RegExp(`<h1[^>]*>${title}</h1>`).test(html));
       assert.ok(html.includes("Iniciar sesión"));
