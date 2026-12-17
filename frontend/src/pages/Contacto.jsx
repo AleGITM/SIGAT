@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import sitio from "../data/sitio.json";
 import fotos from "../data/inicio.json";
-import "./Acerca.css";
+import "./PaginasInformativas.css";
 
 const foto = fotos.find((item) => item.place === "Las Cabras") ?? fotos[0];
 

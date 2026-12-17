@@ -14,7 +14,6 @@
   text-transform: uppercase;
 }
 .acerca .acerca-cabecera h1 { margin: 0; font-size: clamp(44px, 6vw, 72px); line-height: 1; letter-spacing: -.04em; }
-.acerca-bajada { max-width: 640px; margin: 18px 0 0; font-size: clamp(17px, 1.6vw, 20px); line-height: 1.55; color: var(--sigat-muted); }
 
 .acerca-relato { max-width: 760px; margin-top: clamp(28px, 4vw, 44px); padding-top: 24px; border-top: 2px solid var(--sigat-ink); }
 .acerca-relato p { margin: 0 0 18px; font-size: 18px; line-height: 1.7; }
@@ -47,20 +46,8 @@
 .acerca-firma p { margin: 0; }
 .acerca-firma p:first-child { color: var(--sigat-ink); font-weight: 700; letter-spacing: .04em; }
 
-.acerca-ficha { margin: clamp(64px, 9vw, 112px) 0 0; border-top: 2px solid var(--sigat-ink); }
-.acerca-ficha > div {
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: 24px;
-  padding: 18px 0;
-  border-bottom: 1px solid var(--sigat-border);
-}
-.acerca-ficha dt { font-weight: 700; }
-.acerca-ficha dd { max-width: 720px; margin: 0; color: var(--sigat-muted); line-height: 1.65; }
-
 @media (max-width: 850px) {
   .acerca-conceptos { grid-template-columns: 1fr; }
-  .acerca-ficha > div { grid-template-columns: 1fr; gap: 4px; }
 }
 
 .foto-comuna { margin: 0; }
@@ -69,14 +56,6 @@
 .foto-comuna figcaption a { color: inherit; text-underline-offset: 2px; }
 .foto-comuna-ancha { margin-top: 40px; }
 .foto-comuna-ancha img { aspect-ratio: 21 / 8; }
-
-.acerca-columnas {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(24px, 4vw, 56px);
-  margin-top: clamp(40px, 6vw, 72px);
-}
-.acerca-columnas p { margin: 0; font-size: 18px; line-height: 1.7; }
 
 .contacto-portada { margin: 0; }
 .contacto-portada-foto { position: relative; }
@@ -98,6 +77,6 @@
 
 @media (max-width: 850px) {
   .foto-comuna-ancha img { aspect-ratio: 16 / 9; }
-  .acerca-columnas, .contacto-temas { grid-template-columns: 1fr; }
+  .contacto-temas { grid-template-columns: 1fr; }
 }
 .acerca-relato .acerca-cierre { margin-top: 28px; font-weight: 700; }

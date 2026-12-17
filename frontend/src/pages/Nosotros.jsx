@@ -1,5 +1,5 @@
 import FotoComuna from "../components/FotoComuna";
-import "./Acerca.css";
+import "./PaginasInformativas.css";
 
 export default function Nosotros() {
   return <article className="acerca">

@@ -1,5 +1,5 @@
 import FotoComuna from "../components/FotoComuna";
-import "./Acerca.css";
+import "./PaginasInformativas.css";
 
 const trazo = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" };
 
