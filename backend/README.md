@@ -13,7 +13,7 @@ API REST de SIGAT implementada en Node.js y Express. Expone la autenticación, e
 
 ## Configuración y ejecución
 
-Se requieren Node.js 24 LTS y npm. Preparar PostgreSQL según la [guía de base de datos](../database/README.md#clúster-de-integración-desde-cero), aplicar V001–V034 en `sigat_integration` y establecer las contraseñas de `sigat_app` y `sigat_login`.
+Se requieren Node.js 24 LTS y npm. Preparar PostgreSQL según la [guía de base de datos](../database/README.md#clúster-de-integración-desde-cero), aplicar V001–V035 en `sigat_integration`, establecer las contraseñas de `sigat_app` y `sigat_login` y crear la [primera cuenta de administrador](../database/README.md#primera-cuenta-de-administrador).
 
 Ejecutar desde `backend/`. Crear `.env` con el segundo comando únicamente si el archivo aún no existe. Editar el archivo actual en caso contrario.
 
@@ -45,7 +45,7 @@ curl --fail http://127.0.0.1:3000/api/municipalidades
 
 ## Render y Supabase
 
-1. En un proyecto dedicado de Supabase, verificar los roles de SIGAT, las 34 migraciones y PostGIS en el esquema `public`. Revisar los privilegios antes de ejecutar [bootstrap.sql](../database/scripts/bootstrap.sql), que revoca permisos en la base y el esquema público. El arranque de Express no instala la base ni ejecuta migraciones.
+1. En un proyecto dedicado de Supabase, verificar los roles de SIGAT, las 35 migraciones y PostGIS en el esquema `public`. Revisar los privilegios antes de ejecutar [bootstrap.sql](../database/scripts/bootstrap.sql), que revoca permisos en la base y el esquema público. El arranque de Express no instala la base ni ejecuta migraciones.
 2. Crear un [servicio web en Render](https://render.com/docs/web-services) con raíz `backend`, Node 24, compilación `npm ci`, inicio `npm start` y comprobación de salud `/api/health`. Definir `HOST=0.0.0.0`, `NODE_ENV=production` y dejar que Render asigne `PORT`.
 3. Usar los datos de [conexión de Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres) para `DB_HOST` (nombre DNS), `DB_PORT` y `DB_NAME`. Preferir conexión directa o el pooler en modo sesión si se requiere IPv4. Usar el formato de usuario del endpoint elegido para los dos roles. El análisis territorial y su cancelación requieren conservar la sesión de PostgreSQL.
 4. Establecer `DB_SSL=true`. Si la cadena de confianza lo requiere, copiar el [certificado CA de Supabase](https://supabase.com/docs/guides/platform/ssl-enforcement) en `DB_SSL_CA`. Ante fallos, verificar el host y la CA. Mantener activa la [verificación TLS de pg](https://node-postgres.com/features/ssl).
@@ -70,9 +70,9 @@ Todas las rutas tienen el prefijo `/api`. Los éxitos de negocio contienen `stat
 | Módulo | Método y ruta | Acceso, datos y estado |
 |---|---|---|
 | Salud | `GET /health`, `GET /health/db` | Rutas públicas operativas. La comprobación de base de datos ejecuta `SELECT 1` y devuelve `503` si falla. |
-| Autenticación | `POST /auth/login`, `GET /auth/session`, `POST /auth/logout` | El inicio recibe `email` y `password`. Con `X-SIGAT-Session: cookie` el token se entrega solo en la cookie. La API también admite Bearer. El cierre revoca la sesión y elimina la cookie. |
+| Autenticación | `POST /auth/login`, `GET /auth/session`, `POST /auth/logout`, `POST /auth/clave` | El inicio recibe `email` y `password`. Con `X-SIGAT-Session: cookie` el token se entrega solo en la cookie. La API también admite Bearer. El inicio y la sesión informan `debeCambiarClave`. El cambio de contraseña recibe `actual` y `nueva`, de al menos 12 caracteres y distinta de la actual, y emite una sesión nueva. El cierre revoca la sesión y elimina la cookie. |
 | Usuarios | `GET /usuarios` | Listado para administración con filtros `buscar` y `rol`. |
-| Solicitudes de cuenta | `POST /solicitudes-cuenta`, `GET /solicitudes-cuenta`, `PATCH /solicitudes-cuenta/:id` | El envío es público, con límite de intentos, y responde `202`. El listado y la aprobación o rechazo, con rol y comuna, requieren el permiso de gestión de usuarios. |
+| Solicitudes de cuenta | `POST /solicitudes-cuenta`, `GET /solicitudes-cuenta`, `PATCH /solicitudes-cuenta/:id` | El envío es público, recibe `nombre` y `email` sin contraseña, tiene límite de intentos y responde `202`. El listado y la resolución requieren el permiso de gestión de usuarios. La aprobación recibe `aprobada`, `rol` y, para un funcionario, `comunaId`, crea la cuenta y devuelve una única vez `claveTemporal`. |
 | Municipalidades | `GET /municipalidades`, `GET /municipalidades/:comunaId` | Catálogo y ficha públicos. Las inversiones por comuna se obtienen de la cartera pública. |
 | Cartera | `GET /inversiones`, `GET /inversiones/:kind/:id` | Cartera y detalle vigente de `recursos` o `proyectos`. La cartera incluye vínculos, áreas y zonas de referencia, admite `geometria=false` y se comprime con gzip cuando el cliente lo acepta. |
 | Ubicación | `GET /inversiones/:kind/:id/ubicacion`, `PATCH /inversiones/:kind/:id/ubicacion` | Consulta de la ubicación propuesta y su verificación por administración. |
@@ -104,6 +104,8 @@ En las consultas territoriales, omitir `zona` incluye todas las inversiones. Un 
 ## Seguridad e integridad
 
 Express limita los cuerpos JSON a 256 kB, deshabilita la cabecera `X-Powered-By` y controla el acceso entre orígenes mediante la lista CORS. Los repositorios utilizan consultas parametrizadas. El acceso a PostgreSQL se realiza con el rol de aplicación. [Roles y privilegios de base de datos](../database/README.md#roles-y-privilegios)
+
+La API no envía correos. Al aprobar una solicitud, Express genera una contraseña temporal aleatoria con el formato `XXXX-XXXX-XXXX`, guarda solo su hash bcrypt y la devuelve en esa respuesta, que no se repite. El administrador la entrega a la persona por un canal privado. La cuenta queda marcada para cambiar la contraseña y la interfaz exige definir una propia antes de abrir cualquier página privada.
 
 El servicio de autenticación valida la contraseña con bcrypt y el JWT HS256 mediante firma, emisor, audiencia y expiración. Los JWT actuales identifican al usuario mediante el campo `sub`. El middleware consulta la identidad vigente y aplica permisos y alcance municipal en las rutas protegidas. La identidad indicada por el cliente no concede permisos. El repositorio de identidad crea la sesión con la cuenta de autenticación. La consulta de identidad vigente y la revocación individual utilizan la cuenta de aplicación.
 

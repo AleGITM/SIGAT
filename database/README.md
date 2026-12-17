@@ -38,6 +38,26 @@ psql -X -d sigat_integration -c '\password sigat_login'
 
 La consulta de identidad debe devolver `sigat_integration`, el puerto `55441`, el directorio indicado por `PGHOST` y `t` para la conexión por socket. Las órdenes `\password` establecen de forma interactiva las contraseñas de `sigat_app` y de `sigat_login`, la cuenta separada de inicio de sesión que hereda `sigat_auth`. El directorio del socket y las contraseñas se utilizan en la [configuración de Express](../backend/README.md#configuración-y-ejecución). Conservar el valor de `SIGAT_TMP` para administrar el clúster desde otra terminal.
 
+### Primera cuenta de administrador
+
+Las migraciones dejan vacía la tabla de usuarios. Para entrar por primera vez, crear un administrador con la misma terminal del clúster. La contraseña se escribe sin mostrarse y se guarda únicamente como hash bcrypt, generado con las dependencias de `backend/` ya instaladas. Sustituir el nombre y el correo de ejemplo por los propios.
+
+```bash
+read -rsp 'Contraseña del administrador: ' SIGAT_CLAVE; echo
+SIGAT_HASH=$(cd backend && SIGAT_CLAVE="$SIGAT_CLAVE" node -e "require('bcrypt').hash(process.env.SIGAT_CLAVE, 12).then(console.log)")
+unset SIGAT_CLAVE
+psql -X -w -v ON_ERROR_STOP=1 -d sigat_integration -v hash="$SIGAT_HASH" <<'SQL'
+BEGIN;
+SET LOCAL ROLE sigat_owner;
+INSERT INTO sigat.usuarios (nombre, email, password_hash, rol_codigo)
+VALUES ('Administrador local', 'admin@sigat.local', :'hash', 'administrador');
+COMMIT;
+SQL
+unset SIGAT_HASH
+```
+
+Con esa cuenta se inicia sesión en la aplicación. Las cuentas de funcionario y consultor se piden desde «Solicitar cuenta» en el inicio de sesión y se aprueban en Gestión de usuarios, donde el administrador elige el perfil y, para un funcionario, su comuna. Al aprobar, la aplicación muestra una contraseña temporal una sola vez. En su primer ingreso, la persona debe reemplazarla por una contraseña propia de al menos 12 caracteres.
+
 ### Pruebas SQL en una base separada
 
 Ejecutar en la misma terminal, con `SIGAT_TMP`, `PGHOST` y `PGPORT` del clúster anterior. Cada ejecución requiere una base recién migrada. La suite exige el prefijo `sigat_pruebas_` para cargar los datos de prueba y conserva esos datos en dicha base. Las comprobaciones usan conexiones independientes para verificar, entre otros aspectos, las esperas por bloqueos.
@@ -82,7 +102,7 @@ La aplicación utiliza consultas parametrizadas. Las contraseñas de `sigat_app`
 
 El ejecutor de migraciones asume `sigat_owner`, aplica una transacción por versión y verifica el orden y las huellas SHA-256 bajo un bloqueo por base. Una segunda ejecución reconoce las versiones aplicadas. Los cambios posteriores se agregan como nuevas versiones consecutivas.
 
-Las migraciones no se aplican al desplegar Express. Para actualizar la base de producción en Supabase, un operador habilitado con `habilitar_migrador.sql` define la conexión con las variables de libpq (`PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` o `~/.pgpass` y `PGSSLMODE=verify-full` con el certificado CA de Supabase en `PGSSLROOTCERT`) y ejecuta `python3 database/scripts/migrar.py postgres` desde la raíz, sustituyendo `postgres` por el nombre de la base. El ejecutor aplica solo las versiones pendientes, como V034.
+Las migraciones no se aplican al desplegar Express. Para actualizar la base de producción en Supabase, un operador habilitado con `habilitar_migrador.sql` define la conexión con las variables de libpq (`PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` o `~/.pgpass` y `PGSSLMODE=verify-full` con el certificado CA de Supabase en `PGSSLROOTCERT`) y ejecuta `python3 database/scripts/migrar.py postgres` desde la raíz, sustituyendo `postgres` por el nombre de la base. El ejecutor aplica solo las versiones pendientes. La versión vigente es V035, que se aplica antes de publicar el backend que la usa: sin ella, el inicio de sesión falla.
 
 Antes de modificar una base existente, inspeccionar sus objetos, generar un respaldo privado con `pg_dump -Fc`, consultar el inventario con `pg_restore --list` y comprobar su restauración en una base separada.
 

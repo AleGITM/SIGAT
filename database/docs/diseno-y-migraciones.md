@@ -64,6 +64,32 @@ El diseño cubre el catálogo y las operaciones actuales de SIGAT sobre PostgreS
 | `V007` · Integridad | Comprueba el manifiesto de sedes de V006 con una comparación sensible a nulos. Protege las cancelaciones frente a DML administrativo y comprueba la cobertura de zonas al editarlas o promover límites. |
 | `V008` · Autenticación y lecturas | Separa permisos de login y de negocio. Añade la revisión de credencial y elimina los bloqueos de sesión de los listados. |
 | `V009` · Rendimiento espacial | Divide las ramas con y sin geometría en el mismo resumen y permite usar GiST también con un plan genérico. |
+| `V010` · Solicitudes de inversión | Solicitudes de modificación, cancelación y revisión de recursos y proyectos. |
+| `V011` · Fechas de proyectos | Fechas de inicio y término de los proyectos. |
+| `V012` · Altas idempotentes | Altas con clave de operación para no duplicar registros al reintentar. |
+| `V013` · Revisión y alcance de solicitudes | Revisión de solicitudes según perfil y comuna. |
+| `V014` · Envíos idempotentes de solicitudes | Clave de operación también para el envío de solicitudes. |
+| `V015` · Identidad de áreas | Identificadores estables de las áreas de inversión. |
+| `V016` · Consultas y mediciones territoriales | Identificación de puntos y medición de superficies y distancias. |
+| `V017` · Proximidad y análisis financiero espacial | Inversiones cercanas a un punto y montos dentro de un polígono. |
+| `V018` · Vinculación territorial de inversiones | Ubicación de cada inversión validada dentro de su comuna, también al proponer cambios. |
+| `V019` · Zona opcional en recursos | Recursos sin zona asignada. |
+| `V020` · Distritos censales 2024 | Carga de los 217 distritos del Censo 2024 de las 33 comunas. |
+| `V021` · Financiamiento de proyectos | Recursos que financian cada proyecto. |
+| `V022` · Solicitudes de cuentas | Solicitud de cuenta y su aprobación o rechazo por la administración. |
+| `V023` · Financiamiento en el análisis espacial | Montos de financiamiento dentro del análisis de polígonos. |
+| `V024` · Perímetro y cobertura distrital | Perímetro de los polígonos y su cobertura por distrito. |
+| `V025` · Comparación de polígonos | Comparación de inversiones entre varios polígonos. |
+| `V026` · Polígonos personalizados | Polígonos guardados por cada usuario. |
+| `V027` · Superficies territoriales oficiales | Superficies oficiales de comunas y distritos en la medición y comparación de polígonos. |
+| `V028` · Año mínimo de inversión | Límite inferior del año de las inversiones. |
+| `V029` · Fechas financieras | Fecha financiera de recursos y proyectos. |
+| `V030` · Fechas financieras en la API | Exposición de las fechas financieras en las vistas de la API. |
+| `V031` · Pertenencia espacial de inversiones | Inversiones dentro de un territorio según su ubicación. |
+| `V032` · Catálogo de subáreas | Catálogo de 50 subáreas de inversión. |
+| `V033` · Verificación geográfica de inversiones | Consulta de la ubicación propuesta y su verificación por la administración. |
+| `V034` · Análisis espacial sin JIT | Desactiva la compilación JIT en el análisis de polígonos para que responda más rápido. |
+| `V035` · Contraseña temporal de cuentas | La solicitud se registra sin contraseña. Al aprobarla se crea la cuenta con una contraseña temporal y se exige cambiarla en el primer ingreso. |
 
 La herramienta aplica versiones ordenadas y registra suma de comprobación, fecha y ejecutor, mediante un bloqueo de despliegue para prevenir dos ejecuciones simultáneas. Cada versión transaccional se confirma junto con su registro. Las cargas usan archivos fijados por hash, rechazan filas defectuosas, conservan evidencia y comprueban recuentos antes de publicar. Si se requiere `CREATE INDEX CONCURRENTLY` en un despliegue futuro, registrar esa operación aparte y comprobar que el índice quede válido tras cualquier reintento. Probar el camino de recuperación con respaldo y restauración en una base aparte antes de actualizar la instancia objetivo.
 
@@ -80,6 +106,8 @@ El SQL original es un esquema vacío. Si al inventariar la base en la siguiente 
 - La prueba espacial usa 12.000 puntos sintéticos, un polígono selectivo y los planes internos de `resumen` con `force_generic_plan`. Las dos ramas conservan los totales. Con el plan genérico, la rama espacial pasó de 382 a 36 buffers y usó GiST. La rama sin geometría mantuvo 379 buffers.
 
 ## Incompatibilidades y acuerdos de integración
+
+Esta tabla registra las brechas detectadas al comenzar la integración. Las migraciones posteriores y la conexión del frontend a la API las resolvieron. Se conserva como antecedente del diseño.
 
 | Brecha comprobada o decisión pendiente | Trabajo de integración |
 | --- | --- |

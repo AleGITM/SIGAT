@@ -1,71 +1,64 @@
 # Autenticación y permisos del frontend
 
-Implementación de demostración, 14 de noviembre de 2026. No valida identidad ni protege datos reales. No se implementaron endpoints, base de datos ni CRUD nuevos.
+El frontend no decide quién es la persona ni qué puede hacer: la identidad, el perfil y la comuna provienen de la [API de autenticación](../../backend/README.md#contratos-rest), que también comprueba los permisos en cada operación. Los permisos del navegador solo deciden qué páginas, menús y botones se muestran.
 
-## Cuentas ficticias
+## Perfiles
 
-| Perfil | Correo | Contraseña ficticia |
-|---|---|---|
-| Administrador | admin@sigat.example | DemoAdmin2026! |
-| Funcionario municipal | funcionario@sigat.example | DemoFuncionario2026! |
-| Consultor | consultor@sigat.example | DemoConsultor2026! |
+| Perfil | Alcance |
+|---|---|
+| Administrador | Todas las funciones, incluida la gestión de usuarios, áreas, distritos y la revisión de solicitudes. |
+| Funcionario municipal | Consulta regional. Crea y edita recursos y proyectos solo de su comuna asignada y envía solicitudes sobre ellos. |
+| Consultor | Consulta, reportes, filtros avanzados y envío de solicitudes de revisión. No modifica registros. |
 
-El funcionario está asignado a San Fernando (`06301`). El invitado no tiene cuenta ni sesión; se representa con `user === null`.
+No existe acceso sin cuenta. Sin sesión, la aplicación solo muestra el inicio de sesión y las páginas informativas.
+
+## Cuentas
+
+1. **Solicitud.** En el inicio de sesión, «Solicitar cuenta» pide nombre y correo, sin contraseña. `/login?solicitar=1` abre el formulario directamente.
+2. **Aprobación.** El administrador revisa la solicitud en Gestión de usuarios, elige el perfil y, para un funcionario, la comuna. Al aprobar, un aviso muestra una contraseña temporal con el formato `XXXX-XXXX-XXXX` y un botón para copiarla. El aviso no se vuelve a mostrar después de cerrarlo, por lo que la contraseña se copia antes. El administrador la entrega a la persona por un canal privado.
+3. **Primer ingreso.** La persona entra con la contraseña temporal. Mientras la sesión informe `debeCambiarClave`, cualquier página privada se reemplaza por la pantalla de cambio de contraseña, que pide la contraseña actual y una nueva de al menos 12 caracteres, distinta de la actual. Al guardarla, la API emite una sesión nueva y la persona continúa a la página pedida.
+
+La aplicación no envía correos y no ofrece recuperación de contraseña. Si la contraseña temporal se pierde antes de usarla, el restablecimiento se hace directamente en la base de datos.
 
 ## Arquitectura
 
-- `config/permissions.js`: roles, etiquetas, matriz explícita de permisos y reglas por comuna. Roles o permisos desconocidos se rechazan.
-- `services/authService.js`: adaptador asíncrono con `getSession`, `login` y `logout`. Devuelve usuarios sin contraseña. El formulario nunca decide el rol.
-- `context/AuthContext.jsx`: proveedor con restauración de sesión y métodos de autenticación. Evita aplicar restauraciones antiguas después de otra operación.
-- `context/authState.js` y `context/useAuth.js`: contexto y hook separados para compatibilidad con Fast Refresh.
-- `components/ProtectedRoute.jsx`: espera la restauración, redirige invitados al login y presenta acceso denegado a cuentas sin permisos.
-- `pages/Login.jsx` y `Login.css`: validación, mostrar/ocultar contraseña, errores, estado de envío y acceso público sin cuenta.
-- `pages/AccessDenied.jsx`: aviso de acceso denegado.
-- `pages/gestion/` y `pages/Reportes.jsx`: páginas con acceso por perfil. Las operaciones disponibles usan datos de demostración.
-
-El servicio guarda **solo el identificador de una cuenta demo en sessionStorage**; nunca guarda la contraseña, un rol elegido por el formulario o un token real. Esto mantiene el perfil al recargar y al cambiar entre las dos entradas HTML en la misma pestaña. El almacenamiento puede manipularse: no representa seguridad. Si el navegador lo bloquea, la sesión funciona solo en memoria hasta recargar o cambiar de documento.
+- `config/permissions.js`: perfiles, etiquetas, matriz de permisos y reglas por comuna. Perfiles o permisos desconocidos se rechazan.
+- `services/authService.js`: `getSession`, `login`, `changePassword` y `logout` sobre `/api/auth`. Usa la cookie `HttpOnly` de la API. El navegador no guarda contraseñas ni tokens.
+- `context/AuthContext.jsx`, `context/authState.js` y `context/useAuth.js`: restauración de la sesión al cargar, vencimiento según la hora del servidor, reconexión y métodos de autenticación.
+- `components/ProtectedRoute.jsx`: espera la restauración, envía al inicio de sesión a quien no tiene sesión, muestra el cambio de contraseña cuando corresponde y presenta acceso denegado a perfiles sin permiso.
+- `pages/Login.jsx`: inicio de sesión con la fotografía de la región, solicitud de cuenta y enlaces a Acerca de, Nosotros y Contáctanos.
+- `pages/CambiarClave.jsx`: cambio obligatorio de la contraseña temporal, con opción de cerrar sesión.
+- `components/accounts/`: bandeja de solicitudes de cuenta y aviso de la contraseña temporal en Gestión de usuarios.
+- `components/LocalDevelopmentAccounts.jsx`: botones de acceso rápido, solo en el servidor de desarrollo, según las [cuentas locales](../README.md#cuentas-locales-de-desarrollo).
 
 ## Matriz
 
-| Función | Invitado | Consultor | Funcionario | Administrador |
-|---|---|---|---|---|
-| Dashboard, mapa, recursos e información territorial pública | Sí | Sí | Sí | Sí |
-| Consultar reportes restringidos | No | Sí | Sí | Sí |
-| Permiso de filtros avanzados | No | Sí | No | Sí |
-| Crear/editar/eliminar recursos y proyectos | No | No | Solo su comuna | Sí |
-| Gestionar zonas, categorías y usuarios | No | No | No | Sí |
+| Función | Consultor | Funcionario | Administrador |
+|---|---|---|---|
+| Inicio, panel, mapa, recursos, distritos y reportes | Sí | Sí | Sí |
+| Filtros avanzados | Sí | No | Sí |
+| Enviar solicitudes de revisión | Sí | Solo su comuna | Sí |
+| Crear, editar y cancelar recursos y proyectos | No | Solo su comuna | Sí |
+| Historial de solicitudes | No | Sí | Sí |
+| Resolver solicitudes | No | No | Sí |
+| Gestionar distritos, áreas y usuarios | No | No | Sí |
 
-La consulta no se restringe a la comuna asignada: la restricción del funcionario se aplica a las escrituras. Esta tarea no amplía los datos territoriales disponibles: Zonas sigue mostrando los 13 distritos de San Fernando y el Dashboard conserva sus datos originales. Los filtros avanzados quedan modelados como permiso reutilizable; su interfaz y los reportes reales se implementarán en sus módulos.
+La consulta no se limita a la comuna asignada: la restricción del funcionario se aplica a las escrituras. Para mostrar una acción sobre un registro no basta `hasPermission`; se comprueba la comuna con `canAccessRecord` y, al editar, la comuna original y la de destino con `canModifyRecord`, que impide trasladar registros entre comunas.
 
-Para autorizar una escritura, no basta `hasPermission` (usado para visibilidad y acceso a secciones). Se debe comprobar el registro:
+## Rutas
 
-```jsx
-const { canAccessRecord, canModifyRecord } = useAuth();
-const crear = canAccessRecord(PERMISSIONS.CREATE_RESOURCE, { comunaId: destino });
-const editar = canModifyRecord(PERMISSIONS.EDIT_RESOURCE, original, actualizado);
-```
-
-Usar `comunaId` en el contrato de recursos/proyectos. `canModifyRecord` valida comuna original y destino; bloquea trasladar registros entre comunas para un funcionario. Los códigos de 4 y 5 dígitos se normalizan; la ausencia de comuna se rechaza para escrituras del funcionario. Las pantallas de gestión aplican estas reglas a las altas y ediciones de demostración. Los cambios quedan en el estado local.
-
-## Rutas y entradas
-
-- Públicas: `/`, `/mapa`, `/recursos`, `/zonas`, `/zonas-preview.html` y `/login`.
-- Privadas: `/reportes`, `/gestion/recursos`, `/gestion/proyectos`, `/gestion/zonas`, `/gestion/categorias`, `/gestion/usuarios`.
-- La página distrital vive en `/zonas` y se enlaza desde el mapa territorial. `/zonas-preview.html` y los enlaces antiguos a `/mapa?distrito=…` sin municipalidad redirigen a `/zonas` preservando la consulta y el fragmento.
-- Ambas entradas usan la misma aplicación y el mismo proveedor de sesión. Las rutas protegidas comprueban los permisos de demostración antes de cargar la página.
-- Los invitados que abren una ruta privada van a `/login?next=...`. El destino posterior se limita a rutas internas conocidas para evitar redirecciones externas; una cuenta autenticada sin permisos ve acceso denegado.
-- «Continuar como invitado» elimina cualquier sesión demo y vuelve al Dashboard público.
-
-## Integración futura
-
-Conectar el adaptador `authService` con [los endpoints de autenticación de Express](../../backend/README.md#contratos-rest) cuando la persistencia de usuarios y sesiones esté disponible. El backend deberá verificar credenciales con hashes, manejar la sesión de forma segura, emitir el usuario con rol/comuna y comprobar permisos sobre cada petición y registro. No confiar en roles, comunas, identificadores o comprobaciones enviados por el navegador. Incorporar tratamiento central de 401/403 y expiración al existir la API.
+- Sin sesión: `/login`, `/acerca-de`, `/nosotros` y `/contacto`.
+- Con sesión: `/`, `/dashboard`, `/mapa`, `/recursos`, `/zonas` y `/reportes`.
+- Con permiso del perfil: `/gestion/recursos`, `/gestion/proyectos`, `/gestion/solicitudes`, `/gestion/historial`, `/gestion/zonas`, `/gestion/categorias` y `/gestion/usuarios`.
+- Una ruta privada abierta sin sesión lleva a `/login?next=...`. El destino posterior se limita a rutas internas conocidas para evitar redirecciones externas.
+- `/zonas-preview.html` y los enlaces antiguos a fichas distritales redirigen a `/zonas` y conservan la consulta.
 
 ## Verificación
 
 ```sh
+npm test
 npm run lint
 npm run build
-node --test tests/auth.test.js tests/routes.test.js
 ```
 
-Las pruebas cubren cuentas, errores, restauración, logout, permisos de los cuatro tipos de acceso, escrituras dentro/fuera de comuna y traslado entre comunas; renderizan las rutas públicas y privadas para cada perfil, el login, la navegación autorizada y las 13 tarjetas territoriales. La prueba de rutas usa Vite para renderizar las páginas. La [guía del frontend](../README.md#ejecutar-y-verificar) documenta la verificación en navegador.
+Las pruebas cubren los permisos de cada perfil, la sesión y sus errores, la respuesta a sesiones vencidas y la carga de las páginas protegidas. La [guía del frontend](../README.md#pruebas-de-navegador) describe la suite de navegador, que recorre el inicio de sesión y las páginas de cada perfil con la API y una base temporal.

@@ -65,6 +65,37 @@ para fotografías ni mensajes de ausencia. Sus marcadores usan el símbolo
 institucional. Rengo conserva fotografía pero no marcador por la discrepancia
 documental de su sede. Los tres archivos fotográficos anteriores no se modifican.
 
+## Fotografías del inicio de sesión
+
+El inicio de sesión y las páginas Acerca de, Nosotros y Contáctanos muestran
+20 fotografías de comunas de la región, una por comuna, convertidas a WebP
+en `public/inicio/`. Todas proceden de Wikimedia Commons con licencia CC BY o
+CC BY-SA. Cada imagen muestra en pantalla su lugar, autor y licencia, tomados de
+`src/data/inicio.json`.
+
+| Comuna | Archivo original | Autor | Licencia |
+|---|---|---|---|
+| Machalí | [Sewell flickr.jpg](https://commons.wikimedia.org/wiki/File:Sewell_flickr.jpg) | Setnom from Chile | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| Pichilemu | [09-07 Lobos por Siempre (Punta de Lobos, Pichilemu) (54021914301).jpg](https://commons.wikimedia.org/wiki/File:09-07_Lobos_por_Siempre_(Punta_de_Lobos,_Pichilemu)_(54021914301).jpg) | Diego Grez al CORE por Cardenal Caro 2024 | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| Santa Cruz | [Viña Montes (20348984418).jpg](https://commons.wikimedia.org/wiki/File:Vi%C3%B1a_Montes_(20348984418).jpg) | Tjeerd Wiersma from Amsterdam, Netherlands. | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| Rancagua | [Plaza de los Héroes, Rancagua 20241013 04.jpg](https://commons.wikimedia.org/wiki/File:Plaza_de_los_H%C3%A9roes,_Rancagua_20241013_04.jpg) | Carlos Figueroa Rojas | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Coltauco | [Edificio Municipalidad de Coltauco.jpg](https://commons.wikimedia.org/wiki/File:Edificio_Municipalidad_de_Coltauco.jpg) | Marco Antonio Correa Flores | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| Chimbarongo | [Plaza de Armas de Chimbarongo 01.jpg](https://commons.wikimedia.org/wiki/File:Plaza_de_Armas_de_Chimbarongo_01.jpg) | Marco Antonio Correa Flores | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| Pichidegua | [Azudas de Larmahue 8.jpg](https://commons.wikimedia.org/wiki/File:Azudas_de_Larmahue_8.jpg) | Jonathan JimenezRifo | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Paredones | [Bucalemu, Paredones, VI Región, Chile - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Bucalemu,_Paredones,_VI_Regi%C3%B3n,_Chile_-_panoramio.jpg) | alexander morales | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| Doñihue | [Plaza de Armas de Doñihue.jpg](https://commons.wikimedia.org/wiki/File:Plaza_de_Armas_de_Do%C3%B1ihue.jpg) | Marco Antonio Correa Flores | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| Lolol | [Lolol casona (41327289434).jpg](https://commons.wikimedia.org/wiki/File:Lolol_casona_(41327289434).jpg) | RL GNZLZ from Chile | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+| San Vicente de Tagua Tagua | [Parque comunal La Puntilla (San Vicente de Tagua Tagua) 11.jpg](https://commons.wikimedia.org/wiki/File:Parque_comunal_La_Puntilla_(San_Vicente_de_Tagua_Tagua)_11.jpg) | Benjaminpvera | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Codegua | [I M Codegua 06.jpg](https://commons.wikimedia.org/wiki/File:I_M_Codegua_06.jpg) | Penarc | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| Chépica | [Reserva Las Palmas Chépica VI Región.JPG](https://commons.wikimedia.org/wiki/File:Reserva_Las_Palmas_Ch%C3%A9pica_VI_Regi%C3%B3n.JPG) | Malissette | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| Rengo | [Rengo-calleDemocracia20150808 160255.jpg](https://commons.wikimedia.org/wiki/File:Rengo-calleDemocracia20150808_160255.jpg) | Aeveraal | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Navidad | [Matanza. - panoramio (2).jpg](https://commons.wikimedia.org/wiki/File:Matanza._-_panoramio_(2).jpg) | R.A.T.P. | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| Coínco | [I M Coinco 03.jpg](https://commons.wikimedia.org/wiki/File:I_M_Coinco_03.jpg) | Penarc | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| Pumanque | [Pumanque (8041957755).jpg](https://commons.wikimedia.org/wiki/File:Pumanque_(8041957755).jpg) | Gabriel Urrutia Galaz | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+| Las Cabras | [Atardecer Lago Rapel, VI Región.jpg](https://commons.wikimedia.org/wiki/File:Atardecer_Lago_Rapel,_VI_Regi%C3%B3n.jpg) | Paodurang | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| Olivar | [Fiesta Cuasimodo.jpg](https://commons.wikimedia.org/wiki/File:Fiesta_Cuasimodo.jpg) | Marco Antonio Correa Flores | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| San Fernando | [Viña Casa Silva - Viñedo Angostura Vineyard.jpg](https://commons.wikimedia.org/wiki/File:Vi%C3%B1a_Casa_Silva_-_Vi%C3%B1edo_Angostura_Vineyard.jpg) | Psommaruga | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+
 ## Estructura y futura API
 
 - `municipalities.json`: una ficha por CUT, datos de contacto con fuente,
@@ -72,8 +103,10 @@ documental de su sede. Los tres archivos fotográficos anteriores no se modifica
 - `metadata.json`: cobertura, encuadre calculado desde todos los vértices,
   fuentes y hashes de los archivos originales.
 - `public/territory/ohiggins-comunas.geojson`: 33 polígonos, cargados por el mapa
-  desde el mismo origen. El mapa base usa las teselas estándar de OpenStreetMap,
-  con atribución visible, sin precarga masiva ni descarga para uso offline.
+  desde el mismo origen. El mapa base usa las teselas estándar de OpenStreetMap
+  y, en la vista satelital, las imágenes World Imagery de Esri con sus etiquetas
+  de límites y lugares. Ambas muestran su atribución y no se descargan para uso
+  offline.
 - `edificio.coordinates`: `[longitud, latitud]`, exclusivo de la sede municipal.
 - Un recurso/proyecto puede recibir `ubicacion` mediante la futura API:
   `{ type: "Point", coordinates: [longitud, latitud], verificada: true, fuente: "https://…" }`.

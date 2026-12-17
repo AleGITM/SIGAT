@@ -1,6 +1,6 @@
 # Antecedente histórico del esquema de SIGAT
 
-Esta revisión documenta las brechas del [SQL original](../../database/historico/SIGAT_BASE_DE_DATOS.sql) y refleja los commits indicados en la tabla. Para desarrollar o instalar SIGAT, consulta el [modelo vigente](../../database/docs/modelo-entidad-relacion.md), las [migraciones V001–V009](../../database/docs/diseno-y-migraciones.md#migraciones-implementadas) y los [contratos REST actuales](../README.md#contratos-rest).
+Esta revisión documenta las brechas del [SQL original](../../database/historico/SIGAT_BASE_DE_DATOS.sql) y refleja los commits indicados en la tabla. Para desarrollar o instalar SIGAT, consulta el [modelo vigente](../../database/docs/modelo-entidad-relacion.md), las [migraciones V001–V035](../../database/docs/diseno-y-migraciones.md#migraciones-implementadas) y los [contratos REST actuales](../README.md#contratos-rest).
 
 | Fuente | Versión revisada |
 |---|---|

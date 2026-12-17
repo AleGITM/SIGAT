@@ -6,7 +6,7 @@ Aplicación React para la consulta territorial de las 33 comunas de la Región d
 
 | Ruta | Contenido |
 |---|---|
-| `src/App.jsx` y `src/pages/` | Definición de rutas y páginas públicas o de gestión. |
+| `src/App.jsx` y `src/pages/` | Definición de rutas, inicio de sesión, cambio de contraseña, páginas informativas y páginas de consulta y gestión. |
 | `src/components/` | Elementos de navegación, fichas, mapas, formularios y gráficos reutilizables. |
 | `src/context/` y `src/config/` | Contextos de sesión y de cartera, permisos de interfaz y años de inversión admitidos. |
 | `src/hooks/` y `src/services/` | Consultas a la API, estado de interfaz y filtros, análisis territorial, solicitudes y exportación de reportes en PDF y CSV. |
@@ -32,6 +32,22 @@ npm run lint
 npm run build
 npm run preview -- --host 127.0.0.1
 ```
+
+### Cuentas locales de desarrollo
+
+En `npm run dev`, el inicio de sesión puede mostrar botones para entrar con cuentas de prueba sin escribir la contraseña. Las cuentas deben existir en la base local. Guardar sus datos en un archivo JSON fuera de la carpeta del repositorio, legible solo por el usuario propio, e indicar su ruta absoluta en `frontend/.env.local`, que Git ignora:
+
+```sh
+SIGAT_LOCAL_ACCOUNTS_FILE=/ruta/privada/cuentas-sigat.json
+```
+
+```json
+[
+  { "name": "Administrador local", "role": "administrador", "email": "admin@sigat.local", "password": "contraseña de esa cuenta" }
+]
+```
+
+`role` admite `administrador`, `funcionario` y `consultor`. En Linux y macOS, aplicar `chmod 600` al archivo. En Windows, solo el usuario, SYSTEM y Administradores pueden tener acceso. Si el archivo no cumple estas condiciones, los botones no aparecen. La compilación de producción no incluye esta función.
 
 ### Pruebas de navegador
 
@@ -67,10 +83,11 @@ Se informan las medianas de siete aperturas por ruta y compilación en Chrome si
 
 Todas las páginas consultan la API REST en el mismo origen. Las rutas y permisos se describen en los [contratos REST](../backend/README.md#contratos-rest).
 
-- **Consulta pública.** Inicio con el catálogo y las fichas de las 33 municipalidades, panel de indicadores, cartera de recursos y proyectos, distritos censales, mapa territorial y reportes con exportación a PDF y CSV. Los límites comunales y las fotografías se sirven desde archivos versionados. Sus fuentes y licencias se documentan en la [referencia territorial](src/data/territory/README.md).
+- **Acceso.** Sin sesión solo se muestran `/login`, `/acerca-de`, `/nosotros` y `/contacto`. Cualquier otra ruta lleva al inicio de sesión y, después de entrar, vuelve a la página pedida. `/login?solicitar=1` abre el formulario «Solicitar cuenta», que pide nombre y correo.
+- **Consulta.** Inicio con el catálogo y las fichas de las 33 municipalidades, panel de indicadores, cartera de recursos y proyectos, distritos censales, mapa territorial con vista de mapa o satelital y reportes con exportación a PDF y CSV. Los límites comunales y las fotografías se sirven desde archivos versionados. Sus fuentes y licencias se documentan en la [referencia territorial](src/data/territory/README.md).
 - **Análisis territorial.** El mapa permite dibujar polígonos con Leaflet-Geoman, analizarlos y compararlos, medir distancias y superficies y consultar inversiones próximas. Los usuarios con sesión pueden guardar sus polígonos.
 - **Gestión.** Según el perfil, registro y edición de recursos y proyectos con financiamiento, verificación de ubicaciones, bandeja de solicitudes, áreas de inversión, usuarios y solicitudes de cuenta y catálogo de distritos.
-- **Sesión.** El navegador usa la [API de autenticación](../backend/README.md#contratos-rest) con cookie `HttpOnly`. El acceso rápido con cuentas locales es exclusivo del servidor de desarrollo.
+- **Sesión.** El navegador usa la [API de autenticación](../backend/README.md#contratos-rest) con cookie `HttpOnly`. Una cuenta creada con contraseña temporal ve solo la pantalla para definir su contraseña hasta cambiarla. Gestión de usuarios muestra la contraseña temporal al aprobar una solicitud, una sola vez, para copiarla antes de cerrar el aviso. El acceso rápido con cuentas locales es exclusivo del servidor de desarrollo. [Autenticación y permisos](docs/AUTENTICACION_FRONTEND.md)
 
 ## Despliegue
 
@@ -78,6 +95,6 @@ En [Cloudflare Pages](https://developers.cloudflare.com/pages/functions/get-star
 
 Configurar [la variable de ejecución](https://developers.cloudflare.com/pages/functions/bindings/) `BACKEND_URL` con el origen HTTPS de [Render](../backend/README.md#render-y-supabase), por ejemplo `https://sigat-api.example.com`, sin ruta `/api`, parámetros ni credenciales. Configurar por separado cada entorno autorizado. Evitar el prefijo `VITE_` y mantener los secretos de la API y `SIGAT_LOCAL_ACCOUNTS_FILE` fuera de Pages. El proxy local de Vite sigue apuntando a `127.0.0.1:3000`.
 
-Verificar desde el dominio público que `/api/health` y `/api/health/db` responden con JSON y estado `OK`. Comprobar el inicio de sesión, la recuperación tras recargar y el cierre. La cookie debe pertenecer al dominio público y el token debe quedar fuera del JSON de inicio de sesión del navegador.
+Verificar desde el dominio público que `/api/health` y `/api/health/db` responden con JSON y estado `OK`. Comprobar que una ruta privada sin sesión lleva al inicio de sesión, el ingreso, la recuperación tras recargar y el cierre. La cookie debe pertenecer al dominio público y el token debe quedar fuera del JSON de inicio de sesión del navegador.
 
 La compilación se genera en `dist/` y se puede comprobar con la vista previa de Vite. En un despliegue estático, el servidor debe reenviar `/api` a Express y servir `index.html` para las rutas de React sin archivo asociado. El archivo `zonas-preview.html` conserva la compatibilidad con los enlaces anteriores a las fichas distritales.
