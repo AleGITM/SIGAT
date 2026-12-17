@@ -15,8 +15,8 @@ export default function Areas() {
   const rows = data.areas.filter((area) => normalizeText(`${area.nombre} ${area.subareas.map((sub) => sub.nombre).join(" ")}`).includes(normalizeText(params.get("buscar"))) && (!params.get("estado") || String(area.activa) === params.get("estado")));
   const close = () => { if (!busy) setSelected(null); };
   return <section className="sigat-workspace">
-    <ModuleHeader eyebrow="Administración" title="Áreas y subáreas" description="Ocho áreas principales comunes a recursos y proyectos. Sus nombres y colores se mantienen fijos." />
-    <p className="ws-note">Las subáreas identifican la finalidad de la inversión dentro de cada área. Desactivar un área para nuevas asignaciones conserva sus referencias históricas.</p>
+    <ModuleHeader eyebrow="Administración" title="Áreas y subáreas" description="Las ocho áreas en que se clasifican los recursos y proyectos." />
+    <p className="ws-note">Cada área se divide en subáreas que indican en qué se usa la inversión. Si desactivas un área, ya no se podrá elegir en registros nuevos, pero los registros que ya la tienen la mantienen.</p>
     {message && <p className="ws-feedback" role="status">{message}</p>}
     <Filters {...{ params, setFilter, clearFilters }} searchLabel="Buscar área o subárea" fields={[{ name: "estado", label: "Estado", options: [{ value: "true", label: "Activas" }, { value: "false", label: "Inactivas" }] }]} />
     <DataTable rows={rows} empty={<FilteredEmpty onClear={clearFilters} />} caption="Catálogo de ocho áreas y sus subáreas" columns={[
