@@ -135,6 +135,7 @@
   .ws-table td .ws-actions { flex-direction: row; align-items: center; }
   .ws-table .area-label { min-width: 0; }
   .ws-table .ws-sticky-end { position: static; box-shadow: none; background: transparent; }
+  .ws-table .ws-button { white-space: normal; text-align: left; }
 }
 
 .ws-filters.ws-filters-expandable { gap: 8px; padding: 12px; margin-bottom: 12px; }
