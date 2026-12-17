@@ -5,8 +5,7 @@ import Login from "./pages/Login";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/NotFound";
 import { PERMISSIONS as P } from "./config/permissions";
-import { useAuth } from "./context/useAuth";
-import { visitaElegida } from "./services/visitante";
+import InfoLayout from "./components/InfoLayout";
 import "./App.css";
 
 const Inicio = lazy(() => import("./pages/Inicio"));
@@ -16,6 +15,8 @@ const Zonas = lazy(() => import("./pages/Zonas"));
 const MapaTerritorial = lazy(() => import("./pages/MapaTerritorial"));
 const Reportes = lazy(() => import("./pages/Reportes"));
 const Acerca = lazy(() => import("./pages/Acerca"));
+const Nosotros = lazy(() => import("./pages/Nosotros"));
+const Contacto = lazy(() => import("./pages/Contacto"));
 const Solicitudes = lazy(() => import("./pages/gestion/Solicitudes"));
 const GestionRecursos = lazy(() => import("./pages/gestion/GestionRecursos"));
 const GestionProyectos = lazy(() => import("./pages/gestion/GestionProyectos"));
@@ -25,10 +26,8 @@ const CatalogoDistritos = lazy(() => import("./pages/gestion/CatalogoDistritos")
 
 function HomeRoute() {
   const { search, hash, state } = useLocation();
-  const { user, loading } = useAuth();
   // Conservar los enlaces al Dashboard anteriores a la incorporación de Inicio.
   if (search) return <Navigate to={{ pathname: "/dashboard", search, hash }} state={state} replace />;
-  if (!loading && !user && !visitaElegida()) return <Navigate to="/login" replace />;
   return <Inicio />;
 }
 
@@ -49,6 +48,12 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route element={<InfoLayout />}>
+        <Route path="acerca-de" element={<Acerca />} />
+        <Route path="nosotros" element={<Nosotros />} />
+        <Route path="contacto" element={<Contacto />} />
+      </Route>
+      <Route element={<ProtectedRoute />}>
       <Route element={<SiteLayout />}>
         <Route index element={<HomeRoute />} />
         <Route path="dashboard" element={<Dashboard />} />
@@ -68,7 +73,6 @@ export default function App() {
         <Route path="zonas-preview.html" element={<LegacyZonas />} />
 
         <Route path="/reportes" element={<Reportes />} />
-        <Route path="acerca-de" element={<Acerca />} />
         {[
           ["recursos", P.CREATE_RESOURCE, <GestionRecursos />],
           ["proyectos", P.CREATE_PROJECT, <GestionProyectos />],
@@ -86,6 +90,7 @@ export default function App() {
           path="*"
           element={<NotFound />}
         />
+      </Route>
       </Route>
     </Routes>
   );

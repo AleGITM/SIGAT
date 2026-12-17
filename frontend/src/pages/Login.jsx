@@ -3,11 +3,11 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Eye, EyeOff, MapPin, ArrowRight, Check } from "lucide-react";
 import logoSigat from "../assets/logo-sigat-claro.webp";
 import photos from "../data/inicio.json";
+import { paginasInformativas } from "../data/paginasInformativas";
 import AccountRequestForm from "../components/AccountRequestForm";
 import LocalDevelopmentAccounts from "../components/LocalDevelopmentAccounts";
 import { useAuth } from "../context/useAuth";
 import useReducedMotion from "../hooks/useReducedMotion";
-import { elegirVisita } from "../services/visitante";
 import "./Login.css";
 
 function safeDestination(value) {
@@ -27,7 +27,7 @@ export default function Login() {
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [requesting, setRequesting] = useState(false);
+  const [requesting, setRequesting] = useState(params.get("solicitar") === "1");
   const reduced = useReducedMotion();
   const [slide, setSlide] = useState({ current: 0, previous: null });
   const photo = photos[slide.current];
@@ -71,15 +71,9 @@ export default function Login() {
       <p className="login-photo"><MapPin size={14} aria-hidden="true" />{photo.place} · {photo.author} · {photo.license}</p>
     </aside>
     <nav className="login-info" aria-label="Información del sitio">
-      <Link to="/acerca-de">Acerca de</Link>
-      <Link to="/acerca-de#nosotros">Nosotros</Link>
-      <Link to="/acerca-de#contacto">Contáctanos</Link>
+      {paginasInformativas.map(([ruta, nombre]) => <Link key={ruta} to={ruta}>{nombre}</Link>)}
     </nav>
     <div className="login-shell">
-      <header className="login-brand">
-        <MapPin size={25} aria-hidden="true" />
-        <div><strong>SIGAT</strong><span>Gestión y análisis territorial</span></div>
-      </header>
       <section className="login-card" aria-labelledby="login-title">
         {requesting ? <AccountRequestForm onBack={() => setRequesting(false)} /> : <>
           <h1 id="login-title">Iniciar sesión</h1>
@@ -105,9 +99,9 @@ export default function Login() {
             setError("");
           }} />}
           <div className="login-links">
+            <span>¿No tienes cuenta?</span>
             <button className="login-guest" type="button" onClick={() => { setPassword(""); setError(""); setRequesting(true); }}
               disabled={busy}>Solicitar cuenta</button>
-            <button className="login-guest" type="button" onClick={() => { elegirVisita(); go("/"); }} disabled={busy}>Continuar como invitado</button>
           </div>
         </>}
       </section>

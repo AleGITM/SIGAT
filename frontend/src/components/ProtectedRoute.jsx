@@ -11,7 +11,10 @@ export default function ProtectedRoute({ permission, children }) {
       : "No se pudo comprobar la sesión. Vuelve a conectarte para acceder a información privada."}</p>
     <button type="button" onClick={retrySession}>Verificar sesión</button>
   </section>;
-  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  if (!user) {
+    const next = location.pathname + location.search;
+    return <Navigate to={next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`} replace />;
+  }
   if (permission && !hasPermission(permission)) return <AccessDenied />;
   return children ?? <Outlet />;
 }

@@ -44,16 +44,29 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
       }));
       assert.ok(historical.includes(`<dt>${label}</dt><dd>Sin fecha registrada</dd>`));
     }
-    const pendingPage = renderToStaticMarkup(routeTree("/", null, App, false));
+    const lector = { role: ROLES.CONSULTOR, name: "Cuenta de prueba", comunaId: "06301", comunaNombre: "San Fernando" };
+    const pendingPage = renderToStaticMarkup(routeTree("/", lector, App, false));
     assert.match(pendingPage, /<p[^>]*role="status">Cargando página…<\/p>/);
     assert.ok(pendingPage.includes('aria-label="Navegación principal"'));
     assert.ok(!pendingPage.includes("Inversión por área"));
-    for (const role of [null, ROLES.ADMIN, ROLES.FUNCIONARIO, ROLES.CONSULTOR]) {
-      const user = role ? { role, name: "Cuenta de prueba", comunaId: "06301", comunaNombre: "San Fernando" } : null;
+    for (const path of ["/", "/dashboard", "/mapa", "/recursos", "/zonas", "/reportes", "/gestion/solicitudes"]) {
+      const html = await render(path, null);
+      assert.ok(!html.includes('aria-label="Navegación principal"'));
+      assert.ok(!/<h1/.test(html));
+    }
+    for (const [path, title] of [["/acerca-de", "SIGAT"], ["/nosotros", "El equipo SIGAT"], ["/contacto", "Escríbenos"]]) {
+      const html = await render(path, null);
+      assert.ok(new RegExp(`<h1[^>]*>${title}</h1>`).test(html));
+      assert.ok(html.includes("Iniciar sesión"));
+      assert.ok(!html.includes('aria-label="Navegación principal"'));
+      for (const enlace of ["/acerca-de", "/nosotros", "/contacto"]) assert.ok(html.includes(`href="${enlace}"`));
+    }
+    for (const role of [ROLES.ADMIN, ROLES.FUNCIONARIO, ROLES.CONSULTOR]) {
+      const user = { role, name: "Cuenta de prueba", comunaId: "06301", comunaNombre: "San Fernando" };
       for (const [path, title] of [["/", "Bienvenido a SIGAT"], ["/dashboard", "Dashboard"], ["/mapa", "Mapa territorial"], ["/recursos", "Recursos y proyectos"], ["/zonas", "Zonas Territoriales"]]) {
         const html = await render(path, user);
         assert.ok(new RegExp(`<h1[^>]*>${title}</h1>`).test(html));
-        assert.ok(html.includes(user ? "Cerrar sesión" : "Acceso público"));
+        assert.ok(html.includes("Cerrar sesión"));
         assert.ok(html.includes('href="/mapa"'));
         assert.ok(!html.includes('href="/areas-inversion"'));
         assert.ok(!html.includes('href="/zonas-preview.html"'));
@@ -146,15 +159,16 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
       }
     }
     const login = await render("/login?next=%2Freportes", null);
-    for (const texto of ["Correo electrónico", "Contraseña", "Continuar como invitado", "Iniciar sesión"]) assert.ok(login.includes(texto));
+    for (const texto of ["Correo electrónico", "Contraseña", "Solicitar cuenta", "Iniciar sesión"]) assert.ok(login.includes(texto));
     assert.ok(!login.includes("<select"));
-    assert.equal((login.match(/>SIGAT</g) ?? []).length, 1);
-    assert.equal((login.match(/<button[^>]*class="login-guest"[^>]*>Continuar como invitado<\/button>/g) ?? []).length, 1);
+    assert.equal((login.match(/class="login-logo"/g) ?? []).length, 1);
+    assert.ok(!login.includes("Continuar como invitado"));
+    for (const enlace of ["/acerca-de", "/nosotros", "/contacto"]) assert.ok(login.includes(`href="${enlace}"`));
     const checkingSession = await render("/reportes", null, App, true);
     assert.ok(checkingSession.includes("Comprobando sesión"));
-    assert.ok(checkingSession.includes("<h1>Reportes</h1>"));
+    assert.ok(!checkingSession.includes("<h1>Reportes</h1>"));
     assert.ok(!checkingSession.includes('href="/gestion/usuarios"'));
-    assert.ok((await render("/zonas?anio=2017", null)).includes("Archivo INE · Censo 2017"));
+    assert.ok((await render("/zonas?anio=2017", lector)).includes("Archivo INE · Censo 2017"));
     const district = await render("/zonas?distrito=630107", null, Zonas);
     assert.ok(district.includes("Cargando distritos censales"));
     const { default: FichaDistrito } = await server.ssrLoadModule("/src/components/zonas/FichaDistrito.jsx");
@@ -171,11 +185,11 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     const districtWithRecords = await render("/zonas?distrito=630101", null, Zonas);
     assert.ok(!districtWithRecords.includes("Recursos asociados · Demostración"));
     assert.ok(!Object.hasOwn((await server.ssrLoadModule("/src/data/districts.js")).districts[0], "recursos"));
-    const region = await render("/mapa", null);
+    const region = await render("/mapa", lector);
     assert.ok(region.includes('href="/zonas"'));
     assert.ok(region.includes("Cargando municipalidades"));
     assert.ok(!region.includes("Municipalidad de San Fernando"));
-    const municipal = await render("/mapa?municipio=06301&pestana=contacto", null);
+    const municipal = await render("/mapa?municipio=06301&pestana=contacto", lector);
     assert.ok(municipal.includes("Cargando ficha municipal"));
     assert.ok(!municipal.includes("Carampangue"));
     const { municipalities } = await server.ssrLoadModule("/src/data/territory.js");
@@ -216,11 +230,11 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     assert.ok(photoCard.includes('class="municipality-photo"'));
     assert.ok(photoCard.includes("CC BY-SA 4.0"));
     assert.equal((region.match(/<summary>Fuentes y actualización<\/summary>/g) ?? []).length, 1);
-    const analysisMode = await render("/mapa?modo=analizar", null);
+    const analysisMode = await render("/mapa?modo=analizar", lector);
     assert.ok(analysisMode.includes('aria-label="Análisis de zonas temporales"'));
     assert.ok(!analysisMode.includes('class="municipality-summary"'));
     for (const path of ["/dashboard?comuna=06102", "/dashboard?analisis=zona-999"]) {
-      const emptyDashboard = await render(path, null);
+      const emptyDashboard = await render(path, lector);
       assert.ok(!emptyDashboard.includes('class="dash-summary"'));
       assert.ok(!emptyDashboard.includes("<canvas"));
       assert.ok(!emptyDashboard.includes('class="dash-panel"'));
@@ -228,12 +242,12 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     const emptyPortfolio = { ...portfolio, recursos: [], proyectos: [] };
     for (const [path, message] of [["/dashboard", "Todavía no hay recursos ni proyectos registrados."],
       ["/recursos", "Todavía no hay recursos registrados."], ["/recursos?vista=proyectos", "Todavía no hay proyectos registrados."]]) {
-      assert.ok((await render(path, null, App, false, emptyPortfolio)).includes(message));
-      const failed = await render(path, null, App, false, { ...emptyPortfolio, portfolioError: "API no disponible" });
+      assert.ok((await render(path, lector, App, false, emptyPortfolio)).includes(message));
+      const failed = await render(path, lector, App, false, { ...emptyPortfolio, portfolioError: "API no disponible" });
       assert.ok(failed.includes("API no disponible"));
       assert.ok(!failed.includes(message));
     }
-    assert.ok((await render("/dashboard?comuna=06102", null)).includes("No hay coincidencias"));
+    assert.ok((await render("/dashboard?comuna=06102", lector)).includes("No hay coincidencias"));
     const reportsWithoutMatches = await render("/reportes?comuna=06102", { role: ROLES.CONSULTOR });
     assert.ok(reportsWithoutMatches.includes("No hay coincidencias"));
     assert.ok(reportsWithoutMatches.includes("Trimestral"));
@@ -241,7 +255,7 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     const managementWithoutMatches = await render("/gestion/recursos?buscar=sin-coincidencias", { role: ROLES.ADMIN });
     assert.ok(managementWithoutMatches.includes("No hay coincidencias"));
     assert.ok(managementWithoutMatches.includes("/gestion/solicitudes"));
-    const queryWithoutMatches = await render("/recursos?buscar=sin-coincidencias", null);
+    const queryWithoutMatches = await render("/recursos?buscar=sin-coincidencias", lector);
     assert.ok(queryWithoutMatches.includes("Limpiar filtros"));
     assert.ok(!queryWithoutMatches.includes("$0"));
     const municipalWithoutMatches = await renderCard(selected, "pestana=registros&anio=1900", demoData);
@@ -261,6 +275,6 @@ test("rutas públicas, login, navegación y rutas privadas por perfil", async ()
     assert.ok(!areas.includes("Crear área"));
     assert.ok(!areas.includes("Color identificador"));
     assert.ok(!areas.includes('type="color"'));
-    assert.ok((await render("/no-existe", null)).includes("Página no encontrada"));
+    assert.ok((await render("/no-existe", lector)).includes("Página no encontrada"));
   } finally { await server.close(); }
 });

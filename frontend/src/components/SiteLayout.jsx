@@ -21,7 +21,6 @@ import {
   Settings,
   Users,
   Menu,
-  LogIn,
   LogOut
 } from "lucide-react";
 
@@ -86,7 +85,7 @@ export default function SiteLayout() {
             <div className="site-auth-identity"><strong>{user.name}</strong><span>{ROLE_LABELS[user.role]}{user.comunaNombre ? ` · ${user.comunaNombre}` : ""}</span></div>
             {canUseRequests(user) && <RequestInbox key={user.id} />}
             <button type="button" className="site-logout" onClick={cerrarSesion} disabled={closing}><LogOut size={16} aria-hidden="true" /><span className="site-auth-label">{closing ? "Cerrando…" : "Cerrar sesión"}</span></button>
-          </> : <><span>Acceso público</span><NavLink to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`}><LogIn size={16} aria-hidden="true" />Iniciar sesión</NavLink></>}
+          </> : null}
         </div>
       </header>
 

@@ -17,7 +17,7 @@ before(async (t) => {
   const defaultChrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
   chromeBin = process.env.CHROME_BIN ?? (process.platform === "darwin" ? defaultChrome : "google-chrome");
   if (chromeBin.includes("/")) await access(chromeBin);
-  environment = await startBrowserEnvironment(t);
+  environment = await entorno(t);
   origin = environment.origin;
 }, { timeout: 180_000 });
 const catalog = "/api/municipalidades";
@@ -120,7 +120,7 @@ async function openChrome(t) {
   await send("Network.setCacheDisabled", { cacheDisabled: true });
   await send("Network.setBlockedURLs", { urls: ["*tile.openstreetmap.org/*"] });
 
-  return {
+  const browser = {
     send, evaluate, intercept, interceptResponse, take, fail, canceled, exceptions,
     open: (cut) => send("Page.navigate", { url: new URL(`/mapa?municipio=${cut}`, origin).href }),
     waitForText: (text) => waitFor(
@@ -129,6 +129,8 @@ async function openChrome(t) {
     ),
     select: (cut) => chooseTerritory({ evaluate }, ".municipality-picker .territorial-select", cut),
   };
+  await enableDrawing(browser, environment);
+  return browser;
 }
 
 test("el catálogo se puede reintentar desde una ficha operativa", { timeout: 45_000 }, async (t) => {
@@ -241,8 +243,6 @@ test("Inicio avanza con un intervalo, precarga sus vecinas y conserva la foto du
   const photo = () => read('document.querySelector(".home-current img")?.getAttribute("src")');
   const next = () => read('document.querySelector(".home-next").click()');
   const pending = "/inicio/punta-de-lobos.webp";
-  await navigate(browser, "/acerca-de");
-  await read('sessionStorage.setItem("sigat.visitante", "1")');
   await browser.intercept(pending);
   await navigate(browser, "/");
   await browser.waitForText("Bienvenido a SIGAT");
@@ -304,6 +304,7 @@ test("Volver al mapa desde el Dashboard abierto por el menú restaura la ficha y
 test("el funcionario solo edita su comuna desde el detalle y su borrador se protege al salir", { timeout: 45_000 }, async (t) => {
   const browser = await openChrome(t);
   const path = "/gestion/recursos";
+  await browser.send("Network.clearBrowserCookies");
   await browser.send("Page.navigate", { url: new URL(path, origin).href });
   await waitFor(() => browser.evaluate('Boolean(document.querySelector("#login-email"))'), "El formulario de inicio de sesión no apareció");
   await browser.evaluate(`(() => {
@@ -350,7 +351,24 @@ test("el funcionario solo edita su comuna desde el detalle y su borrador se prot
   await waitFor(() => browser.evaluate('!document.querySelector("dialog[open]")'), "El formulario intacto no se cerró");
 });
 
-const navigate = (browser, path, site = origin) => browser.send("Page.navigate", { url: new URL(path, site).href });
+const rutasPublicas = /^\/(?:login|acerca-de|nosotros|contacto)(?:[/?#]|$)/;
+const sitios = new Map();
+const conSesion = new WeakSet();
+async function entorno(t, options) {
+  const site = await startBrowserEnvironment(t, options);
+  sitios.set(site.origin, site);
+  return site;
+}
+async function navigate(browser, path, site = origin) {
+  if (path.startsWith("/login") && !conSesion.has(browser)) {
+    conSesion.add(browser);
+    await browser.send("Network.clearBrowserCookies");
+  } else if (!conSesion.has(browser) && !rutasPublicas.test(path)) {
+    conSesion.add(browser);
+    await enableDrawing(browser, sitios.get(site));
+  }
+  return browser.send("Page.navigate", { url: new URL(path, site).href });
+}
 const clickText = (browser, selector, text) => browser.evaluate(
   `Array.from(document.querySelectorAll(${JSON.stringify(selector)})).find((item) => item.textContent.trim() === ${JSON.stringify(text)}).click()`,
 );
@@ -374,6 +392,8 @@ async function chooseTerritory(browser, selector, code) {
   })()`), `No se encontró el código territorial ${code}`);
 }
 async function logIn(browser, account, next, site = environment) {
+  conSesion.add(browser);
+  await browser.send("Network.clearBrowserCookies");
   await navigate(browser, `/login?next=${encodeURIComponent(next)}`, site.origin);
   await waitFor(() => browser.evaluate('Boolean(document.querySelector("#login-email"))'), "El formulario de inicio de sesión no apareció");
   await setField(browser, "#login-email", `${account}@fixtures.invalid`);
@@ -381,7 +401,7 @@ async function logIn(browser, account, next, site = environment) {
   await clickText(browser, "button.login-submit", "Iniciar sesión");
 }
 
-test("el acceso como invitado espera el resultado del inicio de sesión", { timeout: 45_000 }, async (t) => {
+test("solicitar cuenta espera el resultado del inicio de sesión", { timeout: 45_000 }, async (t) => {
   for (const valid of [true, false]) {
     const browser = await openChrome(t);
     await navigate(browser, "/login?next=%2Freportes");
@@ -394,7 +414,7 @@ test("el acceso como invitado espera el resultado del inicio de sesión", { time
 
     assert.equal(responseStatusCode, valid ? 200 : 401);
     assert.equal(await browser.evaluate('document.querySelector(".login-guest").disabled'), true);
-    await clickText(browser, ".login-guest", "Continuar como invitado");
+    assert.equal(await browser.evaluate('document.body.innerText.includes("Continuar como invitado")'), false);
     assert.equal(await browser.evaluate("location.pathname"), "/login");
 
     await browser.send("Fetch.continueResponse", { requestId });
@@ -405,9 +425,9 @@ test("el acceso como invitado espera el resultado del inicio de sesión", { time
     } else {
       await waitFor(() => browser.evaluate('Boolean(document.querySelector("#login-error"))'), "No apareció el rechazo de autenticación");
       assert.equal(await browser.evaluate('document.querySelector(".login-guest").disabled'), false);
-      await clickText(browser, ".login-guest", "Continuar como invitado");
-      await browser.waitForText("Acceso público");
-      assert.equal(await browser.evaluate("location.pathname"), "/");
+      await navigate(browser, "/reportes");
+      await waitFor(() => browser.evaluate('location.pathname === "/login" && Boolean(document.querySelector("#login-email"))'), "Sin sesión debe pedirse el inicio de sesión");
+      assert.equal(await browser.evaluate('Boolean(document.querySelector(".site-nav"))'), false);
     }
   }
 });
@@ -817,7 +837,6 @@ test("la sesión conserva el acceso ante un corte breve y oculta las vistas priv
   await browser.waitForText("La vigencia de la sesión terminó.");
   assert.equal(await browser.evaluate('document.body.innerText.includes("funcionario@fixtures.invalid")'), false);
   assert.equal(await browser.evaluate('Boolean(document.querySelector(".request-inbox-trigger"))'), false);
-  assert.ok(await browser.evaluate('[...document.querySelectorAll("nav a")].some(link => link.textContent.includes("Mapa territorial"))'));
   await network(false);
   await browser.evaluate('window.dispatchEvent(new Event("online"))');
   await browser.waitForText("La sesión terminó.");
@@ -1114,7 +1133,7 @@ test("selector en Chrome móvil, consultas consecutivas y cambio de CUT", { time
 });
 
 test("el funcionario registra un recurso desde una instalación con el catálogo de zonas vacío", { timeout: 90000 }, async (t) => {
-  const site = await startBrowserEnvironment(t, { seedZones: false });
+  const site = await entorno(t, { seedZones: false });
   const browser = await openChrome(t);
   await logIn(browser, "funcionario", "/gestion/recursos", site);
   await browser.waitForText("Gestión de recursos");
@@ -1237,7 +1256,7 @@ test("Dashboard y Reportes grafican zonas y ausencia de zona con los mismos dato
 });
 
 test("la edición conserva la zona al volver a la comuna y exige decidir en un traslado", { timeout: 90000 }, async (t) => {
-  const site = await startBrowserEnvironment(t);
+  const site = await entorno(t);
   const { destinationZoneId } = site;
   const name = "Recurso con zona histórica";
   await site.seedVerifiedResources([{ nombre: name, monto: 1234, zona: 2 }]);
@@ -1356,7 +1375,7 @@ test("la edición conserva la zona al volver a la comuna y exige decidir en un t
 });
 
 test("los distritos 2024 de las 33 comunas alimentan el catálogo y el explorador sin mezclar ediciones", { timeout: 90_000 }, async (t) => {
-  const site = await startBrowserEnvironment(t);
+  const site = await entorno(t);
   const read = async (path, expected = 200) => {
     const response = await fetch(new URL(path, site.origin));
     assert.equal(response.status, expected);
@@ -1409,7 +1428,7 @@ test("los distritos 2024 de las 33 comunas alimentan el catálogo y el explorado
 });
 
 test("las altas y modificaciones conservan una subárea válida del catálogo en ambos formularios", { timeout: 100000 }, async (t) => {
-  const site = await startBrowserEnvironment(t);
+  const site = await entorno(t);
   const browser = await openChrome(t);
   await logIn(browser, "funcionario", "/gestion/recursos", site);
   await browser.waitForText("Gestión de recursos");
@@ -1479,7 +1498,7 @@ test("las altas y modificaciones conservan una subárea válida del catálogo en
 });
 
 test("alta integrada y cobertura por proyecto usan solo recursos efectivamente asociados", { timeout: 100_000 }, async (t) => {
-  const site = await startBrowserEnvironment(t, { seedZones: false });
+  const site = await entorno(t, { seedZones: false });
   const browser = await openChrome(t);
   await logIn(browser, "funcionario", "/gestion/proyectos", site);
   await browser.waitForText("Gestión de proyectos");
@@ -1573,7 +1592,7 @@ test("alta integrada y cobertura por proyecto usan solo recursos efectivamente a
 });
 
 test("una cuenta solicitada solo obtiene su rol y acceso después de la aprobación administrativa", { timeout: 90000 }, async (t) => {
-  const site = await startBrowserEnvironment(t);
+  const site = await entorno(t);
   const applicant = await openChrome(t);
   const admin = await openChrome(t);
   const password = site.password;
@@ -1714,16 +1733,13 @@ test("al salir desaparecen las superficies privadas incluso al volver por URL", 
   await navigate(browser, "/mapa?modo=analizar&" + address);
   await waitFor(() => browser.evaluate('Boolean(document.querySelector(".territorial-drawn-area"))'), "Falta el trazado");
   await clickText(browser, "button", "Cerrar sesión");
-  await browser.waitForText("Acceso público");
-  await waitFor(() => browser.evaluate('location.pathname === "/"'), "Al salir debe mostrarse Inicio");
+  await waitFor(() => browser.evaluate('location.pathname === "/login" && Boolean(document.querySelector("#login-email"))'), "Al salir debe mostrarse el inicio de sesión");
   assert.deepEqual(await map.zones(), []);
   for (const path of ["/mapa?modo=analizar&", "/dashboard?", "/reportes?"]) {
     const stale = JSON.stringify({ nextId: 2, zones: [zone] });
     await browser.evaluate(`sessionStorage.setItem("sigat.temporary-territories.v1", ${JSON.stringify(stale)})`);
     await navigate(browser, path + address);
-    await waitFor(() => browser.evaluate(`location.pathname === ${JSON.stringify(path.split("?")[0])}
-      && !location.search.includes("zona-") && document.body.innerText.includes("Acceso público")`), "Enlace privado activo");
-    assert.deepEqual(await map.zones(), []);
+    await waitFor(() => browser.evaluate('location.pathname === "/login" && Boolean(document.querySelector("#login-email"))'), "Enlace privado activo");
     assert.equal(await browser.evaluate('Boolean(document.querySelector(".polygon-controls, .saved-polygon-library, .territorial-drawn-area, .spatial-comparison"))'), false);
     assert.equal(await browser.evaluate('performance.getEntriesByType("resource").some(r => /analisis-territorial|comparacion-territorial|poligonos-personalizados/.test(r.name))'), false);
   }
@@ -2027,7 +2043,7 @@ async function seedSpatialFunding(site) {
 }
 
 test("PostGIS asigna las áreas por superficie sin duplicar la unión ni sus inversiones", { timeout: 60000 }, async (t) => {
-  const site = await startBrowserEnvironment(t);
+  const site = await entorno(t);
   await seedSpatialFunding(site);
   await site.seedVerifiedResources([{ nombre: "Salud en poniente", monto: 9, zona: null, areaId: 3,
     subareaId: "salud-atencion", coordinates: [-71.001, -34.584] }]);
@@ -2046,7 +2062,7 @@ test("PostGIS asigna las áreas por superficie sin duplicar la unión ni sus inv
 });
 
 test("PostGIS conserva límites, huecos y la unión en cada período y en el detalle de exportación", { timeout: 90000 }, async (t) => {
-  const site = await startBrowserEnvironment(t);
+  const site = await entorno(t);
   const exterior = rectangle(-71, -34.6, -70.98, -34.56);
   const hole = rectangle(-70.995, -34.59, -70.99, -34.57);
   const perforated = { ...exterior, coordinates: [...exterior.coordinates, ...hole.coordinates] };
@@ -2081,7 +2097,7 @@ test("PostGIS conserva límites, huecos y la unión en cada período y en el det
 });
 
 test("el análisis espacial separa presupuesto, financiamiento externo y recursos independientes", { timeout: 45000 }, async (t) => {
-  const site = await startBrowserEnvironment(t);
+  const site = await entorno(t);
   await seedSpatialFunding(site);
   const endpoint = "/dashboard/analisis-territorial?anio=2098";
   const west = await spatialPost(site, endpoint, [westernFunding]);
@@ -2133,7 +2149,7 @@ test("medición espacial calcula perímetro y cobertura oficial distrital y comu
 });
 
 test("comparar polígonos conserva resultados individuales y deduplica la unión", { timeout: 45000 }, async (t) => {
-  const site = await startBrowserEnvironment(t);
+  const site = await entorno(t);
   await seedSpatialFunding(site);
   const endpoint = "/dashboard/comparacion-territorial?anio=2098";
   const result = await spatialPost(site, endpoint, [westernFunding, easternFunding]);
@@ -2161,7 +2177,7 @@ test("comparar polígonos conserva resultados individuales y deduplica la unión
 });
 
 test("Mapa, Dashboard y Reportes conservan la comparación en escritorio y móvil", { timeout: 65000 }, async (t) => {
-  const site = await startBrowserEnvironment(t);
+  const site = await entorno(t);
   await seedSpatialFunding(site);
   const browser = await openChrome(t);
   await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
@@ -2255,7 +2271,7 @@ async function captureMap(browser, name) {
 }
 
 test("Chrome distingue las áreas de cada polígono sin alterar las superficies ni repetir consultas", { timeout: 120000 }, async (t) => {
-  const site = await startBrowserEnvironment(t);
+  const site = await entorno(t);
   const { call, login } = polygonApi(site);
   const areas = (await call("/areas")).body.data;
   await site.seedVerifiedResources(areas.map((area, index) => ({
@@ -2413,7 +2429,7 @@ test("Chrome distingue las áreas de cada polígono sin alterar las superficies 
 });
 
 test("la API de polígonos aplica propiedad, versión y validación PostGIS", { timeout: 50000 }, async (t) => {
-  const site = await startBrowserEnvironment(t);
+  const site = await entorno(t);
   const { call, login } = polygonApi(site);
   const [staff, reader, admin] = await Promise.all(["funcionario", "consultor", "admin"].map(login));
   const input = { id: randomUUID(), nombre: "Zona de dos comunas", descripcion: "Cobertura regional",
@@ -2456,13 +2472,10 @@ test("la API de polígonos aplica propiedad, versión y validación PostGIS", { 
 });
 
 test("Chrome recupera, edita, compara y administra polígonos guardados sin perder el flujo temporal", { timeout: 95000 }, async (t) => {
-  const site = await startBrowserEnvironment(t);
+  const site = await entorno(t);
   const browser = await openChrome(t);
   const otherDevice = await openChrome(t);
   await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
-  await navigate(browser, "/mapa?modo=analizar", site.origin);
-  await browser.waitForText("Para dibujar superficies personalizadas, inicia sesión");
-  assert.equal(await browser.evaluate('Boolean(document.querySelector(".saved-polygon-library, .polygon-controls"))'), false);
   await logIn(browser, "consultor", "/mapa?modo=analizar", site);
   await browser.waitForText("Cerrar sesión");
   const map = await polygonMap(browser, { site, signedIn: true });
@@ -2511,7 +2524,7 @@ test("Chrome recupera, edita, compara y administra polígonos guardados sin perd
   assert.equal(stored.version, 2);
   assert.equal(stored.geometry.coordinates[0].length, 5);
   await clickText(browser, "button", "Cerrar sesión");
-  await browser.waitForText("Acceso público");
+  await waitFor(() => browser.evaluate('Boolean(document.querySelector("#login-email"))'), "Al salir debe mostrarse el inicio de sesión");
 
   await otherDevice.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await logIn(otherDevice, "consultor", "/mapa?modo=analizar", site);
@@ -2748,7 +2761,7 @@ test("Chrome controla las capas sin perder selecciones ni trazados", { timeout: 
 });
 
 test("Chrome renderiza gráficos compatibles con los datos reales en Dashboard y Reportes", { timeout: 95000 }, async (t) => {
-  const site = await startBrowserEnvironment(t);
+  const site = await entorno(t);
   await site.seedVerifiedResources([
     { nombre: "Asignación para el gráfico de San Fernando", monto: 9007199254740990, zona: null },
     { nombre: "Asignación complementaria de San Fernando", monto: 17, zona: null },
@@ -2873,7 +2886,7 @@ test("Chrome permite buscar, elegir con teclado y limpiar comunas y distritos en
 });
 
 test("Chrome filtra períodos, compara el mismo mes y conserva los filtros en la URL", { timeout: 65000 }, async (t) => {
-  const site = await startBrowserEnvironment(t);
+  const site = await entorno(t);
   await seedSpatialFunding(site);
   const browser = await openChrome(t);
   await logIn(browser, "consultor", "/reportes?comuna=06301&area=2", site);
@@ -2911,7 +2924,7 @@ test("Chrome filtra períodos, compara el mismo mes y conserva los filtros en la
 });
 
 test("al quitar la selección Dashboard y Reportes conservan y muestran los mismos filtros", { timeout: 75000 }, async (t) => {
-  const site = await startBrowserEnvironment(t);
+  const site = await entorno(t);
   await seedSpatialFunding(site);
   const browser = await openChrome(t);
   const params = "provincia=063&tipo=proyectos&area=2&anio=todos";
@@ -2973,7 +2986,7 @@ async function downloadReport(t, browser, format) {
 }
 
 test("la subárea filtra los cuatro períodos, la unión espacial y los archivos de Reportes", { timeout: 110000 }, async (t) => {
-  const site = await startBrowserEnvironment(t);
+  const site = await entorno(t);
   await seedSpatialFunding(site);
   await site.seedVerifiedResources([{ nombre: "Bancas de prueba", monto: 12345, zona: null,
     coordinates: [-70.991, -34.585], subareaId: "espacios-mobiliario" }]);
@@ -3056,7 +3069,7 @@ test("la subárea filtra los cuatro períodos, la unión espacial y los archivos
 });
 
 test("Reportes permite descargar información regional pública con los cuatro perfiles", { timeout: 110000 }, async (t) => {
-  const site = await startBrowserEnvironment(t);
+  const site = await entorno(t);
   await seedSpatialFunding(site);
   for (const account of [null, "funcionario", "consultor", "admin"]) {
     const browser = await openChrome(t);
@@ -3126,7 +3139,7 @@ test("Reportes carga solo metadatos del selector distrital y analiza por código
 });
 
 test("Reportes detiene PDF y CSV si cambia una inversión de igual importe durante la descarga", { timeout: 75000 }, async (t) => {
-  const site = await startBrowserEnvironment(t);
+  const site = await entorno(t);
   await seedSpatialFunding(site);
   await site.seedVerifiedResources([{ nombre: "Reemplazo", monto: 11, zona: null, coordinates: [-70.9789995, -34.585] }]);
   const browser = await openChrome(t);
@@ -3164,7 +3177,7 @@ test("Reportes detiene PDF y CSV si cambia una inversión de igual importe duran
 });
 
 test("Reportes descarga el distrito oficial y la unión de polígonos del semestre", { timeout: 75000 }, async (t) => {
-  const site = await startBrowserEnvironment(t);
+  const site = await entorno(t);
   await seedSpatialFunding(site);
   await site.seedVerifiedResources([{ nombre: "Inversión distrital Ñandú", monto: 19, zona: null },
     ...Array.from({ length: 101 }, (_, i) => ({ nombre: "Recurso territorial " + i, monto: 1, zona: null }))]);
