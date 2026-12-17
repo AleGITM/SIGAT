@@ -77,8 +77,12 @@ export function buildInvestmentChart(model, mode, reduced = false) {
   });
   const valueScale = { beginAtZero: true, ticks: { precision: unit === "count" ? 0 : undefined, callback: tick(unit) }, grid: { color: grid } };
   const categoryScale = { grid: { display: false }, stacked };
-  const wrappedCategories = labels.length <= 10 ? { ...categoryScale, ticks: { maxRotation: 0, autoSkip: false,
-    callback(value) { return wrapLabel(this.getLabelForValue(value)); } } } : categoryScale;
+  const wrappedCategories = labels.length <= 10 ? { ...categoryScale, ticks: { maxRotation: 60, autoSkip: false,
+    callback(value) {
+      const label = String(this.getLabelForValue(value));
+      if (this.chart.width >= 520) return wrapLabel(label);
+      return label.length > 14 ? `${label.slice(0, 13).trimEnd()}…` : label;
+    } } } : categoryScale;
   const scales = doughnut ? undefined : points ? {
     x: { type: "linear", ticks: { callback: tick(x.unit), precision: x.unit === "clp" ? undefined : 0 }, title: { display: true, text: x.label } },
     y: { ...valueScale, title: { display: true, text: displayed.length === 1 ? displayed[0].label : unit === "clp" ? "Monto (CLP)" : "Cantidad de registros" } },
