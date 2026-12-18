@@ -1,9 +1,0 @@
-{
-  "demostrativo": true,
-  "advertencia": "Proyectos, montos y su asignación territorial son ficticios. No representan inversión municipal real ni se vinculan a los registros del Dashboard.",
-  "recursos": [
-    { "id": "DEMO-Z-01", "distrito": "630101", "nombre": "Ejemplo: mejoramiento de espacio comunitario", "categoria": "Espacios públicos", "monto": 25000000, "anio": 2026 },
-    { "id": "DEMO-Z-02", "distrito": "630103", "nombre": "Ejemplo: equipamiento para actividades vecinales", "categoria": "Equipamiento", "monto": 12000000, "anio": 2026 },
-    { "id": "DEMO-Z-03", "distrito": "630108", "nombre": "Ejemplo: recuperación de área de encuentro", "categoria": "Espacios públicos", "monto": 8000000, "anio": 2026 }
-  ]
-}

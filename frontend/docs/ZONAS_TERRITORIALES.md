@@ -43,12 +43,6 @@ Los nombres y enlaces se mantienen por separado en `src/data/sanFernandoTerritor
 - Los distritos suman **73.742 personas**. La tabla PDF también contiene «99 Rezagados» (231 personas) sin polígono en esta capa; por ello la interfaz dice «suma de los distritos encontrados», no población total oficial de la comuna.
 - Los límites son censales y referenciales; no certifican deslindes legales ni vigencia administrativa actual. Las superficies se muestran con un decimal y pueden diferir de otras publicaciones y versiones cartográficas.
 
-## Datos demostrativos
-
-`src/data/recursosZonasDemo.json` contiene tres proyectos ficticios, con $45.000.000 CLP en total, vinculados de forma **demostrativa** a tres códigos reales de distrito. Sus nombres comienzan con «Ejemplo». Los avisos de simulación aparecen en cabecera, indicadores, tarjetas y detalle.
-
-Una ausencia de recursos de ejemplo **no significa ausencia de inversión pública real**. No se reutilizaron los identificadores `1` y `2` de las zonas ficticias originales porque no existe correspondencia verificada con distritos INE. El Dashboard regional usa una muestra distinta de estos recursos por distrito; ambas pantallas conservan sus propios resúmenes.
-
 ## Funcionalidades
 
 - Tarjetas de los 13 distritos, con tipo, código, población de 2017 y superficie.
@@ -56,7 +50,7 @@ Una ausencia de recursos de ejemplo **no significa ausencia de inversión públi
 - Filtro de tipo combinado con búsqueda y botón para restablecer.
 - Indicadores calculados a partir de resultados filtrados.
 - Estado sin resultados.
-- Detalle con ficha, contorno geográfico y recursos demostrativos.
+- Detalle con ficha, contorno geográfico y recursos asociados.
 - Retorno a resultados conservando los filtros y recuperando el foco del botón de origen.
 - Mapa cargado bajo demanda, ampliable y desplazable; funciona sin mapa base externo.
 - Estilos delimitados por `.sigat-zonas`, adaptados a escritorio y móvil.
@@ -103,7 +97,7 @@ Verificaciones realizadas:
 - `npm run lint`: aprobado, sin errores.
 - `npm run build`: aprobado; la aplicación principal mantiene los mismos nombres y tamaños de artefactos que antes de añadir Zonas.
 - Compilación adicional de `zonas-preview.html` mediante la API de Vite, con `write: false`: aprobada, incluidos el componente Zonas y el mapa cargado bajo demanda. Esta comprobación es necesaria porque el build principal aún no alcanza el componente al no estar conectado en App.jsx.
-- Validación local: 13 códigos únicos de la comuna `6301`, región `6`, provincia `63`; correspondencia de los 13 nombres; 1.345 puntos con coordenadas en el entorno de San Fernando; todos los anillos cerrados; tres recursos demostrativos con referencias válidas; sumas de población y montos verificadas. La validación estructural no sustituye una auditoría topológica.
+- Validación local: 13 códigos únicos de la comuna `6301`, región `6`, provincia `63`; correspondencia de los 13 nombres; 1.345 puntos con coordenadas en el entorno de San Fernando; todos los anillos cerrados; sumas de población verificadas. La validación estructural no sustituye una auditoría topológica.
 - Se inició Vite en `http://127.0.0.1:5173/`. No fue posible realizar una revisión visual o interacción automatizada: el servicio de acceso al navegador de esta sesión no está disponible. El diseño responsive y la navegación por teclado están implementados, pero pendientes de comprobación visual en navegador.
 
 No se modificaron App.jsx, Recursos, Dashboard, backend, dependencias ni archivos de bloqueo. No se ejecutaron operaciones de Git.
