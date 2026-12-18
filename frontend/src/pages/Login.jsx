@@ -100,7 +100,7 @@ export default function Login() {
           }} />}
           <div className="login-links">
             <span>¿No tienes cuenta?</span>
-            <button className="login-guest" type="button" onClick={() => { setPassword(""); setError(""); setRequesting(true); }}
+            <button className="login-text-button" type="button" onClick={() => { setPassword(""); setError(""); setRequesting(true); }}
               disabled={busy}>Solicitar cuenta</button>
           </div>
         </>}

@@ -27,6 +27,6 @@ export default function AccountRequestForm({ onBack }) {
         {error && <p className="login-error" role="alert">{error}</p>}
         <button className="login-submit" type="submit" disabled={busy}>{busy ? "Enviando…" : "Enviar solicitud"}</button>
       </form>}
-    <button className="login-guest" type="button" onClick={onBack} disabled={busy}>Volver a iniciar sesión</button>
+    <button className="login-text-button" type="button" onClick={onBack} disabled={busy}>Volver a iniciar sesión</button>
   </>;
 }

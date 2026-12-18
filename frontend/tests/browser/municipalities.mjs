@@ -413,7 +413,7 @@ test("solicitar cuenta espera el resultado del inicio de sesión", { timeout: 45
     const { requestId, responseStatusCode } = await browser.take("/api/auth/login");
 
     assert.equal(responseStatusCode, valid ? 200 : 401);
-    assert.equal(await browser.evaluate('document.querySelector(".login-guest").disabled'), true);
+    assert.equal(await browser.evaluate('document.querySelector(".login-text-button").disabled'), true);
     assert.equal(await browser.evaluate('document.body.innerText.includes("Continuar como invitado")'), false);
     assert.equal(await browser.evaluate("location.pathname"), "/login");
 
@@ -424,7 +424,7 @@ test("solicitar cuenta espera el resultado del inicio de sesión", { timeout: 45
       assert.equal(await browser.evaluate("location.pathname"), "/reportes");
     } else {
       await waitFor(() => browser.evaluate('Boolean(document.querySelector("#login-error"))'), "No apareció el rechazo de autenticación");
-      assert.equal(await browser.evaluate('document.querySelector(".login-guest").disabled'), false);
+      assert.equal(await browser.evaluate('document.querySelector(".login-text-button").disabled'), false);
       await navigate(browser, "/reportes");
       await waitFor(() => browser.evaluate('location.pathname === "/login" && Boolean(document.querySelector("#login-email"))'), "Sin sesión debe pedirse el inicio de sesión");
       assert.equal(await browser.evaluate('Boolean(document.querySelector(".site-nav"))'), false);

@@ -16,7 +16,6 @@
 .login-page .login-password { position: relative; }
 .login-page .login-password input { padding-right: 48px; }
 .login-page button:disabled { opacity: .6; cursor: wait; }
-.login-page .login-links .login-guest { margin: 0; }
 .login-page .login-info { position: absolute; z-index: 2; top: 18px; right: clamp(16px, 3vw, 40px); display: flex; gap: 4px 18px; font-size: 13px; }
 .login-page .login-info a { display: inline-flex; align-items: center; min-height: 36px; color: white; text-shadow: 0 1px 6px rgb(5 23 42 / 60%); font-weight: 600; text-decoration: none; }
 .login-page .login-info a:hover { color: #bfeee6; text-decoration: underline; text-underline-offset: 3px; }
@@ -53,9 +52,9 @@
 .login-page .login-password button { position: absolute; right: 2px; top: 2px; display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 8px; background: transparent; color: #526579; cursor: pointer; }
 .login-page .login-submit { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; margin-top: 4px; padding: 10px; border: 0; border-radius: 10px; background: #1f8a86; color: white; font-size: 15px; font-weight: 650; cursor: pointer; transition: background-color .15s; }
 .login-page .login-submit:hover:not(:disabled) { background: #23a09b; }
-.login-page .login-guest { display: flex; width: fit-content; align-items: center; min-height: 44px; margin: 8px auto 0; padding: 0; border: 0; background: transparent; color: #9fe3d6; font-size: 14px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.login-page .login-text-button { display: flex; width: fit-content; align-items: center; min-height: 44px; margin: 8px auto 0; padding: 0; border: 0; background: transparent; color: #9fe3d6; font-size: 14px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .login-page .login-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 6px; margin-top: 10px; color: #c9d9e3; font-size: 14px; }
-.login-page .login-links .login-guest { margin: 0; }
+.login-page .login-links .login-text-button { margin: 0; }
 .login-page .login-error { margin: 0 0 14px; padding: 10px 12px; border-radius: 8px; color: #7a1d28; background: #ffe7ea; font-size: 13px; line-height: 1.5; }
 .login-page .login-hint { margin: -8px 0 14px; color: #c9d9e3; font-size: 12px; }
 .login-page .login-copy { margin: 0; padding: 14px 16px; border-top: 1px solid rgb(255 255 255 / 12%); color: #b3c6d3; font-size: 12px; text-align: center; }

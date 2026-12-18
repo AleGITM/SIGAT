@@ -53,7 +53,7 @@ export default function CambiarClave() {
           {error && <p className="login-error" role="alert">{error}</p>}
           <button className="login-submit" type="submit" disabled={busy || closing}>{busy ? "Guardando…" : "Guardar contraseña"}</button>
         </form>
-        <button className="login-guest" type="button" disabled={busy || closing}
+        <button className="login-text-button" type="button" disabled={busy || closing}
           onClick={() => { setClosing(true); void logout().finally(() => setClosing(false)); }}>Cerrar sesión</button>
       </section>
       <p className="login-copy">© {new Date().getFullYear()} SIGAT. Todos los derechos reservados.</p>
